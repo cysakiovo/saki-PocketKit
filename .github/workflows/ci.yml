@@ -26,7 +26,7 @@ jobs:
           java-version: "17"
 
       - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: 接受 SDK 许可
         run: yes | sdkmanager --licenses > /dev/null
