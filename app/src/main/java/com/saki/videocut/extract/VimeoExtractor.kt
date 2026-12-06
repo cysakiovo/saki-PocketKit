@@ -25,7 +25,7 @@ import kotlin.coroutines.resumeWithException
  * Vimeo 解析器：读播放器 config 接口，不需要登录，也不需要 JS 签名。
  *
  * 【未实测（沙箱无出口）】本机 curl 访问 player.vimeo.com 全部超时 / TLS 握手失败，
- * 下面的配方照 /root/work/_apps/_refs/notes/intl.md 与 yt-dlp
+ * 下面的配方照 作者调研笔记与 yt-dlp
  * （commit 6f132dc1cedc22e6349cfb42442b727f3f9a3148）的 vimeo.py 移植，字段路径没有任何实测验证。
  *
  * 请求配方：

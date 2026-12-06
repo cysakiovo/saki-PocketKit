@@ -16,7 +16,7 @@ import kotlinx.coroutines.CancellationException
  * YouTube 解析器（只用 visionos client，不需要 JS 签名 / PO token）。
  *
  * 【未实测（沙箱无出口）】本机 curl 访问 www.youtube.com 全部超时 / TLS 握手失败，
- * 下面的请求配方是照 /root/work/_apps/_refs/notes/intl.md 与 yt-dlp
+ * 下面的请求配方是照 作者调研笔记与 yt-dlp
  * （commit 6f132dc1cedc22e6349cfb42442b727f3f9a3148）的 _DEFAULT_JSLESS_CLIENTS 移植，
  * 没有任何一条真实响应被验证过。字段名 / 头一旦对不上，这里会抛中文 ExtractException，
  * 不会把英文异常甩给用户。

@@ -16,7 +16,7 @@ import kotlinx.coroutines.CancellationException
  * X（Twitter）解析器，走 syndication 接口，不需要登录、不需要 JS 签名。
  *
  * 【未实测（沙箱无出口）】本机 curl 访问 cdn.syndication.twimg.com 全部超时 / TLS 握手失败，
- * 请求配方照 /root/work/_apps/_refs/notes/intl.md 与 yt-dlp
+ * 请求配方照 作者调研笔记与 yt-dlp
  * （commit 6f132dc1cedc22e6349cfb42442b727f3f9a3148）的 twitter.py 移植。
  * 唯一本地验证过的是 token 算法：jsNumberToString 移植后 4 组已知值全部命中
  * （1349129669258448897→39qeyy97t9x、20→6dq1a2xwd93、1234567890123456789→2zqic77uqyk、

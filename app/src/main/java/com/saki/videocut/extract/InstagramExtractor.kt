@@ -27,7 +27,7 @@ import kotlin.coroutines.resumeWithException
  * Instagram 解析器（未登录路径）。
  *
  * 【未实测（沙箱无出口）】本机 curl 访问 www.instagram.com 全部超时 / TLS 握手失败，
- * 下面的配方照 /root/work/_apps/_refs/notes/intl.md 与 yt-dlp
+ * 下面的配方照 作者调研笔记与 yt-dlp
  * （commit 6f132dc1cedc22e6349cfb42442b727f3f9a3148）的 instagram.py 移植，字段路径没有任何实测验证。
  *
  * 重要限制：yt-dlp 对这个请求强制 impersonate=True（curl-cffi 的 TLS 指纹），

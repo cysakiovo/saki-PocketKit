@@ -3,7 +3,7 @@
 """用 GitHub App 的 App ID + 私钥换 1 小时 installation token（只依赖标准库 + openssl）。
 
 用法:
-  GITHUB_APP_ID=123456 GITHUB_APP_KEY=/root/.github_app/private-key.pem \
+  GITHUB_APP_ID=123456 GITHUB_APP_KEY=/path/to/private-key.pem \
       python3 tools/gh_app_token.py [--owner cysakiovo]
 
 输出: 一行 ghs_... token（不打印私钥，不落盘）。

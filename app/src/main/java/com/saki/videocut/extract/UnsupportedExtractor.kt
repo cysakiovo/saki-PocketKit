@@ -12,7 +12,7 @@ import com.saki.videocut.model.VideoPage
  * AppViewModel 会按顺序尝试所有命中的解析器，全部失败时抛出最后一个异常，
  * 放最后才能保证用户看到的是这里写好的提示，而不是前面解析器的底层报错。
  *
- * 实测依据（2026-12-05，本机 curl，见 _refs/notes/ext-drama.md）：
+ * 实测依据（2026-12-05，本机 curl，见 作者调研笔记）：
  *  - 微信视频号：channels.weixin.qq.com 只有助手壳页，/web/pages/feed 返回 errCode 10012，
  *    finder.video.qq.com 的 stodownload 返回 400；分享链接需微信客户端与登录态。
  *  - 抖音精选（青桃）：qingtao.cn 已变成域名停放页，qta.com TCP 不通；字节系签名风控同抖音。

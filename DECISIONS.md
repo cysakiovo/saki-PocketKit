@@ -1,7 +1,7 @@
 # DECISIONS
 
 > 计划书未定义、由执行方按「最保守方案」自行决定的事项记录。每条写：决定 / 原因 / 计划书原文 / 回退方式。
-> 计划书：`/root/.dsh/mobile-inbox/2026-12-05/BiliCut 视频补帧与画质增强 开发计划书.md`
+> 计划书：《BiliCut 视频补帧与画质增强 开发计划书》，由作者在仓库外维护，不随仓库分发。
 
 最后更新：2026-12-06
 
@@ -15,7 +15,7 @@
 
 - 决定：超分模型选用 `realesr-general-x4v3`（ncnn 格式）。
 - 原因：计划书首选 `realesr-animevideov3`，但其 ncnn 权重在官方仓库 xinntao/Real-ESRGAN-ncnn-vulkan 的 master、tag v0.2.0 / v0.1.3.2、全部 release 资产、git 历史（`git log --all -- models` 无记录）里都不存在，README 也没有下载链接；huggingface.co 在本环境不可达。找到的可用 ncnn 权重来自 IbrahimGhadre/realesrgan-mobile（MIT），文件 `android/ncnn-app/app/src/main/assets/realesr_general_x4v3.ncnn.{param,bin}`。
-  - 落地：`/root/work/_apps/_refs/native/models/realesr-general-x4v3/model.param`（6,339 B，sha256 2611415cdfc93813ca61e3375301139710f02171db991dfd3074a56a960db1d3）、`model.bin`（2,435,272 B，sha256 8fdd6052f8931091164a570ee7b5c5b2d1dcd991112d464eb9ae1a5b52ece553）。
+  - 落地：入库副本 `app/src/main/assets/enhance/realesr-general-x4v3/model.param`（6,339 B，sha256 2611415cdfc93813ca61e3375301139710f02171db991dfd3074a56a960db1d3）、`model.bin`（2,435,272 B，sha256 8fdd6052f8931091164a570ee7b5c5b2d1dcd991112d464eb9ae1a5b52ece553）。
   - 注意：该 param 末段是 `Convolution 0=48 → PixelShuffle 0=4 → Interp upsample_nearest_0 → BinaryOp add_0`，即输出 = PixelShuffle 结果 + 输入最近邻 4x（带残差跳连），与原版 SRVGGNetCompact 纯结构不同，画质须以主机侧验证为准。
 - 计划书原文：「RIFE v4 轻量版（任意时间点）；Real-ESRGAN 小模型 realesr-animevideov3 / realesr-general-x4v3」——general-x4v3 在允许列表内。
 - 回退：拿到 animevideov3 的 ncnn 权重后，替换 `app/src/main/assets/enhance/realesr-general-x4v3/` 与 `EnhanceNative.UPSCALE_SUBDIR` 常量即可。
@@ -47,16 +47,16 @@
 ## D-07 不内置任何开源剪辑软件
 
 - 决定：剪辑内核继续用 media3 Transformer + 自研 UI，不内置第三方剪辑 App。
-- 原因：调研 11 个仓库（ClearCut、LibreCuts、losslesscut-android、open-video-editor、graden、capcraft-android、OptiVideoEditor、AudioAndVideoEditor 等），README / LICENSE / issue 扫描「允许二次分发/内置/商用」零条；多数还带 GPL / AGPL / LGPL(FFmpegKit) 许可冲突（笔记 `/root/work/_apps/_refs/notes/embed-editor.md`）。
+- 原因：调研 11 个仓库（ClearCut、LibreCuts、losslesscut-android、open-video-editor、graden、capcraft-android、OptiVideoEditor、AudioAndVideoEditor 等），README / LICENSE / issue 扫描「允许二次分发/内置/商用」零条；多数还带 GPL / AGPL / LGPL(FFmpegKit) 许可冲突（调研笔记由作者在仓库外维护）。
 - 回退：若将来要做，只移植 ClearCut（MIT）的 `Timeline.kt` + `TimelineDrawing.kt` 两个文件，3~6 人天。
 
 ## D-08 真机验证依赖无线调试
 
-- 决定：阶段 0 的真机单帧耗时 / 内存 / 发热实测，通过 tailnet 无线调试完成（adb 37.0.3 + `/usr/local/bin/adbw`）；云端不搭模拟器。
-- 原因：云端无 /dev/kvm、2 vCPU / 7.3 GiB，Android Emulator 不可行；手机 oppo-a58-5g（<手机 tailnet IP>）在 tailnet 上 ping 通，但未开无线调试（`adb connect <手机 tailnet IP>:5555` → Connection refused）。
+- 决定：阶段 0 的真机单帧耗时 / 内存 / 发热实测，通过无线调试（adb 37.0.3）完成；云端不搭模拟器。
+- 原因：云端无 /dev/kvm、2 vCPU / 7.3 GiB，Android Emulator 不可行；测试手机（型号与地址略）在内网可达，但未开无线调试（`adb connect <手机地址>:<端口>` → Connection refused）。
 - 待办：需要主人在手机上开「开发者选项 → 无线调试 → 使用配对码配对设备」并提供 IP:端口 + 6 位配对码。
 - 回退：先按「编译通过 + 主机 CPU 侧算法验证」交付，真机实测后补。
-- 2026-12-05 状态：无线调试配对失败（`adbw pair <手机 tailnet IP>:46237 828634` → `protocol fault`，`adb connect ...:5555` → Connection refused），主人表示 WiFi 不稳定、暂不使用 adb；真机验证挂起，等网络稳定后再配对。
+- 2026-12-05 状态：无线调试配对失败（配对码与端口略，报 `protocol fault`；`adb connect` → Connection refused），作者表示 WiFi 不稳定、暂不使用 adb；真机验证挂起，等网络稳定后再配对。
 
 ## D-09 不显式链接 libvulkan.so
 
@@ -74,7 +74,7 @@
 
 ## D-11 平台徽标用真实 App 图标
 
-- 决定：`res/drawable-nodpi/plat_<id>.png` 放各平台真实 App 图标，`ui/PlatformBadge.kt` 用 `painterResource` 绘制；来源 URL 记在 `_refs/notes/platform-icons.md`。
+- 决定：`res/drawable-nodpi/plat_<id>.png` 放各平台真实 App 图标，`ui/PlatformBadge.kt` 用 `painterResource` 绘制；来源清单由作者在仓库外维护，不随仓库分发。
 - 原因：主人要求徽标是「对应应用的 App 封面」而不是首字母。
 - 风险与回退：图标版权与商标归各平台所有者；公开发布或商用前建议换回文字徽标——把 `PlatformBadge` 改回 `platformShort` + `platformColor` 即可。
 
@@ -89,9 +89,9 @@
 - 决定：`versionName` 用 `0.0.X`（从 `0.0.1` 起，每次改动 X + 1），`versionCode` 同步递增；产物 `dist/saki-VideoCut-<版本>-<debug|release>.apk`。
 - 回退：改 `app/build.gradle.kts` 的 `versionName` / `versionCode` 与 `tools/build.sh` 的命名规则。
 
-## D-14 更新文件托管在云 AstrBot 那台（<更新服务器>）
+## D-14 更新文件托管在作者自建服务器（旧更新通道）
 
-- 决定：应用内更新的 APK 与 version.json 放在 <更新服务器>，由 nginx 提供（80 / 8090，`/var/www/videocut-update/update/`）；构建仍在当前 DSH 服务器（<构建服务器>）做，等大搬家再迁。
+- 决定：应用内更新的 APK 与 version.json 放在作者自建服务器，由 nginx 提供（站点目录与端口略）；构建在作者的构建机上做。
 - 原因：当前这台快到期，且公网只走 Cloudflare quick tunnel（域名每次重启都变），不能当固定更新主机。
 - 状态（2026-12-05 晚）：已发布 0.0.3；主人在阿里云 App 放行 TCP 80 后公网实测可达（version.json 200、APK Range 206、整包 sha256 与本地一致）。8090 未放行也不需要。
 - 发版：`bash tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk "更新说明"`；主机在 `gradle.properties` 的 `update.host`。
@@ -100,7 +100,7 @@
 ## D-15 继续用 debug 签名，release keystore 已生成并备份
 
 - 决定：0.0.3 仍用 Android Debug 签名（证书 SHA-256 `6c69ad12989264bb20b851ac2283d115f0c70117d934bb5af34111758fc0b651`），这样 0.0.2 → 0.0.3 可覆盖安装，历史/外观/下载文件都不丢。
-- release keystore 已生成：`/root/work/_apps/_keystore/saki-release.jks`（alias `saki`，密码在同目录 `saki-release.txt`，600），连同 debug.keystore 备份到 <更新服务器> 的 `/root/videocut-keystore/`。
+- release keystore 已生成，存放在作者私有环境（alias `saki`；密钥文件与口令不入库、不随仓库分发），连同 debug.keystore 另有一份离线备份。
 - 切换到 release 签名的代价：签名不同无法覆盖安装，必须卸载重装（数据清空），由主人决定何时切；切换时把 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword` 写进 `local.properties`（或 SAKI_KEYSTORE_* 环境变量），再 `bash tools/build.sh release`。
 - 回退：删掉 `local.properties` 里的 release.* 四行即回到 debug 签名。
 
@@ -109,7 +109,7 @@
 - 原因：阿里云 OSS 禁止用默认公网域名分发 .apk / .ipa（实测 400 ApkDownloadForbidden，官方要求 CNAME 自有域名 + 备案）；.zip / .bin 后缀可匿名下载。
 - 实测：update/saki-VideoCut-0.0.7-debug.zip 匿名 Range 206、整包 46,301,289 字节 sha256 70902c6354caf185b130641fc7b5da0aad81d4ba102fe3935b7de822b3b2016d；nginx 过渡通道同样发布 0.0.7 供 0.0.5/0.0.6 升级。
 - 改在哪：tools/publish_oss.py（环境变量 OSS_APK_SUFFIX，默认 .zip）、gradle.properties（update.host / update.scheme）。
-- 风险与回退：属于绕开云厂商限制，对象或 Bucket 可能被封；回退方式是把 update.host 改回 <更新服务器> / http 并用 tools/publish.sh 发布，或绑定自有域名后改回 .apk。
+- 风险与回退：属于绕开云厂商限制，对象或 Bucket 可能被封；回退方式是把 update.host 改回作者自建服务器 / http 并用 tools/publish.sh 发布，或绑定自有域名后改回 .apk。
 
 ## D-17 抖音用独立解析器，不与 TikTok 共用（2026-12-06）
 
@@ -122,7 +122,7 @@
 - 决定：把 status.mediaDetails + quoted_tweet.mediaDetails 合并列表里每个带 variants 的视频映射成一个 VideoPage（key = 合并下标），直接复用已有的分P UI（多选批量下载、播放页切换）；单视频推文行为不变。
 - 原因：syndication 内核本来就返回全部视频，不需要新接口；复用分P 逻辑零新增 UI 概念。
 - 代价与回退：顶层 durationSec 变成各分P之和（想改成第一个视频就把 TwitterExtractor.kt L121 换成 pages.first().durationSec）；key 语义变了，旧缓存里的 key=twid 会回落第一个视频。
-- 实测：合成夹具 70 项全过（/root/work/_apps/_tmp/twitter-multi/run.sh）；真实 cdn.syndication.twimg.com 未联网复验。
+- 实测：合成夹具 70 项全过（夹具生成脚本由作者在仓库外维护）；真实 cdn.syndication.twimg.com 未联网复验。
 
 ## D-19 搜狐解析必须带 site=2，且仍走 m3u8（2026-12-06）
 - 决定：resolve 候选 bid/vid × site=2（最多 10 个），SourceRef.extra={site}，info 接口固定带 site=2；播放地址仍取 m3u8。
@@ -144,7 +144,7 @@
 - 回退：把 `download` 的 Range 头去掉即退回整包下载。
 
 ## D-22 nginx 旧更新通道自 1.0.0 起退役（2026-12-06）
-- 决定：1.0.0 只发 GitHub Release + 阿里云 OSS，不再发 <更新服务器> 的 nginx；旧站点保留只读，供 0.0.6 及更早的 App 升级到 0.0.7/0.0.8。
+- 决定：1.0.0 只发 GitHub Release + 阿里云 OSS，不再发作者自建服务器的 nginx；旧站点保留只读，供 0.0.6 及更早的 App 升级到 0.0.7/0.0.8。
 - 原因：0.0.7+ 的 App 已指向 OSS，nginx 通道只剩历史作用；减少一处要维护的公网入口。
 - 回退：`tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk '<说明>'` 仍可用（需 `tools/publish.local.env`）。
 
@@ -210,3 +210,10 @@
 - 原因：模型文件缺失或损坏时原生层可能抛异常拖垮整个应用；未编译 Vulkan 仍去尝试只会白等并给出误导性报错；模型更新后旧标记会误判为已安装。
 - 回退：去掉 try/catch 包装与 `vulkanCompiled` 分支（EnhancePipelineImpl 恢复固定 [Vulkan, CPU] 顺序），`isComplete(root, version)` 退回只校验布局的 `isComplete(root)`。
 - 实测：`enhance_host_test.cpp` 22 项检查在本机 g++ 通过（目录不存在 / 文件全缺 / 空文件 / kind 越界均不崩溃）；EnhanceNativeLoadAttemptsTest 6 例、ModelInstallerVersionTest 10 例；异常实际抛出路径待真机验证。
+
+## D-34 内部路径脱敏与入库二进制清单（1.0.2）
+
+- 决定：把 DECISIONS.md、docs/开发与构建.md、解析器源码注释与 tools/ 脚本里的作者机器绝对路径、私有目录、测试手机型号与无线调试配对信息改成通用描述（保留决策与回退）；新增 `docs/binaries.sha256` 清单与 `tools/verify_binaries.sh` 校验入库二进制（ncnn 预编译静态库、glslang 静态库、rife-v4.6 与 realesr-general-x4v3 权重、Gradle wrapper）。
+- 原因：仓库对外公开，绝对路径与配对信息属于作者私有环境细节，留在文档里既无助于复现也增加暴露面；入库二进制此前只有许可说明，没有来源 / 版本 / 校验值记录，无法核对是否被替换。
+- 回退：把对应行改回具体路径即可；`bash tools/verify_binaries.sh --update` 按当前入库文件重写清单。`tools/typecheck.sh` 的仓库根目录改为按脚本位置推导，`KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 可用环境变量覆盖；`tools/env.sh` 的 `GRADLE_USER_HOME` 默认取 `$HOME/.gradle`；`tools/publish.sh` 的默认私钥路径改为 `$HOME/.ssh/`。
+- 实测：gitleaks 8.30.1 扫 `git log --all`（4 commits）与 `--all --reflog`（7 commits）均 no leaks found，历史里没有真实密钥，未改写历史；`bash tools/verify_binaries.sh` 通过（12 项）。无真机项。

@@ -1,0 +1,14 @@
+# 入库二进制校验清单（sha256sum -c 兼容格式）
+# 由 tools/verify_binaries.sh --update 生成；来源与版本见 docs/开发与构建.md「入库二进制」
+8fdd6052f8931091164a570ee7b5c5b2d1dcd991112d464eb9ae1a5b52ece553  app/src/main/assets/enhance/realesr-general-x4v3/model.bin
+2611415cdfc93813ca61e3375301139710f02171db991dfd3074a56a960db1d3  app/src/main/assets/enhance/realesr-general-x4v3/model.param
+f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958  app/src/main/assets/enhance/rife-v4.6/flownet.bin
+724569596bcd1e7b9fa50455c604777ebed99746d2ef40aa86e31b5725f1053c  app/src/main/assets/enhance/rife-v4.6/flownet.param
+59f2285f50ed58f6b32c705f49c72dfcf83ea7b75ce8e454f45a06abe360d251  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libGenericCodeGen.a
+598e81ddcef0f9b444bfe838a8801a4a0fb938d74ae059d40a1d455593cf70c3  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libglslang.a
+d597d16083a1a964f1bff262787c11305ae5c0f9c95800df2f00c173a9a07b9a  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libglslang-default-resource-limits.a
+59f2285f50ed58f6b32c705f49c72dfcf83ea7b75ce8e454f45a06abe360d251  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libMachineIndependent.a
+d977b8f470af8aa5ff76272b844866f854b5f113b72bd60b9d94ec10d27d97ac  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libncnn.a
+59f2285f50ed58f6b32c705f49c72dfcf83ea7b75ce8e454f45a06abe360d251  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libOSDependent.a
+59f2285f50ed58f6b32c705f49c72dfcf83ea7b75ce8e454f45a06abe360d251  app/src/main/cpp/third_party/ncnn/arm64-v8a/lib/libSPIRV.a
+498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar
