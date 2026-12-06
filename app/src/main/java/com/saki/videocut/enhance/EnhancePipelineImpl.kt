@@ -77,18 +77,56 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
 
     override suspend fun run(job: EnhanceJob, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
+            // 息屏后 CPU 可能被挂起：整个处理周期持有 PARTIAL_WAKE_LOCK，完成 / 取消 / 失败都在 finally 里释放
+            val wakeLock = acquireWakeLock(wakeLockTimeoutMs(job))
             try {
-                runInternal(job, onProgress)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: EnhanceException) {
-                throw e
-            } catch (t: Throwable) {
-                // MediaCodec 的 IllegalStateException / CodecException、UnsatisfiedLinkError、
-                // OutOfMemoryError 全部在这里收口成中文错误，绝不让异常逃到主线程。
-                throw EnhanceException("增强处理失败：" + (t.message ?: t.javaClass.simpleName))
+                try {
+                    runInternal(job, onProgress)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: EnhanceException) {
+                    throw e
+                } catch (t: Throwable) {
+                    // MediaCodec 的 IllegalStateException / CodecException、UnsatisfiedLinkError、
+                    // OutOfMemoryError 全部在这里收口成中文错误，绝不让异常逃到主线程。
+                    throw EnhanceException("增强处理失败：" + (t.message ?: t.javaClass.simpleName))
+                }
+            } finally {
+                releaseWakeLock(wakeLock)
             }
         }
+
+    /** 源视频时长 + 30 分钟；探测失败时退化成只有 30 分钟的保底 */
+    private fun wakeLockTimeoutMs(job: EnhanceJob): Long {
+        val duration = try {
+            durationMsOf(VideoDecoder.probe(job.input), job, effectiveEndMs(job))
+        } catch (_: Throwable) {
+            0L
+        }
+        return EnhanceWakeLock.timeoutMs(duration)
+    }
+
+    /** 拿不到 WakeLock（系统服务异常等）时返回 null，不影响任务本身 */
+    private fun acquireWakeLock(timeoutMs: Long): PowerManager.WakeLock? {
+        val pm = powerManager ?: return null
+        return try {
+            val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SakiVideoCut:enhance")
+            lock.setReferenceCounted(false)
+            lock.acquire(timeoutMs)
+            lock
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun releaseWakeLock(lock: PowerManager.WakeLock?) {
+        if (lock == null) return
+        try {
+            if (lock.isHeld) lock.release()
+        } catch (_: Throwable) {
+            // 已经超时释放或被系统回收，忽略
+        }
+    }
 
     // ------------------------------------------------------------------ 基准测试
 
@@ -256,7 +294,9 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
      * 文件不存在 → fileNonEmpty 失败 → loadModel 返回 false（真机「补帧模型加载失败」的真凶）。
      *
      * 第 2 个候选 root/子目录 只为兼容「把 modelDir 当模型目录本身」的旧原生实现，
-     * 顺序固定：先根目录，再子目录；每个目录先 Vulkan 后 CPU（Vulkan 已全关，CPU 是实际路径）。
+     * 顺序固定：先根目录，再子目录；每个目录先 Vulkan 后 CPU。
+     * 构建期没编入 Vulkan（ENHANCE_ENABLE_VULKAN=OFF）时只试 CPU：
+     * 原生层对 useVulkan=true 也会退回 CPU，等于把同一个目录的自检白跑第二遍。
      */
     private fun loadModel(kind: Int, modelRoot: File, subdir: String): Boolean {
         // 先校验模型文件成对存在且非空：缺文件时 ncnn 侧会返回错误码，旧版本甚至直接崩。
@@ -265,12 +305,14 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 "模型文件缺失或为空：" + File(modelRoot, subdir).absolutePath + "，请重新安装模型"
             )
         }
-        for (dir in ModelInstaller.nativeModelDirCandidates(modelRoot, subdir)) {
-            for (useVulkan in booleanArrayOf(true, false)) {
-                // 每次尝试前先释放，避免上一轮失败的半成品权重留在原生全局对象里
-                EnhanceNative.releaseSafe(kind)
-                if (EnhanceNative.loadModelSafe(kind, dir, useVulkan)) return true
-            }
+        val attempts = EnhanceNative.loadModelAttempts(
+            ModelInstaller.nativeModelDirCandidates(modelRoot, subdir),
+            EnhanceNative.vulkanCompiledSafe()
+        )
+        for (attempt in attempts) {
+            // 每次尝试前先释放，避免上一轮失败的半成品权重留在原生全局对象里
+            EnhanceNative.releaseSafe(kind)
+            if (EnhanceNative.loadModelSafe(kind, attempt.modelDir, attempt.useVulkan)) return true
         }
         EnhanceNative.releaseSafe(kind)
         return false

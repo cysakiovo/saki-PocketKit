@@ -227,6 +227,10 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     HintText("处理结果会另存为新文件，原视频不会被修改或删除")
+                    if (state.enhanceBackgroundRisk) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        HintText("后台运行可能被系统中断，建议保持应用在前台")
+                    }
                 }
             }
         }

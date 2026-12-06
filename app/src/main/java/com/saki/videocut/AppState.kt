@@ -168,7 +168,9 @@ data class UiState(
     /** 增强页：补帧 / 增强失败信息；非空时在补帧页内显示红色错误卡片（不走全局 Snackbar） */
     val enhanceError: ErrorInfo? = null,
     /** 增强页：失败时冻结的最后一次阶段文字与百分比，页内失败态进度条用；「重新开始 / 清除错误」后复位 */
-    val enhanceFailedTask: TaskProgress? = null
+    val enhanceFailedTask: TaskProgress? = null,
+    /** 增强页：前台保活没生效（启动降级 / 到达系统时限）时提示「后台运行可能被系统中断」 */
+    val enhanceBackgroundRisk: Boolean = false
 )
 
 /** 应用内更新状态机 */

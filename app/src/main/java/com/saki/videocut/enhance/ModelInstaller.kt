@@ -18,6 +18,12 @@ object ModelInstaller {
     private const val ASSET_ROOT = "enhance"
     private const val STAMP = ".installed_v1"
 
+    /**
+     * 模型版本常量：与各模型文件的字节数一起写进安装标记。
+     * 换模型时如果文件大小恰好没变，把这里 +1 即可让所有设备重装一次。
+     */
+    const val MODEL_VERSION = 1
+
     private val MODELS: Map<String, List<String>> = mapOf(
         EnhanceNative.RIFE_SUBDIR to listOf("flownet.param", "flownet.bin"),
         EnhanceNative.UPSCALE_SUBDIR to listOf("model.param", "model.bin")
@@ -25,6 +31,10 @@ object ModelInstaller {
 
     @Volatile
     private var cached: File? = null
+
+    /** assets 版本串的进程内缓存：同一份 APK 的 assets 不会变，没必要每次都去读 13 MB。 */
+    @Volatile
+    private var cachedVersion: String? = null
 
     /**
      * 线程安全；资源缺失或写入失败时抛 [IOException]。
@@ -35,15 +45,19 @@ object ModelInstaller {
     @Synchronized
     @Throws(IOException::class)
     fun ensure(context: Context): File {
-        cached?.let { if (isComplete(it)) return it }
+        // 标记文件里记了 assets 的版本串：assets 里换了模型（大小变了）→ 版本串对不上 → 这里会重装一次
+        val version = assetVersion(context)
+        cached?.let { if (isComplete(it, version)) return it }
         val root = File(context.filesDir, "enhance_models")
-        if (!isComplete(root)) {
+        if (!isComplete(root, version)) {
             // 老版本曾把模型摊在根目录；原生 loadModel 会自己在 modelDir 下再拼一层子目录
             // （app/src/main/cpp/enhance_core.cpp:239），摊平布局必然加载失败，先迁回标准布局。
             migrateFlatLayout(root)
-            if (!isComplete(root)) install(context, root)
+            if (!isComplete(root, version)) {
+                install(context, root, version ?: throw IOException("无法读取模型资源：" + ASSET_ROOT))
+            }
         }
-        if (!isComplete(root)) throw IOException("模型文件不完整：" + root.absolutePath)
+        if (!isComplete(root, version)) throw IOException("模型文件不完整：" + root.absolutePath)
         cached = root
         return root
     }
@@ -85,9 +99,26 @@ object ModelInstaller {
         }
     }
 
-    /** 模型根目录是否已就绪（标记文件 + 每个模型文件非空）。 */
-    fun isComplete(root: File): Boolean {
-        if (!File(root, STAMP).isFile) return false
+    /** 模型根目录是否已就绪（标记文件 + 每个模型文件非空），不比对版本串。 */
+    fun isComplete(root: File): Boolean = isComplete(root, null)
+
+    /**
+     * 模型根目录是否已就绪，且安装标记里写的版本串与 [version] 完全一致。
+     * - 标记缺失 / 标记为空 / 旧格式标记（只有 "1"）/ 版本串对不上 → false，调用方据此重装；
+     * - [version] 为 null（读不到 assets）时退化为只校验布局，避免读不到 assets 就反复重装。
+     */
+    fun isComplete(root: File, version: String?): Boolean {
+        val stamp = File(root, STAMP)
+        if (!stamp.isFile) return false
+        if (version != null) {
+            val written = try {
+                stamp.readText().trim()
+            } catch (t: Throwable) {
+                // 读不出来就当没装好，走重装；不能让异常穿过 ensure 把管线打断
+                return false
+            }
+            if (written != version) return false
+        }
         for ((dir, files) in MODELS) {
             val sub = File(root, dir)
             for (name in files) {
@@ -98,7 +129,56 @@ object ModelInstaller {
         return true
     }
 
-    private fun install(context: Context, root: File) {
+    /**
+     * 安装标记里写的「模型版本串」（纯函数，无 Android 依赖，便于单测）。
+     * 由 [MODEL_VERSION] 与 assets 里每个模型文件的字节数拼成，键按字典序排列保证稳定：
+     * assets 里换了模型 → 字节数变化 → 版本串变化 → 已安装的设备会重装一次。
+     */
+    fun stampContentFor(assetSizes: Map<String, Long>): String {
+        val sb = StringBuilder("v").append(MODEL_VERSION)
+        for ((key, size) in assetSizes.entries.sortedBy { it.key }) {
+            sb.append('|').append(key).append('=').append(size)
+        }
+        return sb.toString()
+    }
+
+    /**
+     * 读 assets 里各模型文件的字节数并拼出版本串；读不到时返回 null。
+     * 结果按进程缓存：同一份 APK 的 assets 不会变，没必要每次调用都重读一遍。
+     */
+    private fun assetVersion(context: Context): String? {
+        cachedVersion?.let { return it }
+        return try {
+            val sizes = LinkedHashMap<String, Long>()
+            for ((dir, files) in MODELS) {
+                for (name in files) {
+                    val path = "$ASSET_ROOT/$dir/$name"
+                    val size = context.assets.open(path).use { input -> drainLength(input) }
+                    if (size <= 0L) return null
+                    sizes["$dir/$name"] = size
+                }
+            }
+            val version = stampContentFor(sizes)
+            cachedVersion = version
+            version
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /** 数一遍流里到底有多少字节（不依赖 available()，压缩过的 assets 也能数准）。 */
+    private fun drainLength(input: java.io.InputStream): Long {
+        val buf = ByteArray(1 shl 16)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+        }
+        return total
+    }
+
+    private fun install(context: Context, root: File, version: String) {
         val assets = context.assets
         // 先删标记，避免中途被打断后留下「看起来装好了」的半成品
         File(root, STAMP).delete()
@@ -134,7 +214,7 @@ object ModelInstaller {
             }
         }
         try {
-            File(root, STAMP).writeText("1")
+            File(root, STAMP).writeText(version)
         } catch (t: Throwable) {
             // 磁盘满 / 只读目录时 writeText 会抛裸异常，这里统一成中文错误，并且不能留下「装好了」的假象
             try {

@@ -34,13 +34,23 @@ class EnhanceService : Service() {
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: DEFAULT_TEXT
         try {
             val notification = build(this, progress, text)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                // Android 15 起才有 mediaProcessing 类型；更早的系统按清单声明的类型处理
-                startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
-            } else {
+            val type = foregroundServiceTypeFor(Build.VERSION.SDK_INT)
+            if (type == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                // API < 29：没有带类型的 startForeground 重载
                 startForeground(NOTIF_ID, notification)
+            } else {
+                // 清单声明了 dataSync|mediaProcessing；这里按系统版本传其中真正存在的那一个，
+                // 类型与清单不一致时 targetSdk 35 会直接抛 SecurityException
+                val fgsType = when (type) {
+                    ForegroundTypes.MEDIA_PROCESSING -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+                    else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                }
+                startForeground(NOTIF_ID, notification, fgsType)
             }
+            backgroundRisk = false
         } catch (t: Throwable) {
+            // 前台保活没生效：补帧页要提示「后台运行可能被系统中断」
+            backgroundRisk = true
             // 后台启动前台服务会抛 IllegalStateException；targetSdk 35 下类型不匹配抛 SecurityException。
             // 这两种都是直接崩进程的异常，所以这里降级：记日志 + 发一条普通通知 + 立刻 stopSelf
             // （满足 startForegroundService 的 5 秒契约），管线本身跑在 ViewModel 协程里，不依赖本服务。
@@ -58,6 +68,30 @@ class EnhanceService : Service() {
         }
         // 进程被杀后不自动重启：管线在 ViewModel 里，进程没了任务也就没了
         return START_NOT_STICKY
+    }
+
+    /**
+     * Android 15 起，前台服务跑满系统给的后台时限（dataSync / mediaProcessing 都是 6 小时）时回调。
+     * 优雅停止：留一条用户可见的提示通知，不静默杀掉。
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "前台服务到达系统时限，fgsType=" + fgsType)
+        backgroundRisk = true
+        try {
+            // 先把通知从服务上摘下来，stopSelf 时才不会被系统连带移除
+            stopForeground(Service.STOP_FOREGROUND_DETACH)
+        } catch (ignored: Throwable) {
+        }
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NOTIF_ID, buildNotice(this, "后台运行时限已到，处理可能被系统中断，请回到应用保持前台"))
+        } catch (ignored: Throwable) {
+            // 通知发不出去也不能再崩一次
+        }
+        try {
+            stopSelf()
+        } catch (ignored: Throwable) {
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -84,6 +118,18 @@ class EnhanceService : Service() {
 
         @Volatile
         private var lastAt: Long = 0L
+
+        /** 前台保活没有生效（启动降级或到达系统时限）；补帧页据此提示「后台运行可能被系统中断」 */
+        @Volatile
+        private var backgroundRisk: Boolean = false
+
+        /** 补帧任务开始前复位 */
+        fun resetBackgroundRisk() {
+            backgroundRisk = false
+        }
+
+        /** 前台保活是否已经失效 */
+        fun hasBackgroundRisk(): Boolean = backgroundRisk
 
         /**
          * 刷新通知进度。progress 取 0..100，负数表示进度未知。
@@ -148,6 +194,19 @@ class EnhanceService : Service() {
                 .setOnlyAlertOnce(true)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setProgress(100, if (progress < 0) 0 else progress, progress < 0)
+                .setContentIntent(contentIntent(context))
+                .build()
+        }
+
+        /** 不带进度、可点击清除的提示通知（降级 / 到达系统时限时用） */
+        private fun buildNotice(context: Context, text: String): Notification {
+            return NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_upload)
+                .setContentTitle("视频补帧与画质增强")
+                .setContentText(text)
+                .setOngoing(false)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
                 .setContentIntent(contentIntent(context))
                 .build()
         }

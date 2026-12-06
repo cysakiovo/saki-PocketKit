@@ -22,6 +22,10 @@
 #include "realesrgan.h"
 #include "rife.h"
 
+#if defined(__ANDROID__)
+#include <jni.h>
+#endif
+
 namespace enhance {
 
 const char* const RIFE_SUBDIR = "rife-v4.6";
@@ -223,10 +227,11 @@ bool init()
     return initLocked();
 }
 
-bool loadModel(int kind, const std::string& modelDir, bool useVulkan)
+// 真正的加载流程（调用方已持有 g_mutex）。
+// new RIFE / RealESRGAN、->load()、selfCheck* 都可能抛 std::bad_alloc 等 C++ 异常，
+// 异常一旦穿过 JNI 就是 std::terminate 直接崩进程，所以统一由下面的 loadModel() 捕获。
+static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulkan)
 {
-    std::lock_guard<std::mutex> lock(g_mutex);
-
     initLocked();
 
     if (kind != KIND_RIFE && kind != KIND_UPSCALE)
@@ -298,6 +303,38 @@ bool loadModel(int kind, const std::string& modelDir, bool useVulkan)
     }
 
     ENHANCE_LOGE("loadModel: failed kind=%d dir=%s", kind, dir.c_str());
+    return false;
+}
+
+bool loadModel(int kind, const std::string& modelDir, bool useVulkan)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+
+    try
+    {
+        return loadModelLocked(kind, modelDir, useVulkan);
+    }
+    catch (const std::bad_alloc&)
+    {
+        ENHANCE_LOGE("loadModel: out of memory kind=%d dir=%s", kind, modelDir.c_str());
+    }
+    catch (const std::exception& e)
+    {
+        ENHANCE_LOGE("loadModel: exception kind=%d dir=%s: %s", kind, modelDir.c_str(), e.what());
+    }
+
+    // 异常路径同样要把半成品状态清掉，避免后续 interpolate / upscale 看到不一致的后端标记
+    if (kind == KIND_RIFE)
+    {
+        g_rife.reset();
+        g_rife_backend = BACKEND_NONE;
+    }
+    else
+    {
+        g_esr.reset();
+        g_esr_backend = BACKEND_NONE;
+    }
+
     return false;
 }
 
@@ -532,4 +569,23 @@ void resizeBilinear(const uint8_t* src, int sw, int sh, uint8_t* dst, int dw, in
     }
 }
 
+// 构建期是否编入 Vulkan（ENHANCE_ENABLE_VULKAN）。Kotlin 侧据此决定要不要先试 useVulkan=true：
+// 没编入 Vulkan 时传 true 也只会白跑一遍 CPU 自检。
+bool vulkanCompiled()
+{
+#if ENHANCE_ENABLE_VULKAN
+    return true;
+#else
+    return false;
+#endif
+}
+
 } // namespace enhance
+
+#if defined(__ANDROID__)
+// JNI：对应 Kotlin 侧 EnhanceNative.vulkanCompiled()
+extern "C" JNIEXPORT jboolean JNICALL Java_com_saki_videocut_enhance_EnhanceNative_vulkanCompiled(JNIEnv*, jclass)
+{
+    return enhance::vulkanCompiled() ? JNI_TRUE : JNI_FALSE;
+}
+#endif

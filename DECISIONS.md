@@ -198,3 +198,15 @@
 - 原因：任务书 A4。混淆后 JNI 与 Gson 反射会崩，必须配规则；只校验 SHA-256 无法防更新源被替换。
 - 回退：`isMinifyEnabled` / `isShrinkResources` 改回 false，删除 proguard-rules.pro；UpdateManager 去掉签名自检（退回只校验 SHA-256）。
 - 实测：UpdateSignatureTest 6 例全绿；debug 构建通过；未配密钥时 assembleRelease 仍产出未签名包，本批次未切签名；混淆后 JNI / Gson / WebView 需真机回归（待作者实测）。
+
+## D-32 补帧前台服务类型、唤醒锁与基准并发守卫（2026-12-06）
+- 决定：AndroidManifest.xml 里 EnhanceService 声明 `foregroundServiceType="dataSync|mediaProcessing"` 并补 `FOREGROUND_SERVICE_DATA_SYNC`、`WAKE_LOCK`；`foregroundServiceTypeFor(sdkInt)` 按 SDK 选类型（API ≥ 35 用 MEDIA_PROCESSING，29–34 用 DATA_SYNC，< 29 不带类型）；实现 `onTimeout(startId, fgsType)` 置后台风险标记、发提示通知并停止服务；`EnhancePipelineImpl.run` 持有 `PARTIAL_WAKE_LOCK`（tag `SakiVideoCut:enhance`，保底超时为源时长 + 30 分钟，try/finally 释放）；`runEnhanceBenchmark` 在 `enhanceRunning` 或已有任务时拒绝并写页内错误。
+- 原因：Android 12 起前台服务必须声明类型，Android 15 对 dataSync / mediaProcessing 有运行时限；补帧在息屏时可能被系统中断；基准与正式任务并发会争抢模型与内存。
+- 回退：manifest 去掉 `foregroundServiceType` 与两个权限，EnhanceService 恢复不带类型的 startForeground，删 `EnhanceWakeLock.kt` / `EnhanceConcurrency.kt` 与 run 里的 acquire/release，runEnhanceBenchmark 去掉守卫。
+- 实测：ForegroundTypesTest 5 例、EnhanceConcurrencyTest 5 例、EnhanceWakeLockTest 2 例随阶段构建通过；待作者在 Android 12 / 14 / 15 各一台息屏 10 分钟以上实测补帧是否持续。
+
+## D-33 模型加载容错、Vulkan 探测与模型版本标记（2026-12-06）
+- 决定：原生 `loadModel` 改为 `loadModelLocked` 并加外层包装，持互斥锁并 try/catch `std::bad_alloc` / `std::exception`，失败时释放已建模型、backend 归 NONE、返回 false；新增 `vulkanCompiled()`（按 `ENHANCE_ENABLE_VULKAN`），未编译 Vulkan 时跳过 `useVulkan=true` 的尝试，候选顺序抽成纯函数 `loadModelAttempts(modelDirs, vulkanCompiled)`；`ModelInstaller` 标记文件写入模型版本串（`MODEL_VERSION` + 各模型文件大小），`isComplete(root, version)` 比对，不一致即重装；未采用 AAssetManager 直读 assets（上游 RIFE / RealESRGAN 走文件路径，改动大，仅省约 13 MB）。
+- 原因：模型文件缺失或损坏时原生层可能抛异常拖垮整个应用；未编译 Vulkan 仍去尝试只会白等并给出误导性报错；模型更新后旧标记会误判为已安装。
+- 回退：去掉 try/catch 包装与 `vulkanCompiled` 分支（EnhancePipelineImpl 恢复固定 [Vulkan, CPU] 顺序），`isComplete(root, version)` 退回只校验布局的 `isComplete(root)`。
+- 实测：`enhance_host_test.cpp` 22 项检查在本机 g++ 通过（目录不存在 / 文件全缺 / 空文件 / kind 越界均不崩溃）；EnhanceNativeLoadAttemptsTest 6 例、ModelInstallerVersionTest 10 例；异常实际抛出路径待真机验证。

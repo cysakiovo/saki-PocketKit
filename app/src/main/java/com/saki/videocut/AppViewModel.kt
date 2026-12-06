@@ -53,6 +53,7 @@ import android.content.Intent
 import android.os.BatteryManager
 import android.os.Build
 import android.os.StatFs
+import com.saki.videocut.enhance.EnhanceConcurrency
 import com.saki.videocut.enhance.EnhanceJob
 import com.saki.videocut.enhance.EnhanceMath
 import com.saki.videocut.enhance.EnhanceNative
@@ -1065,6 +1066,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             notify(unsupportedText())
             return
         }
+        // 微基准会取消当前任务并在结束时释放全部模型，补帧 / 其他任务进行中必须拒绝（不能只靠按钮禁用）
+        val st = _state.value
+        if (!EnhanceConcurrency.canStartBenchmark(st.enhanceRunning, st.task != null)) {
+            val reason = EnhanceConcurrency.benchmarkRejectReason(st.enhanceRunning, st.task != null)
+                ?: EnhanceConcurrency.REJECT_TASK_ACTIVE
+            setEnhanceError(enhanceRejected("微基准没有开始", reason))
+            return
+        }
         val file = job.input
         launchTask("微基准（10 帧）") {
             if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = true) }
@@ -1137,6 +1146,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val intent = Intent(ctx, EnhanceService::class.java)
+        // 上一次任务的降级 / 超时提示不带进这次任务
+        EnhanceService.resetBackgroundRisk()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ctx.startForegroundService(intent)
@@ -1159,7 +1170,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     enhanceRunning = true,
                     enhanceOutput = null,
                     enhanceError = null,
-                    enhanceFailedTask = null
+                    enhanceFailedTask = null,
+                    enhanceBackgroundRisk = false
                 )
             }
             try {
@@ -1168,6 +1180,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         report(p)
                         val percent = (p * 100f).toInt().coerceIn(0, 100)
                         EnhanceService.update(ctx, percent, "处理中 " + percent + "%")
+                        // 前台保活降级 / 到达系统时限：第一次发现时在补帧页提示用户
+                        if (EnhanceService.hasBackgroundRisk() && !_state.value.enhanceBackgroundRisk) {
+                            upd { it.copy(enhanceBackgroundRisk = true) }
+                        }
                     }
                 }
                 refreshFiles()
@@ -1178,6 +1194,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 // 失败留在补帧页内：进度条停在失败态 + 红色错误卡片，不再走全局 Snackbar
                 setEnhanceError(enhanceFailure("补帧 / 增强失败", e), freezeTask = true)
             } finally {
+                // 两次进度回调之间也可能降级，结束前再确认一次
+                if (EnhanceService.hasBackgroundRisk()) upd { it.copy(enhanceBackgroundRisk = true) }
                 upd { it.copy(enhanceRunning = false) }
                 EnhanceService.stop(ctx)
             }

@@ -108,6 +108,38 @@ object EnhanceNative {
         return ok
     }
 
+    /**
+     * 构建期是否编入 Vulkan（ENHANCE_ENABLE_VULKAN）。
+     * so 未加载或查询失败一律按 false 处理：只试 CPU，不让管线卡在拿不到的开关上。
+     */
+    fun vulkanCompiledSafe(): Boolean {
+        if (!libLoaded) return false
+        return try {
+            vulkanCompiled()
+        } catch (t: Throwable) {
+            log("vulkanCompiled() failed: " + (t.message ?: t.javaClass.simpleName))
+            false
+        }
+    }
+
+    /** 一次加载尝试：哪个候选目录、用不用 Vulkan。 */
+    data class LoadAttempt(val modelDir: String, val useVulkan: Boolean)
+
+    /**
+     * 「候选目录 × [Vulkan, CPU]」的尝试顺序（纯函数，无副作用，便于单测）。
+     * - 构建期编入了 Vulkan：每个目录先试 Vulkan 再试 CPU；
+     * - 没编入（ENHANCE_ENABLE_VULKAN=OFF）：原生层两种入参都会退回 CPU 自检，
+     *   useVulkan=true 等于把同一个目录的自检白跑第二遍，直接跳过。
+     */
+    fun loadModelAttempts(modelDirs: List<String>, vulkanCompiled: Boolean): List<LoadAttempt> {
+        val out = ArrayList<LoadAttempt>(modelDirs.size * 2)
+        for (dir in modelDirs) {
+            if (vulkanCompiled) out.add(LoadAttempt(dir, true))
+            out.add(LoadAttempt(dir, false))
+        }
+        return out
+    }
+
     fun backendSafe(kind: Int): Int = guard("查询推理后端") { backend(kind) }
 
     fun setThreadsSafe(n: Int) {
@@ -149,6 +181,9 @@ object EnhanceNative {
 
     /** 加载模型；useVulkan=false 时强制 CPU。返回是否成功；失败时 [lastError] 会带上入参与原因。 */
     external fun loadModel(kind: Int, modelDir: String, useVulkan: Boolean): Boolean
+
+    /** 构建期是否编入 Vulkan（ENHANCE_ENABLE_VULKAN=OFF 时为 false，此时只会走 CPU） */
+    external fun vulkanCompiled(): Boolean
 
     /** 某模型当前实际后端：BACKEND_* */
     external fun backend(kind: Int): Int
