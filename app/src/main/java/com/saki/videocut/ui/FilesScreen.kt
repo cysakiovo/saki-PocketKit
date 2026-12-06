@@ -62,6 +62,7 @@ import java.util.Locale
 fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     var filter by remember { mutableStateOf<FileKind?>(null) }
     var pendingDelete by remember { mutableStateOf<LocalFile?>(null) }
+    var pendingEnhance by remember { mutableStateOf<LocalFile?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importLocal(uri)
@@ -116,7 +117,7 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                     onEdit = { vm.editFile(f) },
                     onSave = { vm.saveToGallery(f) },
                     onDelete = { pendingDelete = f },
-                    onEnhance = { vm.openEnhance(f.file) },
+                    onEnhance = { pendingEnhance = f },
                     modifier = Modifier.animateItem()
                 )
             }
@@ -142,6 +143,36 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+            }
+        )
+    }
+
+    val enhanceTarget = pendingEnhance
+    if (enhanceTarget != null) {
+        AlertDialog(
+            onDismissRequest = { pendingEnhance = null },
+            title = { Text("补帧 / 增强") },
+            text = {
+                Text(
+                    "此功能对设备性能要求较高：\n\n" +
+                        "· 处理时会长时间满负荷运算，手机明显发热、耗电极快\n" +
+                        "· 视频较大或时长较久时，会消耗大量流量，强烈建议连接 Wi-Fi\n" +
+                        "· 建议接通电源、关闭后台应用后再开始\n\n" +
+                        "确定要继续吗？"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.openEnhance(enhanceTarget.file)
+                        pendingEnhance = null
+                    }
+                ) {
+                    Text("仍要继续")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingEnhance = null }) { Text("取消") }
             }
         )
     }

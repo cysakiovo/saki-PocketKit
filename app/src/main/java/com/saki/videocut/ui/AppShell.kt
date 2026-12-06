@@ -34,10 +34,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
@@ -92,6 +94,7 @@ private data class NavItem(
 private val navItems = listOf(
     NavItem(Tab.HOME, Icons.Filled.Home, Icons.Outlined.Home, "saki-VideoCut"),
     NavItem(Tab.FILES, Icons.Filled.Folder, Icons.Outlined.Folder, "本地文件"),
+    NavItem(Tab.TOOLS, Icons.Filled.Build, Icons.Outlined.Build, "工具"),
     NavItem(Tab.HISTORY, Icons.Filled.History, Icons.Outlined.History, "解析历史"),
     NavItem(Tab.ME, Icons.Filled.Person, Icons.Outlined.Person, "我的")
 )
@@ -339,6 +342,7 @@ private fun TabScaffold(
             when (tab) {
                 Tab.HOME -> HomeScreen(state, vm, pad)
                 Tab.FILES -> FilesScreen(state, vm, pad)
+                Tab.TOOLS -> ToolsScreen(state, vm, pad)
                 Tab.HISTORY -> HistoryScreen(state, vm, pad)
                 Tab.ME -> ProfileScreen(state, vm, pad)
             }

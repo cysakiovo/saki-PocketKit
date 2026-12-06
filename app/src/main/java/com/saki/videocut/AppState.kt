@@ -56,7 +56,7 @@ sealed interface Screen {
 }
 
 /** 底部导航 / 侧边栏的四个目的地 */
-enum class Tab(val label: String) { HOME("首页"), FILES("本地"), HISTORY("历史"), ME("我的") }
+enum class Tab(val label: String) { HOME("首页"), FILES("本地"), TOOLS("工具"), HISTORY("历史"), ME("我的") }
 
 /** 一条解析历史 */
 data class HistoryEntry(
