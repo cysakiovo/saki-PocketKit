@@ -70,6 +70,13 @@ class VideoEncoder(
             MediaFormat.KEY_COLOR_FORMAT,
             MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar
         )
+        // 显式写色彩元数据，取值与 rgbToNv12 的实际输出保持一致：
+        // 矩阵取自解码时的 matrix 判定，YUV 一律限幅，传递特性是 SDR。
+        // 不写的话播放器会按自己的默认（例如按分辨率猜 BT.709 / 全幅）解读，颜色会偏。
+        val color = VideoColor.metadataFor(matrix)
+        format.setInteger(MediaFormat.KEY_COLOR_STANDARD, color.standard)
+        format.setInteger(MediaFormat.KEY_COLOR_RANGE, color.range)
+        format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, color.transfer)
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate.coerceAtLeast(100_000))
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
         format.setInteger(MediaFormat.KEY_FRAME_RATE, Math.round(fps).coerceAtLeast(1))

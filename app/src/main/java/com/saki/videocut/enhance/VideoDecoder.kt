@@ -43,6 +43,10 @@ class VideoDecoder(
     var matrix = PixelConvert.MATRIX_BT709
         private set
 
+    /** 轨道是否声明为全幅（0..255）；未声明一律按限幅处理 */
+    var fullRange = false
+        private set
+
     /** 转正后的宽高，rotation 为 90 / 270 时宽高互换 */
     var outWidth = 0
         private set
@@ -82,6 +86,19 @@ class VideoDecoder(
         rotation = rotationOf(format)
         val colorStandard = intOf(format, MediaFormat.KEY_COLOR_STANDARD) ?: 0
         matrix = PixelConvert.matrixFor(height, colorStandard)
+        // 轨道声明全幅（0..255）时才按全幅转换，未声明一律按限幅处理
+        fullRange = VideoColor.isFullRange(intOf(format, MediaFormat.KEY_COLOR_RANGE))
+        val mime = format.getString(MediaFormat.KEY_MIME)
+            ?: throw EnhanceException("视频轨缺少 MIME 类型")
+        // 补帧页的 probe 已经拦过 HDR / 10-bit，这里再兜一次：
+        // benchmark / run 路径会直接 new VideoDecoder，不经过 probe。
+        val verdict = VideoColor.inspect(
+            mime,
+            intOf(format, MediaFormat.KEY_COLOR_STANDARD),
+            intOf(format, MediaFormat.KEY_COLOR_TRANSFER),
+            intOf(format, MediaFormat.KEY_PROFILE)
+        )
+        if (verdict.rejected) throw EnhanceException(verdict.reason)
         outWidth = PixelConvert.rotatedWidth(width, height, rotation)
         outHeight = PixelConvert.rotatedHeight(width, height, rotation)
 
@@ -94,8 +111,6 @@ class VideoDecoder(
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         }
 
-        val mime = format.getString(MediaFormat.KEY_MIME)
-            ?: throw EnhanceException("视频轨缺少 MIME 类型")
         val decoder = try {
             MediaCodec.createDecoderByType(mime)
         } catch (e: Exception) {
@@ -154,6 +169,10 @@ class VideoDecoder(
                     idlePolls = 0
                     // 个别设备的实际输出尺寸与轨道声明不一致，按输出格式重新换算
                     val format = codec.outputFormat
+                    // 输出格式可能补上轨道里没有的量程声明，缺键则沿用轨道值
+                    intOf(format, MediaFormat.KEY_COLOR_RANGE)?.let {
+                        fullRange = VideoColor.isFullRange(it)
+                    }
                     val w = intOf(format, MediaFormat.KEY_WIDTH) ?: width
                     val h = intOf(format, MediaFormat.KEY_HEIGHT) ?: height
                     if (w > 0 && h > 0 && (w != width || h != height)) {
@@ -183,7 +202,7 @@ class VideoDecoder(
                             ?: throw EnhanceException("解码器没有返回图像数据")
                         try {
                             PixelConvert.yuv420ToRgb(
-                                image, dst, outWidth, outHeight, rotation, matrix, scratch
+                                image, dst, outWidth, outHeight, rotation, matrix, fullRange, scratch
                             )
                         } finally {
                             image.close()
@@ -302,6 +321,14 @@ class VideoDecoder(
                 val height = intOf(format, MediaFormat.KEY_HEIGHT)
                     ?: throw EnhanceException("视频轨缺少高度信息")
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: ""
+                // HDR / 10-bit 在这里拒绝：补帧页「读取视频信息」阶段就会给出提示原文
+                val verdict = VideoColor.inspect(
+                    mime,
+                    intOf(format, MediaFormat.KEY_COLOR_STANDARD),
+                    intOf(format, MediaFormat.KEY_COLOR_TRANSFER),
+                    intOf(format, MediaFormat.KEY_PROFILE)
+                )
+                if (verdict.rejected) throw EnhanceException(verdict.reason)
                 val nominal = frameRateOf(format)
                 val bitrate = longOf(format, MediaFormat.KEY_BIT_RATE) ?: 0L
                 val durationUs = longOf(format, MediaFormat.KEY_DURATION) ?: 0L

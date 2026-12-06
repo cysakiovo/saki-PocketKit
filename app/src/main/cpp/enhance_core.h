@@ -114,6 +114,9 @@ void release(int kind);
 // 工具：双线性缩放（RGB888），供 upscale 的 4x -> 目标尺寸使用，主机测试也用它做对照
 void resizeBilinear(const uint8_t* src, int sw, int sh, uint8_t* dst, int dw, int dh);
 
+// 面积平均（box）缩小；任一轴放大时退回 resizeBilinear。
+void resizeArea(const uint8_t* src, int sw, int sh, uint8_t* dst, int dw, int dh);
+
 } // namespace enhance
 
 #endif // ENHANCE_CORE_H

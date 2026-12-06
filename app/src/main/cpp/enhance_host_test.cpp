@@ -12,7 +12,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <cmath>
+#include <cstdint>
 #include <string>
+#include <vector>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -52,6 +55,195 @@ bool writeFile(const std::string& path, size_t bytes)
 }
 
 } // namespace
+
+// 面积平均缩小（resizeArea）回归：2.0x 必须等价 2x2 均值，比例 2.667（1.5x 路径）混叠显著低于双线性
+void exactAreaRef(const std::vector<uint8_t>& s, int sw, int sh, std::vector<uint8_t>& d, int dw, int dh)
+{
+    d.assign((size_t)dw * dh * 3, 0);
+    for (int y = 0; y < dh; y++)
+    {
+        const long long ys = (long long)y * sh;
+        const long long ye = (long long)(y + 1) * sh;
+        for (int x = 0; x < dw; x++)
+        {
+            const long long xs = (long long)x * sw;
+            const long long xe = (long long)(x + 1) * sw;
+            long long acc[3] = {0, 0, 0};
+            long long total = 0;
+            for (int j = 0; j < sh; j++)
+            {
+                const long long lo = ys > (long long)j * dh ? ys : (long long)j * dh;
+                const long long hi = ye < (long long)(j + 1) * dh ? ye : (long long)(j + 1) * dh;
+                const long long wy = hi - lo;
+                if (wy <= 0) continue;
+                for (int i = 0; i < sw; i++)
+                {
+                    const long long lo2 = xs > (long long)i * dw ? xs : (long long)i * dw;
+                    const long long hi2 = xe < (long long)(i + 1) * dw ? xe : (long long)(i + 1) * dw;
+                    const long long wx = hi2 - lo2;
+                    if (wx <= 0) continue;
+                    const long long w = wx * wy;
+                    const uint8_t* p = &s[((size_t)j * sw + i) * 3];
+                    acc[0] += w * p[0];
+                    acc[1] += w * p[1];
+                    acc[2] += w * p[2];
+                    total += w;
+                }
+            }
+            uint8_t* o = &d[((size_t)y * dw + x) * 3];
+            for (int c = 0; c < 3; c++)
+                o[c] = (uint8_t)((acc[c] + total / 2) / total);
+        }
+    }
+}
+
+void maxErrOf(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b, double& maxErr)
+{
+    maxErr = 0.0;
+    for (size_t i = 0; i < a.size(); i++)
+    {
+        const double e = std::fabs((double)a[i] - (double)b[i]);
+        if (e > maxErr) maxErr = e;
+    }
+}
+
+void fillPattern(std::vector<uint8_t>& img, int w, int h, int cell, bool diagonal)
+{
+    img.assign((size_t)w * h * 3, 0);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            const int on = diagonal ? (((x + y) / cell) % 2) : (((x / cell) + (y / cell)) % 2);
+            uint8_t* p = &img[((size_t)y * w + x) * 3];
+            p[0] = (uint8_t)(on ? 255 : 0);
+            p[1] = (uint8_t)(on ? 255 : 0);
+            p[2] = (uint8_t)(on ? 255 : 0);
+        }
+}
+
+void checkResizeArea()
+{
+    // 1) 2.0x（4x 模型输出 -> 2x）逐字节等于 2x2 均值
+    {
+        unsigned seed = 12345u;
+        size_t mism = 0;
+        for (int dw = 1; dw <= 8; dw++)
+        {
+            for (int dh = 1; dh <= 6; dh++)
+            {
+                const int sw = dw * 2, sh = dh * 2;
+                std::vector<uint8_t> src((size_t)sw * sh * 3);
+                for (size_t i = 0; i < src.size(); i++)
+                {
+                    seed = seed * 1103515245u + 12345u;
+                    src[i] = (uint8_t)((seed >> 16) & 0xFF);
+                }
+                std::vector<uint8_t> dst((size_t)dw * dh * 3, 0);
+                enhance::resizeArea(src.data(), sw, sh, dst.data(), dw, dh);
+                for (int y = 0; y < dh; y++)
+                    for (int x = 0; x < dw; x++)
+                    {
+                        const uint8_t* a = &src[((size_t)(y * 2) * sw + x * 2) * 3];
+                        const uint8_t* b = a + 3;
+                        const uint8_t* c = a + (size_t)sw * 3;
+                        const uint8_t* e = c + 3;
+                        const uint8_t* o = &dst[((size_t)y * dw + x) * 3];
+                        for (int k = 0; k < 3; k++)
+                        {
+                            const int want = (a[k] + b[k] + c[k] + e[k] + 2) >> 2;
+                            if (o[k] != want) mism++;
+                        }
+                    }
+            }
+        }
+        check(mism == 0, "resizeArea 2.0x 等价 2x2 均值");
+    }
+
+    // 2) 比例 2.667（1.5x 路径）混叠：box 与精确面积平均的误差 <= 1，双线性明显更差
+    {
+        double worstOld = 0.0, worstNew = 0.0;
+        const int sizes[3][4] = {{8, 8, 3, 3}, {12, 12, 5, 5}, {20, 12, 8, 5}};
+        for (int k = 0; k < 3; k++)
+        {
+            for (int cell = 1; cell <= 4; cell += 3)
+            {
+                for (int diag = 0; diag <= 1; diag++)
+                {
+                    const int sw = sizes[k][0], sh = sizes[k][1], dw = sizes[k][2], dh = sizes[k][3];
+                    std::vector<uint8_t> src, ref, oldOut, newOut;
+                    fillPattern(src, sw, sh, cell, diag == 1);
+                    exactAreaRef(src, sw, sh, ref, dw, dh);
+                    oldOut.assign((size_t)dw * dh * 3, 0);
+                    newOut.assign((size_t)dw * dh * 3, 0);
+                    enhance::resizeBilinear(src.data(), sw, sh, oldOut.data(), dw, dh);
+                    enhance::resizeArea(src.data(), sw, sh, newOut.data(), dw, dh);
+                    double mo = 0.0, mn = 0.0;
+                    maxErrOf(oldOut, ref, mo);
+                    maxErrOf(newOut, ref, mn);
+                    if (mo > worstOld) worstOld = mo;
+                    if (mn > worstNew) worstNew = mn;
+                }
+            }
+        }
+        std::printf("resizeArea 混叠最大误差：双线性 %.2f -> 面积平均 %.2f\n", worstOld, worstNew);
+        check(worstNew <= 1.0, "resizeArea 与精确面积平均误差 <= 1");
+        check(worstOld >= 20.0, "双线性混叠基线复现");
+        check(worstNew * 10.0 < worstOld, "resizeArea 混叠显著优于双线性");
+    }
+
+    // 3) 放大分支与双线性逐字节一致
+    {
+        unsigned seed = 777u;
+        size_t mism = 0;
+        for (int sw = 1; sw <= 6; sw++)
+        {
+            for (int sh = 1; sh <= 5; sh++)
+            {
+                std::vector<uint8_t> src((size_t)sw * sh * 3);
+                for (size_t i = 0; i < src.size(); i++)
+                {
+                    seed = seed * 1103515245u + 12345u;
+                    src[i] = (uint8_t)((seed >> 16) & 0xFF);
+                }
+                const int dw = sw * 2, dh = sh * 3;
+                std::vector<uint8_t> a((size_t)dw * dh * 3, 0), b((size_t)dw * dh * 3, 0);
+                enhance::resizeBilinear(src.data(), sw, sh, a.data(), dw, dh);
+                enhance::resizeArea(src.data(), sw, sh, b.data(), dw, dh);
+                if (a != b) mism++;
+            }
+        }
+        check(mism == 0, "resizeArea 放大分支与双线性一致");
+    }
+
+    // 4) 同尺寸恒等 + 退化输入不崩
+    {
+        unsigned seed = 99u;
+        size_t mism = 0;
+        for (int sw = 1; sw <= 9; sw++)
+        {
+            for (int sh = 1; sh <= 7; sh++)
+            {
+                std::vector<uint8_t> src((size_t)sw * sh * 3);
+                for (size_t i = 0; i < src.size(); i++)
+                {
+                    seed = seed * 1103515245u + 12345u;
+                    src[i] = (uint8_t)((seed >> 16) & 0xFF);
+                }
+                std::vector<uint8_t> dst(src.size(), 0);
+                enhance::resizeArea(src.data(), sw, sh, dst.data(), sw, sh);
+                if (dst != src) mism++;
+            }
+        }
+        check(mism == 0, "resizeArea 同尺寸恒等");
+
+        std::vector<uint8_t> one(3, 200), out(3, 0);
+        enhance::resizeArea(one.data(), 1, 1, out.data(), 1, 1);
+        enhance::resizeArea(nullptr, 4, 4, out.data(), 2, 2);
+        enhance::resizeArea(one.data(), 0, 0, out.data(), 2, 2);
+        enhance::resizeArea(one.data(), 1, 1, out.data(), 0, 0);
+        check(out[0] == 200, "resizeArea 退化输入不崩");
+    }
+}
 
 int main()
 {
@@ -194,6 +386,7 @@ int main()
     ::rmdir(esrDir.c_str());
     ::rmdir(root.c_str());
 
+    checkResizeArea();
     std::printf("%s: %d 项失败\n", g_failed == 0 ? "PASS" : "FAIL", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

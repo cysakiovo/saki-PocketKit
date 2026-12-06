@@ -744,7 +744,7 @@ bool upscale(const uint8_t* src, int w, int h, float scale, uint8_t* out)
             return true;
         }
 
-        resizeBilinear(big.data(), w4, h4, out, ow, oh);
+        resizeArea(big.data(), w4, h4, out, ow, oh);
         return true;
     }
     catch (const std::bad_alloc&)
@@ -828,6 +828,112 @@ void resizeBilinear(const uint8_t* src, int sw, int sh, uint8_t* dst, int dw, in
                 else if (iv > 255)
                     iv = 255;
                 d[c] = (uint8_t)iv;
+            }
+        }
+    }
+}
+
+
+static inline uint8_t clampByte(int v)
+{
+    if (v < 0) return 0;
+    if (v > 255) return 255;
+    return (uint8_t)v;
+}
+
+// 面积平均（box）缩小：目标像素 = 它覆盖的源矩形按面积加权平均。
+// 比例恰为 2 时每个权重都是 1、total = 4，取整后等价 2x2 均值，2.0x 输出逐像素不变。
+// 只用于缩小；任一轴放大时退回双线性，放大分支行为不变。
+void resizeArea(const uint8_t* src, int sw, int sh, uint8_t* dst, int dw, int dh)
+{
+    if (!src || !dst || sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0)
+        return;
+    if (dw > sw || dh > sh)
+    {
+        resizeBilinear(src, sw, sh, dst, dw, dh);
+        return;
+    }
+
+    // 目标列 -> 源列区间与权重，只算一次
+    std::vector<int> xFirst(dw), xCount(dw);
+    std::vector<size_t> xOffset(dw);
+    std::vector<double> xWeight;
+    xWeight.reserve((size_t)dw * 4);
+    for (int x = 0; x < dw; x++)
+    {
+        const double xs = (double)x * (double)sw / (double)dw;
+        const double xe = (double)(x + 1) * (double)sw / (double)dw;
+        int first = (int)std::floor(xs);
+        if (first < 0) first = 0;
+        if (first > sw - 1) first = sw - 1;
+        int last = (int)std::ceil(xe);
+        if (last > sw) last = sw;
+        if (last <= first) last = first + 1;
+        if (last > sw) last = sw;
+
+        xFirst[x] = first;
+        xCount[x] = last - first;
+        xOffset[x] = xWeight.size();
+        for (int i = first; i < last; i++)
+        {
+            const double lo = xs > (double)i ? xs : (double)i;
+            const double hi = xe < (double)(i + 1) ? xe : (double)(i + 1);
+            xWeight.push_back(hi - lo);
+        }
+    }
+
+    for (int y = 0; y < dh; y++)
+    {
+        const double ys = (double)y * (double)sh / (double)dh;
+        const double ye = (double)(y + 1) * (double)sh / (double)dh;
+        int yFirst = (int)std::floor(ys);
+        if (yFirst < 0) yFirst = 0;
+        if (yFirst > sh - 1) yFirst = sh - 1;
+        int yLast = (int)std::ceil(ye);
+        if (yLast > sh) yLast = sh;
+        if (yLast <= yFirst) yLast = yFirst + 1;
+        if (yLast > sh) yLast = sh;
+
+        for (int x = 0; x < dw; x++)
+        {
+            const int xf = xFirst[x];
+            const int xn = xCount[x];
+            const double* xw = xWeight.data() + xOffset[x];
+
+            double ar = 0.0, ag = 0.0, ab = 0.0, total = 0.0;
+            for (int j = yFirst; j < yLast; j++)
+            {
+                const double lo = ys > (double)j ? ys : (double)j;
+                const double hi = ye < (double)(j + 1) ? ye : (double)(j + 1);
+                const double wy = hi - lo;
+                if (wy <= 0.0) continue;
+                const uint8_t* row = src + ((size_t)j * sw + xf) * 3;
+                for (int k = 0; k < xn; k++)
+                {
+                    const double w = wy * xw[k];
+                    if (w <= 0.0) continue;
+                    const uint8_t* p = row + (size_t)k * 3;
+                    ar += w * (double)p[0];
+                    ag += w * (double)p[1];
+                    ab += w * (double)p[2];
+                    total += w;
+                }
+            }
+
+            uint8_t* d = dst + ((size_t)y * dw + x) * 3;
+            if (total > 0.0)
+            {
+                d[0] = clampByte((int)(ar / total + 0.5));
+                d[1] = clampByte((int)(ag / total + 0.5));
+                d[2] = clampByte((int)(ab / total + 0.5));
+            }
+            else
+            {
+                // dw<=sw、dh<=sh 时权重和恒为正，这里只是兜底取最近邻
+                const uint8_t* p = src + ((size_t)yFirst * sw + xf) * 3;
+                d[0] = p[0];
+                d[1] = p[1];
+                d[2] = p[2];
             }
         }
     }

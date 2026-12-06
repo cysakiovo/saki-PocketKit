@@ -231,3 +231,29 @@
 - 限制：RIFE 不开 fp16 —— vendored `third_party/rife-ncnn-vulkan/warp.cpp` 的 CPU forward 无条件按 float32 读 blob，没有 elemsize 分支，打开 `use_fp16_storage` 会静默乱码或崩溃，修它要同时改 warp 与 `process_v4_cpu` 的全部裸 float 运算，超出「最小改动」且主机侧没有 ncnn CPU 库可验证。fp16 开启时每次 `loadModel` 额外加载一份 fp32 参考模型，超分加载时间与内存峰值翻倍。`set_cpu_powersave(2)` 是进程级设置。手动线程数不夹 [1,8]（只有自动规划夹）。
 - 回退：把 `planThreads` 固定返回 4、去掉 `applyBigCorePowersaveLocked` 与 `fp16` 构造参数、删除 `EnhanceTuning.kt` 与补帧页「高级」区块，即 revert 本阶段提交；默认路径（fp16 关、线程自动）不改变像素输出。
 - 实测：主机测试 `enhance_host_test.cpp` 22 + 44 = 66 项 check 全过；`EnhanceTuningTest` 17 例经 kotlin-compiler-embeddable 2.0.21 实跑通过，并随阶段构建在 Gradle 下复跑；2 台以上真机的 10 帧微基准、`set_cpu_powersave(2)` 的实际收益、fp16 的真实误差与 `cpu_support_arm_asimdhp()` 返回值待作者实测。
+## D-37 色彩元数据与量程、HDR 拒绝、面积平均缩小与编码 stride 校验（2026-12-06）
+
+**决定**
+
+- 编码器在创建 MediaFormat 时显式写入 `KEY_COLOR_STANDARD` / `KEY_COLOR_RANGE` / `KEY_COLOR_TRANSFER`，取值由 `VideoColor.metadataFor(matrix)` 按 `PixelConvert.matrixFor` 的矩阵给出：BT.601 → `COLOR_STANDARD_BT601_NTSC`(4)、BT.709 → `COLOR_STANDARD_BT709`(1)，量程恒为 `COLOR_RANGE_LIMITED`(2)，传输恒为 `COLOR_TRANSFER_SDR_VIDEO`(3)。
+- 解码端按 `KEY_COLOR_RANGE` 决定量程：`VideoColor.isFullRange(colorRange)` 为真时 `PixelConvert.yuv420ToRgb` 走全幅分支，否则走限幅分支（与改动前逐位一致）。
+- 读取视频信息与构造解码器时调用 `VideoColor.inspect(mime, colorStandard, colorTransfer, profile)`：命中 ST2084 / HLG 传输、BT.2020 标准或 10-bit profile 就抛 `EnhanceException`，提示原文「检测到 HDR / 10-bit 视频，当前版本只支持 SDR 8-bit，请先转成 SDR」，不做色调映射；字段缺失一律放行。
+- 超分缩小的下采样改为面积平均：原生侧新增 `enhance::resizeArea`（任一轴放大时退回 `resizeBilinear`），`upscale()` 用它取代 `resizeBilinear`；Kotlin 侧 `PixelConvert.scaleRgb` 在 `dstW <= srcW && dstH <= srcH` 时走 `boxDownscale`，否则走原实现（改名 `bilinearScale`）。
+- `PixelConvert.rgbToNv12` 增加前置校验：`dstStride` 必须不小于宽度且为偶数，否则抛 `EnhanceException`（色度按 2 字节一对写入，奇数 stride 会越界）。
+
+**原因**
+
+- 1.5x 这类非整数比例下，4x 输出再用双线性缩小只取到 2 个采样点，斜纹与棋盘格会混叠闪烁；面积平均对每个输出像素按覆盖面积加权，2.0x 恰好等价于 2×2 均值。
+- 编码器不写色彩标记时，部分播放器的色彩矩阵与量程按默认值猜，导致补帧后的视频偏色；解码端不区分量程会让全幅素材被当成限幅而发灰。
+- HDR / 10-bit 素材直接进 SDR 8-bit 管线会得到错误画面，事先拒绝比事后报错更好。
+- 奇数 stride 只在测试里出现（生产路径由 `VideoEncoder` 拒绝奇数宽高），但越界属于真实缺陷，一并挡掉。
+
+**回退**
+
+- 把 `upscale()` 里的 `resizeArea` 改回 `resizeBilinear`、`PixelConvert.scaleRgb` 的缩小分支改回 `bilinearScale`、去掉 `VideoEncoder` 里 `VideoColor` 的 `setInteger` 三处、去掉 `VideoDecoder` 里的 `inspect` 与 `rgbToNv12` 的 stride 校验即可还原到改动前。
+
+**实测**
+
+- 单测：`PixelConvertScaleTest` 24 例、`VideoColorTest` 25 例、`RgbYuvRoundTripTest` 13 例（纯色 / 灰阶往返误差 ≤4，带填充与奇数尺寸布局）。
+- 主机侧 `enhance_host_test.cpp` 追加 7 条 `resizeArea` 检查（2.0x 逐字节等于 2×2 均值、非整数比例混叠误差低于双线性、放大分支与双线性逐字节一致、同尺寸恒等），本机 g++ 运行通过。
+- HDR / 10-bit 拒绝、真实视频的色彩往返与补帧后的播放偏色，待作者用 HDR 手机视频与真机实测。
