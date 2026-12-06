@@ -180,7 +180,7 @@ object DouyinExtractor : Extractor {
 
     // ------------------------------------------------------------------ 组装
 
-    private fun buildInfo(item: JsonObject, id: String): VideoInfo {
+    internal fun buildInfo(item: JsonObject, id: String): VideoInfo {
         val video = item.obj("video")
         val durationSec = ((video.num("duration") ?: 0.0) / 1000.0).roundToInt().coerceAtLeast(0)
         val desc = item.str("desc")?.trim().orEmpty()
@@ -212,18 +212,18 @@ object DouyinExtractor : Extractor {
     }
 
     /** 短边决定能要哪些档位：ratio 参数就是短边像素 */
-    private fun tiersFor(shortSide: Int): List<Pair<Int, String>> = when {
+    internal fun tiersFor(shortSide: Int): List<Pair<Int, String>> = when {
         shortSide >= 1080 -> listOf(1080 to "1080p", 720 to "720p", 540 to "540p")
         shortSide >= 720 -> listOf(720 to "720p", 540 to "540p")
         else -> listOf(540 to "540p")
     }
 
-    private fun playUrl(uri: String, ratio: String, line: Int, watermark: Boolean): String =
+    internal fun playUrl(uri: String, ratio: String, line: Int, watermark: Boolean): String =
         (if (watermark) PLAY_WM_API else PLAY_API) +
             "?video_id=" + uri + "&ratio=" + ratio + "&line=" + line
 
     /** 从地址里读出 ratio=720p 这类参数，读不到返回空串 */
-    private fun ratioOf(url: String): String =
+    internal fun ratioOf(url: String): String =
         Regex("[?&]ratio=(\\d{3,4})p").find(url)?.groupValues?.getOrNull(1)?.let { it + "p" }.orEmpty()
 
     private fun pageHeadersOf(id: String): Map<String, String> =
@@ -279,7 +279,7 @@ object DouyinExtractor : Extractor {
             .joinToString("; ")
             .takeIf { it.isNotBlank() }
 
-    private fun routerJson(html: String): JsonObject? {
+    internal fun routerJson(html: String): JsonObject? {
         ROUTER_RE.find(html)?.groupValues?.getOrNull(1)?.let { text ->
             runCatching { ExtractHttp.parseObject(text) }.getOrNull()?.let { return it }
         }
@@ -291,7 +291,7 @@ object DouyinExtractor : Extractor {
     }
 
     /** 先按实测路径找 videoInfoRes，再兜底深搜带 item_list 的对象 */
-    private fun itemHolder(root: JsonObject): JsonObject? {
+    internal fun itemHolder(root: JsonObject): JsonObject? {
         root.obj("loaderData")?.let { loader ->
             for ((_, value) in loader.entrySet()) {
                 val page = value.asObj() ?: continue

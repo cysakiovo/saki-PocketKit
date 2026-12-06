@@ -45,7 +45,7 @@ object SohuExtractor : Extractor {
 
     override val platform = Platform.SOHU
 
-    private data class SohuQ(val key: String, val qn: Int, val label: String, val h264: Boolean)
+    internal data class SohuQ(val key: String, val qn: Int, val label: String, val h264: Boolean)
 
     private val QUALITIES = listOf(
         SohuQ("nor", 10, "流畅", true),
@@ -143,6 +143,10 @@ object SohuExtractor : Extractor {
     override suspend fun fetchInfo(ref: SourceRef): VideoInfo {
         val info = loadInfo(ref.id, siteOf(ref))
             ?: throw ExtractException("搜狐视频信息获取失败，可能该视频已下架")
+        return buildInfo(info, ref)
+    }
+
+    internal fun buildInfo(info: JsonObject, ref: SourceRef): VideoInfo {
         val title = info.str("video_name").ifBlank { info.str("video_sub_name") }.ifBlank { "搜狐视频" }
         val cover = listOf("video_big_pic", "cusCoverUrlNew", "bgCover169", "hor_big_pic", "tvPic", "ver_big_pic")
             .map { fixUrl(info.str(it)) }
@@ -171,10 +175,7 @@ object SohuExtractor : Extractor {
         val info = loadInfo(ref.id, siteOf(ref))
             ?: throw ExtractException("搜狐视频信息获取失败，可能该视频已下架")
         val headers = ExtractHttp.headers(referer = ref.url)
-        val cands = QUALITIES.mapNotNull { q ->
-            val u = info.str("url_" + q.key)
-            if (u.startsWith("http")) q to u else null
-        }
+        val cands = candidatesOf(info)
         if (cands.isEmpty()) return flashFallback(ref, headers)
         val ordered = if (quality != 0) {
             cands.sortedWith(
@@ -195,8 +196,7 @@ object SohuExtractor : Extractor {
             }
         }
         val pick = chosen ?: throw ExtractException("搜狐返回的播放地址不可用，请稍后重试")
-        val fee = info.flag("fee") || info.flag("video_is_fee") || info.flag("isNonMemberTrySee") ||
-            info.int("trySeeTime") > 0 || info.str("pay_type").let { it.isNotBlank() && it != "0" }
+        val fee = feeOf(info)
         val options = cands.map { QualityOption(it.first.qn, it.first.label, fee) }
         val streams = cands.map { (q, u) ->
             MediaStream(
@@ -210,6 +210,16 @@ object SohuExtractor : Extractor {
         }
         return PlayResult(pick.first.qn, options, streams)
     }
+
+    internal fun candidatesOf(info: JsonObject): List<Pair<SohuQ, String>> =
+        QUALITIES.mapNotNull { q ->
+            val u = info.str("url_" + q.key)
+            if (u.startsWith("http")) q to u else null
+        }
+
+    internal fun feeOf(info: JsonObject): Boolean =
+        info.flag("fee") || info.flag("video_is_fee") || info.flag("isNonMemberTrySee") ||
+            info.int("trySeeTime") > 0 || info.str("pay_type").let { it.isNotBlank() && it != "0" }
 
     /** v4 info 没有整片 m3u8 时的兜底：单段给 mp4 直链，多段直接报错（App 不支持分段拼接）。 */
     private suspend fun flashFallback(ref: SourceRef, headers: Map<String, String>): PlayResult {
@@ -266,10 +276,10 @@ object SohuExtractor : Extractor {
         return data
     }
 
-    private fun siteOf(ref: SourceRef): String = ref.extra[EXTRA_SITE]?.trim().orEmpty()
+    internal fun siteOf(ref: SourceRef): String = ref.extra[EXTRA_SITE]?.trim().orEmpty()
 
     /** 扫页面里所有 bid / data-vid 候选（www.sohu.com 文章内嵌视频用）。 */
-    private fun bidCandidates(html: String): List<String> {
+    internal fun bidCandidates(html: String): List<String> {
         val out = LinkedHashSet<String>()
         for (re in BID_REGEXES) {
             for (m in re.findAll(html)) out += m.groupValues[1]
@@ -283,7 +293,7 @@ object SohuExtractor : Extractor {
     }
 
     /** 扫页面里所有 vid 候选：var vid="3357350" / var vid = '78693464' / "vid": 3357350 / vid: '78693464'。 */
-    private fun vidCandidates(html: String, url: String): List<String> {
+    internal fun vidCandidates(html: String, url: String): List<String> {
         val out = LinkedHashSet<String>()
         var i = html.indexOf("vid")
         while (i >= 0) {
@@ -305,7 +315,7 @@ object SohuExtractor : Extractor {
         return out.toList()
     }
 
-    private fun fixUrl(u: String): String = when {
+    internal fun fixUrl(u: String): String = when {
         u.isBlank() -> ""
         u.startsWith("//") -> "https:" + u
         u.startsWith("http") -> u

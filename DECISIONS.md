@@ -217,3 +217,10 @@
 - 原因：仓库对外公开，绝对路径与配对信息属于作者私有环境细节，留在文档里既无助于复现也增加暴露面；入库二进制此前只有许可说明，没有来源 / 版本 / 校验值记录，无法核对是否被替换。
 - 回退：把对应行改回具体路径即可；`bash tools/verify_binaries.sh --update` 按当前入库文件重写清单。`tools/typecheck.sh` 的仓库根目录改为按脚本位置推导，`KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 可用环境变量覆盖；`tools/env.sh` 的 `GRADLE_USER_HOME` 默认取 `$HOME/.gradle`；`tools/publish.sh` 的默认私钥路径改为 `$HOME/.ssh/`。
 - 实测：gitleaks 8.30.1 扫 `git log --all`（4 commits）与 `--all --reflog`（7 commits）均 no leaks found，历史里没有真实密钥，未改写历史；`bash tools/verify_binaries.sh` 通过（12 项）。无真机项。
+
+## D-35 CI、解析器离线夹具与仓库治理文件（2026-12-06）
+
+- 决定：新增 `.github/workflows/ci.yml`（push / PR 触发，JDK 17，NDK 26.1.10909125 + CMake 3.22.1，跑 `testDebugUnitTest lintDebug assembleDebug`，缓存 Gradle，镜像不可用时用 init 脚本临时改官方源而不改仓库镜像配置）；为抖音 / 快手 / 腾讯 / 爱奇艺 / 优酷 / 芒果 / 搜狐 / 微博各补 1 套脱敏离线夹具（`app/src/test/resources/<平台>/`，域名统一 example.invalid）与「夹具 → 解析结果」单测，Twitter 另入库 6 个夹具 10 例，为此把部分解析器的内部计算抽成 `internal` 纯函数（Douyin / Tencent / Iqiyi / Youku / Mgtv / Sohu / Weibo，Kuaishou 未改生产代码）；新增 `SECURITY.md`、`.github/ISSUE_TEMPLATE/`（平台解析失败模板提醒不要贴 SESSDATA）、`CHANGELOG.md`（README 更新日志只留最近一版）、`.github/dependabot.yml`（gradle + github-actions，每月，只提 PR）。
+- 原因：任务书 C4。仓库此前没有 CI，回归只能靠本地手跑；国内平台解析器没有离线测试，改动无法验证；缺少安全报告入口与变更历史。
+- 回退：删除 `.github/`、`SECURITY.md`、`CHANGELOG.md` 与 `app/src/test/resources/` 下新增夹具及对应测试，README 恢复完整更新日志；解析器抽出的 `internal` 函数可保留（不改行为）。
+- 实测：8 个平台 + Twitter 共 48 例在离线同模块编译下通过（kotlin-compiler-embeddable 2.0.21），并随阶段构建在 Gradle 下复跑；CI 首次运行、lintDebug 与真实网络解析待作者实测；gradle-wrapper 的腾讯镜像在 CI 上的可达性待观察（不改仓库镜像配置）。

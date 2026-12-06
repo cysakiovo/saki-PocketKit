@@ -74,9 +74,9 @@ object TencentExtractor : Extractor {
     private val BARE_URL_REGEX =
         Regex("""(?:[A-Za-z0-9-]+\.)*(?:v\.qq\.com|video\.qq\.com|url\.cn)/[^\s"'<>]*""")
 
-    private data class Ids(val cid: String?, val vid: String?)
+    internal data class Ids(val cid: String?, val vid: String?)
 
-    private data class Candidate(
+    internal data class Candidate(
         val height: Int,
         val formatId: Int,
         val format: JsonObject,
@@ -195,53 +195,16 @@ object TencentExtractor : Extractor {
         val formats = info.obj("fl")?.arr("fi")?.mapNotNull { it.asObjectOrNull() } ?: emptyList()
         if (formats.isEmpty()) throw ExtractException("腾讯视频接口没有返回任何清晰度档位")
 
-        val hosts = vi.obj("ul")?.arr("ui")
-            ?.mapNotNull { it.asObjectOrNull()?.str("url") }
-            ?.map { if (it.endsWith("/")) it else "$it/" }
-            ?.filter { it.startsWith("http") }
-            ?.distinct()
-            ?: emptyList()
-        if (hosts.isEmpty()) throw ExtractException("腾讯视频接口没返回 CDN 地址")
-
-        val cl = vi.obj("cl")
-        val fc = cl?.int("fc") ?: 0
-        val ci = cl?.arr("ci")
-        val firstCi = ci?.firstOrNull()?.asObjectOrNull()
-        val ciKeyId = firstCi?.str("keyid")
-        val ciIdx = firstCi?.int("idx") ?: 1
-        if (fc > 0 && (ci?.size() ?: 0) > 1) {
-            throw ExtractException("这个视频被切成了 ${ci!!.size()} 段，当前版本只支持单文件直链")
-        }
-
-        val fn = vi.str("fn") ?: throw ExtractException("腾讯视频接口没返回文件名")
-        val keyId = vi.str("keyid").orEmpty()
-        val fnStem = fn.removeSuffix(".mp4")
-        val nativePcode = fnStem.substringAfterLast('.', "")
-        val fnBase = fnStem.substringBeforeLast('.', fnStem)
-        val keyBase = keyId.substringBeforeLast('.', keyId)
-
-        val candidates = formats.mapNotNull { f ->
-            val id = f.int("id")
-            if (id <= 0) return@mapNotNull null
-            if (f.int("drm") == 1) return@mapNotNull null
-            val height = f.int("height").takeIf { it > 0 }
-                ?: f.str("resolution")?.filter { it.isDigit() }?.toIntOrNull()
-                ?: return@mapNotNull null
-            val pcode = if (id >= 10000) "p${id - 10000}" else "f$id"
-            val fileName = "$fnBase.$pcode.mp4"
-            val chunkKeyId = if (pcode == nativePcode && !ciKeyId.isNullOrBlank()) ciKeyId
-            else "$keyBase.$pcode.$ciIdx"
-            Candidate(height, id, f, fileName, chunkKeyId)
-        }.distinctBy { it.height }.sortedBy { it.height }
+        val hosts = hostsOf(vi)
+        val fc = fcOf(vi)
+        val candidates = buildCandidates(vi, formats)
 
         if (candidates.isEmpty()) throw ExtractException("腾讯视频接口没有返回可用的清晰度档位")
 
         val built = mapChunked(candidates, 4) { c ->
             val f = c.format
             val key = getKey(vid, c.fileName, c.formatId, cookie) ?: return@mapChunked null
-            val urls = hosts.map { host ->
-                if (fc > 0) "$host${c.chunkKeyId}.mp4?vkey=$key" else "$host${c.fileName}?vkey=$key"
-            }
+            val urls = directUrls(hosts, fc, c, key)
             val ok = mapChunked(urls, 4) { u -> if (probe(u)) u else null }.filterNotNull()
             if (ok.isEmpty()) return@mapChunked null
             val stream = MediaStream(
@@ -266,6 +229,60 @@ object TencentExtractor : Extractor {
         return PlayResult(currentQuality = current, qualityOptions = options, streams = streams)
     }
 
+    /** CDN 主机列表：补尾斜杠、只留 http、去重；为空按原逻辑抛错。 */
+    internal fun hostsOf(vi: JsonObject): List<String> {
+            val hosts = vi.obj("ul")?.arr("ui")
+                ?.mapNotNull { it.asObjectOrNull()?.str("url") }
+                ?.map { if (it.endsWith("/")) it else "$it/" }
+                ?.filter { it.startsWith("http") }
+                ?.distinct()
+                ?: emptyList()
+            if (hosts.isEmpty()) throw ExtractException("腾讯视频接口没返回 CDN 地址")
+        return hosts
+    }
+
+    /** 分段标记：fc>0 表示这个视频被切成了多段。 */
+    internal fun fcOf(vi: JsonObject): Int = vi.obj("cl")?.int("fc") ?: 0
+
+    /** 由 vi 与档位列表算出可用候选（纯计算，不联网）。 */
+    internal fun buildCandidates(vi: JsonObject, formats: List<JsonObject>): List<Candidate> {
+            val cl = vi.obj("cl")
+            val fc = cl?.int("fc") ?: 0
+            val ci = cl?.arr("ci")
+            val firstCi = ci?.firstOrNull()?.asObjectOrNull()
+            val ciKeyId = firstCi?.str("keyid")
+            val ciIdx = firstCi?.int("idx") ?: 1
+            if (fc > 0 && (ci?.size() ?: 0) > 1) {
+                throw ExtractException("这个视频被切成了 ${ci!!.size()} 段，当前版本只支持单文件直链")
+            }
+
+            val fn = vi.str("fn") ?: throw ExtractException("腾讯视频接口没返回文件名")
+            val keyId = vi.str("keyid").orEmpty()
+            val fnStem = fn.removeSuffix(".mp4")
+            val nativePcode = fnStem.substringAfterLast('.', "")
+            val fnBase = fnStem.substringBeforeLast('.', fnStem)
+            val keyBase = keyId.substringBeforeLast('.', keyId)
+
+            return formats.mapNotNull { f ->
+                val id = f.int("id")
+                if (id <= 0) return@mapNotNull null
+                if (f.int("drm") == 1) return@mapNotNull null
+                val height = f.int("height").takeIf { it > 0 }
+                    ?: f.str("resolution")?.filter { it.isDigit() }?.toIntOrNull()
+                    ?: return@mapNotNull null
+                val pcode = if (id >= 10000) "p${id - 10000}" else "f$id"
+                val fileName = "$fnBase.$pcode.mp4"
+                val chunkKeyId = if (pcode == nativePcode && !ciKeyId.isNullOrBlank()) ciKeyId
+                else "$keyBase.$pcode.$ciIdx"
+                Candidate(height, id, f, fileName, chunkKeyId)
+            }.distinctBy { it.height }.sortedBy { it.height }
+    }
+
+    /** 拼出某个档位在全部 CDN 上的直链（fc>0 时用分段 keyid）。 */
+    internal fun directUrls(hosts: List<String>, fc: Int, c: Candidate, key: String): List<String> =
+        hosts.map { host ->
+            if (fc > 0) "$host${c.chunkKeyId}.mp4?vkey=$key" else "$host${c.fileName}?vkey=$key"
+        }
     // ───────────────────────── 接口 ─────────────────────────
 
     private suspend fun getInfo(vid: String, defn: String, cookie: String?): JsonObject {
@@ -285,7 +302,7 @@ object TencentExtractor : Extractor {
     }.getOrNull()
 
     /** 响应体形如 `QZOutputJson={...};`，剥掉外壳再解析。 */
-    private fun unwrapQZ(text: String): JsonObject {
+    internal fun unwrapQZ(text: String): JsonObject {
         var s = text.trim()
         if (s.startsWith("QZOutputJson=")) s = s.removePrefix("QZOutputJson=")
         s = s.trim().trimEnd(';').trim()
@@ -343,7 +360,7 @@ object TencentExtractor : Extractor {
         return if (bare.startsWith("http://", true) || bare.startsWith("https://", true)) bare else "https://$bare"
     }
 
-    private fun parseIds(url: String): Ids {
+    internal fun parseIds(url: String): Ids {
         ExtractHttp.queryParam(url, "vid")?.takeIf { ID_REGEX.matches(it) }?.let { return Ids(null, it) }
         val path = runCatching { URI(url).path.orEmpty() }.getOrDefault("")
         val segs = path.split('/').filter { it.isNotBlank() }.map { it.substringBefore('.') }
@@ -360,7 +377,7 @@ object TencentExtractor : Extractor {
         return Ids(null, segs.lastOrNull()?.takeIf { ID_REGEX.matches(it) })
     }
 
-    private fun labelOf(f: JsonObject): String {
+    internal fun labelOf(f: JsonObject): String {
         val cname = f.str("cname").orEmpty()
         val name = cname.substringBefore(';').trim().ifBlank { f.str("sname").orEmpty() }
         val res = f.str("resolution").orEmpty()
@@ -369,7 +386,7 @@ object TencentExtractor : Extractor {
             .ifBlank { f.str("name").orEmpty().uppercase() }
     }
 
-    private fun durationOf(vi: JsonObject): Int {
+    internal fun durationOf(vi: JsonObject): Int {
         val td = vi.get("td")?.takeIf { it.isJsonPrimitive }?.asString?.toDoubleOrNull()
         if (td != null && td > 0) return td.toInt()
         val total = vi.long("totalduration")

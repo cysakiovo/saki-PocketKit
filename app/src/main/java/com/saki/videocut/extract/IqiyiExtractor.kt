@@ -47,7 +47,7 @@ object IqiyiExtractor : Extractor {
     private val mobileHeaders = ExtractHttp.headers(referer = HOME, ua = ExtractHttp.MOBILE_UA)
     private val cache = ConcurrentHashMap<String, Meta>()
 
-    private data class Meta(
+    internal data class Meta(
         val tvid: String,
         val vid: String,
         val title: String,
@@ -55,7 +55,7 @@ object IqiyiExtractor : Extractor {
         val durationSec: Int
     )
 
-    private data class Cand(
+    internal data class Cand(
         val vd: Int,
         val height: Int,
         val h265: Boolean,
@@ -107,6 +107,10 @@ object IqiyiExtractor : Extractor {
             "&vid=" + meta.vid + "&src=" + SRC + "&sc=" + sc + "&t=" + tm
         val raw = runCatching { ExtractHttp.getText(api, playHeaders) }
             .getOrElse { throw ExtractException("爱奇艺播放接口连接失败，请稍后重试") }
+        return parsePlayJson(raw, quality)
+    }
+
+    internal fun parsePlayJson(raw: String, quality: Int): PlayResult {
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
         if (start < 0 || end <= start) throw ExtractException("爱奇艺播放接口返回异常，请稍后重试")
@@ -166,7 +170,7 @@ object IqiyiExtractor : Extractor {
     }
 
     /** 页面里取 tvid + vid：优先 loadInfo.qipuId，其次第一处 tvid + vid（推荐位的会被后面忽略）。 */
-    private fun findIds(html: String): Pair<String, String>? {
+    internal fun findIds(html: String): Pair<String, String>? {
         val markers = listOf(Q + "loadInfo" + Q + ":{" + Q + "qipuId" + Q + ":", Q + "tvid" + Q + ":")
         val tail = "," + Q + "vid" + Q + ":" + Q
         for (marker in markers) {
@@ -188,7 +192,7 @@ object IqiyiExtractor : Extractor {
         return null
     }
 
-    private fun loadInfoRegion(html: String): String {
+    internal fun loadInfoRegion(html: String): String {
         val idx = html.indexOf(Q + "loadInfo" + Q + ":")
         if (idx < 0) return html
         return html.substring(idx, minOf(html.length, idx + 4000))
@@ -196,7 +200,7 @@ object IqiyiExtractor : Extractor {
 
     private fun isHex(c: Char): Boolean = (c in '0'..'9') || (c in 'a'..'f')
 
-    private fun jsonString(html: String, key: String): String {
+    internal fun jsonString(html: String, key: String): String {
         val marker = Q + key + Q + ":" + Q
         val start = html.indexOf(marker)
         if (start < 0) return ""
@@ -206,7 +210,7 @@ object IqiyiExtractor : Extractor {
         return unescapeJson(html.substring(from, end))
     }
 
-    private fun jsonDigits(html: String, key: String): String {
+    internal fun jsonDigits(html: String, key: String): String {
         val marker = Q + key + Q + ":"
         val start = html.indexOf(marker)
         if (start < 0) return ""
@@ -217,7 +221,7 @@ object IqiyiExtractor : Extractor {
     }
 
     /** 页面里的 JSON 字符串带 / 之类的转义，还原一下。 */
-    private fun unescapeJson(raw: String): String {
+    internal fun unescapeJson(raw: String): String {
         if (raw.indexOf(BACKSLASH) < 0) return raw
         val sb = StringBuilder(raw.length)
         var i = 0
@@ -247,14 +251,14 @@ object IqiyiExtractor : Extractor {
         return sb.toString()
     }
 
-    private fun fixUrl(u: String): String = when {
+    internal fun fixUrl(u: String): String = when {
         u.isBlank() -> ""
         u.startsWith("//") -> "https:" + u
         u.startsWith("http") -> u
         else -> "https://" + u
     }
 
-    private fun md5(text: String): String {
+    internal fun md5(text: String): String {
         val bytes = MessageDigest.getInstance("MD5").digest(text.toByteArray(Charsets.UTF_8))
         val sb = StringBuilder(bytes.size * 2)
         for (b in bytes) {
@@ -265,12 +269,12 @@ object IqiyiExtractor : Extractor {
         return sb.toString()
     }
 
-    private fun nearest(h: Int): Int {
+    internal fun nearest(h: Int): Int {
         val steps = intArrayOf(144, 216, 360, 480, 504, 540, 720, 1080, 1440, 2160)
         return steps.minByOrNull { abs(it - h) } ?: h
     }
 
-    private fun labelOf(c: Cand): String {
+    internal fun labelOf(c: Cand): String {
         val base = if (c.height > 0) {
             "" + nearest(c.height) + "P"
         } else {
@@ -289,14 +293,14 @@ object IqiyiExtractor : Extractor {
         return base + codec + tail
     }
 
-    private fun errorMessage(code: String): String = when (code) {
+    internal fun errorMessage(code: String): String = when (code) {
         "A00111" -> "该视频仅限中国大陆地区观看，暂无法解析"
         "A00011", "A00001", "A00002" -> "该视频需要爱奇艺会员或已下架，暂无法解析"
         else -> "爱奇艺接口返回异常（" + code + "），暂无法解析"
     }
 
     /** 从播放页地址里取 v_ 后面的 id。 */
-    private fun videoIdOf(url: String): String? {
+    internal fun videoIdOf(url: String): String? {
         val marker = "iqiyi.com/v_"
         val i = url.indexOf(marker)
         if (i < 0) return null

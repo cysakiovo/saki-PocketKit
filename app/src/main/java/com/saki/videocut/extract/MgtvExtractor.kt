@@ -37,7 +37,7 @@ object MgtvExtractor : Extractor {
 
     private const val TYPE = "pch5"
 
-    private data class Cand(val def: Int, val label: String, val m3u8: String)
+    internal data class Cand(val def: Int, val label: String, val m3u8: String)
 
     override fun matches(text: String): Boolean {
         val url = ExtractHttp.firstUrl(text) ?: return false
@@ -58,7 +58,10 @@ object MgtvExtractor : Extractor {
     }
 
     override suspend fun fetchInfo(ref: SourceRef): VideoInfo {
-        val data = playerVideo(ref)
+        return buildInfo(playerVideo(ref), ref)
+    }
+
+    internal fun buildInfo(data: JsonObject, ref: SourceRef): VideoInfo {
         val info = data.obj("info") ?: throw ExtractException("芒果TV没有返回视频信息，可能该视频已下架")
         val title = info.str("title").ifBlank { "芒果TV视频" }
         val duration = info.str("duration").toDoubleOrNull()?.toInt() ?: 0
@@ -96,23 +99,13 @@ object MgtvExtractor : Extractor {
             .getOrElse { throw ExtractException("芒果TV播放接口连接失败，请稍后重试") }
         val src = json.obj("data")
             ?: throw ExtractException("芒果TV没有返回播放地址，可能该视频需要会员或已下架")
-        val domain = src.arr("stream_domain")
-            .mapNotNull { it.strOrEmpty().takeIf { d -> d.startsWith("http") } }
-            .firstOrNull() ?: throw ExtractException("芒果TV没有返回 CDN 域名，请稍后重试")
-        val raw = src.arr("stream")
-        var vipOnly = raw.isNotEmpty()
+        val all = candidatesOf(src)
+        var vipOnly = src.arr("stream").isNotEmpty() && all.isEmpty()
         val cands = mutableListOf<Cand>()
-        for (el in raw) {
-            val o = el.asJsonObject
-            val path = o.str("url")
-            if (path.isBlank()) continue
+        for (c in all) {
+            val m3u8 = resolveAtcl(c.m3u8, headers) ?: continue
             vipOnly = false
-            val full = if (path.startsWith("http")) path else domain + path
-            val m3u8 = resolveAtcl(full, headers) ?: continue
-            val def = o.int("def")
-            val label = o.str("barName").ifBlank { o.str("standardName") }.ifBlank { o.str("name") }
-                .ifBlank { "" + def + "P" }
-            cands += Cand(def, label, m3u8)
+            cands += c.copy(m3u8 = m3u8)
         }
         if (cands.isEmpty()) {
             throw ExtractException(
@@ -132,6 +125,22 @@ object MgtvExtractor : Extractor {
         }
         val current = if (quality != 0 && sorted.any { it.def == quality }) quality else sorted.first().def
         return PlayResult(current, options, streams)
+    }
+
+    internal fun candidatesOf(src: JsonObject): List<Cand> {
+        val domain = src.arr("stream_domain")
+            .mapNotNull { it.strOrEmpty().takeIf { d -> d.startsWith("http") } }
+            .firstOrNull() ?: throw ExtractException("芒果TV没有返回 CDN 域名，请稍后重试")
+        return src.arr("stream").mapNotNull { el ->
+            val o = el.asJsonObject
+            val path = o.str("url")
+            if (path.isBlank()) return@mapNotNull null
+            val full = if (path.startsWith("http")) path else domain + path
+            val def = o.int("def")
+            val label = o.str("barName").ifBlank { o.str("standardName") }.ifBlank { o.str("name") }
+                .ifBlank { "" + def + "P" }
+            Cand(def, label, full)
+        }
     }
 
     private suspend fun playerVideo(ref: SourceRef): JsonObject {
@@ -157,20 +166,20 @@ object MgtvExtractor : Extractor {
         return json.str("info").takeIf { it.startsWith("http") }
     }
 
-    private fun tk2(): String {
+    internal fun tk2(): String {
         val raw = "did=" + UUID.randomUUID() + "|pno=1030|ver=0.3.0301|clit=" + (System.currentTimeMillis() / 1000)
         val b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.toByteArray(Charsets.UTF_8))
         return b64.reversed()
     }
 
-    private fun fixUrl(u: String): String = when {
+    internal fun fixUrl(u: String): String = when {
         u.isBlank() -> ""
         u.startsWith("//") -> "https:" + u
         u.startsWith("http") -> u
         else -> "https://" + u
     }
 
-    private fun videoIdOf(url: String): String? {
+    internal fun videoIdOf(url: String): String? {
         val marker = "mgtv.com/"
         val i = url.indexOf(marker)
         if (i < 0) return null

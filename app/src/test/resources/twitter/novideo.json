@@ -1,0 +1,8 @@
+{
+  "text": "只有图片",
+  "full_text": "只有图片",
+  "user": { "name": "NoVideo", "screen_name": "novideo" },
+  "mediaDetails": [
+    { "type": "photo", "media_url_https": "https://pbs.twimg.com/media/only.jpg" }
+  ]
+}

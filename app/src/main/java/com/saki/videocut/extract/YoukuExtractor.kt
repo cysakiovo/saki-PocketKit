@@ -44,7 +44,7 @@ object YoukuExtractor : Extractor {
 
     private val Q = 34.toChar().toString()
 
-    private data class Cand(
+    internal data class Cand(
         val qn: Int,
         val label: String,
         val vip: Boolean,
@@ -78,7 +78,10 @@ object YoukuExtractor : Extractor {
     }
 
     override suspend fun fetchInfo(ref: SourceRef): VideoInfo {
-        val data = ups(ref)
+        return buildInfo(ups(ref), ref)
+    }
+
+    internal fun buildInfo(data: JsonObject, ref: SourceRef): VideoInfo {
         val video = data.obj("video") ?: throw ExtractException("优酷没有返回视频信息，可能该视频已下架")
         val title = video.str("title").ifBlank { "优酷视频" }
         val duration = video.str("seconds").toDoubleOrNull()?.toInt() ?: 0
@@ -128,7 +131,7 @@ object YoukuExtractor : Extractor {
         return PlayResult(sel.qn, options, streams)
     }
 
-    private fun Cand.toStream(): MediaStream? = when {
+    internal fun Cand.toStream(): MediaStream? = when {
         m3u8.isNotBlank() -> MediaStream(
             qualityId = qn,
             label = label,
@@ -148,10 +151,10 @@ object YoukuExtractor : Extractor {
         else -> null
     }
 
-    private fun usable(list: List<Cand>): List<Cand> =
+    internal fun usable(list: List<Cand>): List<Cand> =
         list.filter { it.m3u8.isNotBlank() || it.segs.size == 1 }
 
-    private fun pick(list: List<Cand>, quality: Int): Cand? =
+    internal fun pick(list: List<Cand>, quality: Int): Cand? =
         if (quality != 0) list.firstOrNull { it.qn == quality } ?: list.firstOrNull() else list.firstOrNull()
 
     private suspend fun ups(ref: SourceRef): JsonObject {
@@ -173,7 +176,7 @@ object YoukuExtractor : Extractor {
         return data
     }
 
-    private fun build(data: JsonObject, ref: SourceRef): List<Cand> {
+    internal fun build(data: JsonObject, ref: SourceRef): List<Cand> {
         val defaults = data.obj("video")?.obj("stream_ext")?.obj("default")
         val headers = ExtractHttp.headers(referer = ref.url)
         val out = mutableListOf<Cand>()
@@ -195,7 +198,7 @@ object YoukuExtractor : Extractor {
         return out.sortedWith(compareByDescending<Cand> { it.qn }.thenBy { it.label.contains("H265") })
     }
 
-    private fun qnOf(height: Int, type: String): Int = when {
+    internal fun qnOf(height: Int, type: String): Int = when {
         height >= 2160 -> 6
         height >= 1080 -> 5
         height >= 720 -> 4

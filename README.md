@@ -217,9 +217,8 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 - 性能与流畅性：图片内存缓存按尺寸区分并去重并发请求、磁盘缓存加上限；SESSDATA 与外观的高频写入不再同步刷盘；播放 / 剪辑 / 增强三页切换改为淡入淡出；播放页媒体源准备延后一帧；6 个数据类标记 @Immutable 减少重组。
 - 鸣谢名单与第三方许可补齐（Coil 思路参考、nowinandroid、随包 JVM 组件）。
 
-### 1.0.0（2026-12-06）
+完整历史记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-- 三源更新（国内镜像 / GitHub 直连 / 阿里云 OSS 兜底）+ 断点续传 + SHA-256 校验；补帧 / 增强闪退修复；个性化页预加载与共享轴转场；源码公开说明书与使用教程。
 ## 许可证
 
 - 本项目自有源码：PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），自 1.0.2 起适用，全文见 [LICENSE](LICENSE)。

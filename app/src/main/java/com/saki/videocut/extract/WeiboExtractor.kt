@@ -129,7 +129,10 @@ object WeiboExtractor : Extractor {
     }
 
     override suspend fun fetchInfo(ref: SourceRef): VideoInfo {
-        val status = showStatus(ref.id)
+        return buildInfo(showStatus(ref.id), ref)
+    }
+
+    internal fun buildInfo(status: JsonObject, ref: SourceRef): VideoInfo {
         val pageInfo = status.obj("page_info") ?: throw ExtractException("这条微博没有视频")
         val mediaInfo = pageInfo.obj("media_info") ?: throw ExtractException("这条微博没有视频")
         if (!hasVideo(mediaInfo)) throw ExtractException("这条微博没有视频")
@@ -288,16 +291,16 @@ object WeiboExtractor : Extractor {
 
     // ---------------------------------------------------------------- 流
 
-    private data class Candidate(val url: String, val height: Int, val size: Long, val label: String, val qn: Int)
+    internal data class Candidate(val url: String, val height: Int, val size: Long, val label: String, val qn: Int)
 
-    private fun isVideoMime(mime: String): Boolean =
+    internal fun isVideoMime(mime: String): Boolean =
         mime.isEmpty() || mime.startsWith("video") || mime.contains("mpegurl")
 
     /** 老视频的 H265 兜底地址是 .m3u8，交给 App 自带的 HlsDownloader。 */
-    private fun containerOf(url: String): String =
+    internal fun containerOf(url: String): String =
         if (url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)) "m3u8" else "mp4"
 
-    private fun hasVideo(mediaInfo: JsonObject): Boolean {
+    internal fun hasVideo(mediaInfo: JsonObject): Boolean {
         val list = mediaInfo.get("playback_list")?.takeIf { it.isJsonArray }?.asJsonArray
         if (list != null) {
             for (element in list) {
@@ -310,7 +313,7 @@ object WeiboExtractor : Extractor {
         return FALLBACK_FIELDS.any { mediaInfo.str(it.first) != null }
     }
 
-    private fun buildStreams(mediaInfo: JsonObject): List<MediaStream> {
+    internal fun buildStreams(mediaInfo: JsonObject): List<MediaStream> {
         val candidates = LinkedHashMap<String, Candidate>()
         val list = mediaInfo.get("playback_list")?.takeIf { it.isJsonArray }?.asJsonArray
         list?.forEach { element ->
@@ -366,7 +369,7 @@ object WeiboExtractor : Extractor {
 
     // ---------------------------------------------------------------- 字段工具
 
-    private fun titleOf(status: JsonObject, pageInfo: JsonObject): String {
+    internal fun titleOf(status: JsonObject, pageInfo: JsonObject): String {
         val text = status.str("text")?.let { stripHtml(it) }
         val raw = text?.takeIf { it.isNotBlank() }
             ?: pageInfo.str("page_title")?.takeIf { it.isNotBlank() }
@@ -374,7 +377,7 @@ object WeiboExtractor : Extractor {
         return if (raw.length > 80) raw.take(80) + "…" else raw
     }
 
-    private fun stripHtml(html: String): String = TAG_REGEX.replace(html, "")
+    internal fun stripHtml(html: String): String = TAG_REGEX.replace(html, "")
         .replace("&nbsp;", " ")
         .replace("&amp;", "&")
         .replace("&lt;", "<")
@@ -385,7 +388,7 @@ object WeiboExtractor : Extractor {
         .trim()
 
     /** PC 接口的 page_pic 是字符串，m 站是对象 {url}。 */
-    private fun coverOf(pageInfo: JsonObject): String {
+    internal fun coverOf(pageInfo: JsonObject): String {
         val pic = pageInfo.get("page_pic") ?: return ""
         return when {
             pic.isJsonPrimitive -> runCatching { pic.asString }.getOrDefault("")
@@ -394,9 +397,9 @@ object WeiboExtractor : Extractor {
         }
     }
 
-    private data class ParsedId(val id: String, val type: String, val fid: String? = null)
+    internal data class ParsedId(val id: String, val type: String, val fid: String? = null)
 
-    private fun parseId(url: String): ParsedId? {
+    internal fun parseId(url: String): ParsedId? {
         FID_PATH_REGEX.find(url)?.let { return ParsedId("", "fid", it.groupValues[1]) }
         ExtractHttp.queryParam(url, "fid")
             ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
@@ -426,7 +429,7 @@ object WeiboExtractor : Extractor {
         runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
 
     /** 取出 window.xxx && xxx({...}); 里的 JSON；不是 JSONP 时按纯 JSON 试一次。 */
-    private fun extractJsonp(text: String, callback: String): JsonObject? {
+    internal fun extractJsonp(text: String, callback: String): JsonObject? {
         val start = text.indexOf(callback + "(")
         if (start < 0) return parseJsonOrNull(text)
         val from = start + callback.length + 1

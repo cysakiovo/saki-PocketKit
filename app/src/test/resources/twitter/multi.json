@@ -1,0 +1,33 @@
+{
+  "text": "两个视频 https://t.co/abc",
+  "full_text": "两个视频 https://t.co/abc",
+  "user": { "name": "Tester", "screen_name": "tester" },
+  "mediaDetails": [
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video/1/thumb/img1.jpg",
+      "video_info": {
+        "duration_millis": 12500,
+        "variants": [
+          { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/amplify_video/1/pl/vid1.m3u8" },
+          { "bitrate": 632000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/1/vid/320x180/vid1-low.mp4" },
+          { "bitrate": 2176000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/1/vid/1280x720/vid1-720.mp4" },
+          { "bitrate": 832000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/1/vid/640x360/vid1-360.mp4" },
+          { "bitrate": 950000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/1/vid/640x360/vid1-360b.mp4" }
+        ]
+      }
+    },
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video/2/thumb/img2.jpg",
+      "video_info": {
+        "duration_millis": 3000,
+        "variants": [
+          { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/amplify_video/2/pl/vid2.m3u8" },
+          { "bitrate": 256000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/2/vid/320x180/vid2-low.mp4" },
+          { "bitrate": 1024000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/2/vid/720x1280/vid2-720.mp4" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+version: 2
+
+updates:
+  # Gradle 依赖（app/build.gradle.kts、build.gradle.kts）
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+
+  # GitHub Actions（.github/workflows/*.yml）
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+
+# 说明：只提 PR，不自动合并；仓库未开启 auto-merge，也没有配置任何 automerge 行为。
