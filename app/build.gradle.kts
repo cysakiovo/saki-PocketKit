@@ -70,8 +70,8 @@ android {
         applicationId = "com.saki.videocut"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "1.0.1"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")

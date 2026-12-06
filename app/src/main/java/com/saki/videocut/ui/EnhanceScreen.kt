@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -45,12 +49,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
+import com.saki.videocut.ErrorInfo
+import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.LocalFile
+import com.saki.videocut.TaskProgress
 import com.saki.videocut.UiState
 import com.saki.videocut.data.LocalStore
 import com.saki.videocut.enhance.EnhanceJob
@@ -182,6 +191,20 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                 )
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     TaskBar(task = state.task, onCancel = { vm.cancelEnhance() })
+                    // 失败态：进度条停在最后一次的阶段与百分比，下方给红色错误卡片（不消失、不走全局 Snackbar）
+                    val enhanceError = state.enhanceError
+                    if (enhanceError != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        EnhanceFailurePanel(
+                            error = enhanceError,
+                            frozen = state.enhanceFailedTask,
+                            onRestart = {
+                                vm.clearEnhanceError()
+                                onStart()
+                            },
+                            onClear = { vm.clearEnhanceError() }
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -486,4 +509,109 @@ private fun backendName(backend: Int): String = when (backend) {
     EnhanceNative.BACKEND_VULKAN -> "Vulkan"
     EnhanceNative.BACKEND_CPU -> "CPU"
     else -> "不可用"
+}
+
+/**
+ * 补帧 / 增强失败面板：失败态进度条（保留最后一次的阶段与百分比）+ 红色错误卡片。
+ * 卡片含标题 / 原因 / 报错原文 / 复制群号 / 进群提示，以及「重新开始」「清除错误」。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EnhanceFailurePanel(
+    error: ErrorInfo,
+    frozen: TaskProgress?,
+    onRestart: () -> Unit,
+    onClear: () -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    val red = MaterialTheme.colorScheme.error
+    val onRed = MaterialTheme.colorScheme.onErrorContainer
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // 失败态进度条：不再瞬间消失，停在最后一次的阶段与百分比
+        if (frozen != null) {
+            val percent = if (frozen.fraction >= 0f) {
+                (frozen.fraction * 100f).roundToInt().coerceIn(0, 100)
+            } else {
+                -1
+            }
+            Text(
+                text = frozen.label + " · 已失败" +
+                    if (percent >= 0) "（停在 " + percent + "%）" else "（尚未开始处理）",
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalOnBar.current,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            LinearProgressIndicator(
+                progress = { if (percent >= 0) percent / 100f else 0f },
+                modifier = Modifier.fillMaxWidth(),
+                color = red
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        // 红色错误卡片：标题 + 原因 + 报错原文 + 复制群号 + 进群提示
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 240.dp)
+                .verticalScroll(rememberScrollState())
+                .border(1.dp, red, RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
+                .padding(12.dp)
+        ) {
+            Text(
+                text = error.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = onRed
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = error.reason,
+                style = MaterialTheme.typography.bodyMedium,
+                color = onRed
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "报错原文：" + error.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = onRed
+            )
+            if (error.advice.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = error.advice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onRed
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "交流群 QQ：" + FEEDBACK_QQ,
+                style = MaterialTheme.typography.bodySmall,
+                color = onRed
+            )
+            Text(
+                text = "进群验证请完整填写应用名称：saki-VideoCut（注意区分大小写）",
+                style = MaterialTheme.typography.bodySmall,
+                color = onRed
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(FEEDBACK_QQ))
+                        copied = true
+                    }
+                ) {
+                    Text(if (copied) "已复制群号" else "复制群号")
+                }
+                Button(onClick = onRestart) { Text("重新开始") }
+                TextButton(onClick = onClear) { Text("清除错误") }
+            }
+        }
+    }
 }

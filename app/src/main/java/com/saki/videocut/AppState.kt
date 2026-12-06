@@ -164,7 +164,11 @@ data class UiState(
     /** 最近解析 / 历史记录重新解析成功后，首页要滚动聚焦到视频详情卡片的信号（时间戳）；0 表示无 */
     val detailFocus: Long = 0L,
     /** 解析失败弹窗：非空时显示 */
-    val error: ErrorInfo? = null
+    val error: ErrorInfo? = null,
+    /** 增强页：补帧 / 增强失败信息；非空时在补帧页内显示红色错误卡片（不走全局 Snackbar） */
+    val enhanceError: ErrorInfo? = null,
+    /** 增强页：失败时冻结的最后一次阶段文字与百分比，页内失败态进度条用；「重新开始 / 清除错误」后复位 */
+    val enhanceFailedTask: TaskProgress? = null
 )
 
 /** 应用内更新状态机 */

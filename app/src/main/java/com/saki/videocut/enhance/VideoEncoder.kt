@@ -120,8 +120,30 @@ class VideoEncoder(
             throw EnhanceException("无法创建输出文件：" + (e.message ?: "未知错误"))
         }
 
-        readLayout(codec.inputFormat)
-        setupAudio()
+        try {
+            readLayout(codec.inputFormat)
+            setupAudio()
+        } catch (t: Throwable) {
+            // 构造器抛出时对象还没交付给调用方，close() 永远不会被调用：这里必须自己收尾，
+            // 否则 MediaCodec / MediaMuxer（已打开输出文件句柄）/ 音频 MediaExtractor 会泄漏到进程结束。
+            try {
+                audioExtractor?.release()
+            } catch (_: Throwable) {
+            }
+            try {
+                muxer.release()
+            } catch (_: Throwable) {
+            }
+            try {
+                codec.stop()
+            } catch (_: Throwable) {
+            }
+            try {
+                codec.release()
+            } catch (_: Throwable) {
+            }
+            throw t
+        }
     }
 
     /**
@@ -339,6 +361,8 @@ class VideoEncoder(
                     polls = 0
                     // 探测帧的编码结果直接丢弃
                     codec.releaseOutputBuffer(out, false)
+                    // 探测帧已经吐出来了：标志必须清掉，否则 drain() 会把第一帧真实输出也当成探测帧吞掉
+                    skipProbeOutput = false
                 }
                 else -> polls = 0
             }

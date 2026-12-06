@@ -144,12 +144,32 @@ fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
 
 /* ---------------- 解析 ---------------- */
 
+/** 空白输入框的占位文案：进入页面随机一条，清空后再换一条（不含 emoji）。 */
+private val ParseHints = listOf(
+    "把链接丢进来吧",
+    "BV 号、av 号也认",
+    "空着怪寂寞的，贴一个",
+    "想看什么，粘过来",
+    "链接呢，锅里还空着",
+    "复制好了就粘这里"
+)
+
 @Composable
 private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     val focus = LocalFocusManager.current
     val busy = state.task != null
     var pickerOpen by remember { mutableStateOf(false) }
+    // 占位文案轮换：进入页面随机一条；只有「从有内容变成空」时才换，避免首帧闪烁
+    var hintIndex by remember { mutableStateOf(kotlin.random.Random.nextInt(ParseHints.size)) }
+    var hadInput by remember { mutableStateOf(false) }
+    LaunchedEffect(state.input) {
+        val empty = state.input.isEmpty()
+        if (empty && hadInput) {
+            hintIndex = (hintIndex + 1 + kotlin.random.Random.nextInt(ParseHints.size - 1)) % ParseHints.size
+        }
+        hadInput = !empty
+    }
     val hintPlatform = if (state.platformHint.isBlank()) null else Platform.fromId(state.platformHint)
     SectionCard(title = "粘贴视频链接", modifier = modifier) {
         Row(
@@ -181,7 +201,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                 onValueChange = { vm.setInput(it) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                placeholder = { Text("视频链接 / BV 号 / av 号") },
+                placeholder = { Text(ParseHints[hintIndex]) },
                 trailingIcon = {
                     if (state.input.isNotEmpty()) {
                         IconButton(onClick = { vm.setInput("") }) {

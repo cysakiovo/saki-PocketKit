@@ -560,28 +560,65 @@ private const val COOLDOWN_PREFS = "saki_update"
 private const val KEY_SOURCE = "source"
 private const val KEY_CHECKED_VERSION = "checked_version_code"
 private const val KEY_CHECKED_AT = "checked_at"
+private const val KEY_CHECKED_SOURCE = "checked_source"
 
 /**
  * 检查更新的冷却判定（纯逻辑，不碰 Context，方便单测）。
- * 按「设备 + 相同版本」计 12 小时；升级到新版本后自动重置。
+ *
+ * 1.0.1 起按更新源区分：
+ * - 仓库路线（GitHub 直连 / 国内镜像）：不设冷却（[REPO_COOLDOWN_MS] = 0）；
+ * - 阿里云 OSS：试用有读取次数限制，24 小时内不重复请求（[OSS_COOLDOWN_MS]）。
+ *
+ * 记录里还要存「上次实际用到的源」：只有上次真的打了 OSS 才冷却，
+ * 仓库路线永远不冷却。升级到新版本后自动重置。
  */
 object UpdateCooldown {
 
+    /** 旧版统一冷却（12 小时），保留给纯函数默认值与旧单测 */
     const val COOLDOWN_MS: Long = 12L * 60 * 60 * 1000
+
+    /** 仓库路线（镜像 / 直连）冷却：0 = 不设冷却 */
+    const val REPO_COOLDOWN_MS: Long = 0L
+
+    /** OSS 冷却：24 小时 */
+    const val OSS_COOLDOWN_MS: Long = 24L * 60 * 60 * 1000
+
+    /** 某个源该冷却多久 */
+    fun cooldownMsOf(source: UpdateSource?): Long =
+        if (source == UpdateSource.OSS) OSS_COOLDOWN_MS else REPO_COOLDOWN_MS
 
     /**
      * 剩余冷却毫秒；0 表示可以检查。
      * storedVersion != currentVersion 视为未冷却（更新到新版本后自动重置）。
      * 未记录（storedAt <= 0）与时钟回拨（now < storedAt）都按未冷却处理。
      */
-    fun remainingMs(storedVersion: Int, storedAt: Long, currentVersion: Int, now: Long): Long {
+    fun remainingMs(
+        storedVersion: Int,
+        storedAt: Long,
+        currentVersion: Int,
+        now: Long,
+        cooldownMs: Long = COOLDOWN_MS
+    ): Long {
+        if (cooldownMs <= 0L) return 0L
         if (storedVersion != currentVersion) return 0L
         if (storedAt <= 0L) return 0L
         val elapsed = now - storedAt
         if (elapsed < 0L) return 0L
-        val remaining = COOLDOWN_MS - elapsed
+        val remaining = cooldownMs - elapsed
         return if (remaining > 0L) remaining else 0L
     }
+
+    /**
+     * 按「上次实际用到的源」算剩余冷却。
+     * source 为 null（没记录过）视为不冷却。
+     */
+    fun remainingMsFor(
+        source: UpdateSource?,
+        storedVersion: Int,
+        storedAt: Long,
+        currentVersion: Int,
+        now: Long
+    ): Long = remainingMs(storedVersion, storedAt, currentVersion, now, cooldownMsOf(source))
 }
 
 private fun cooldownPrefs(context: Context) =
@@ -592,14 +629,29 @@ fun cooldownRemainingMs(context: Context, now: Long = System.currentTimeMillis()
     val sp = cooldownPrefs(context)
     val storedVersion = sp.getInt(KEY_CHECKED_VERSION, 0)
     val storedAt = sp.getLong(KEY_CHECKED_AT, 0L)
-    return UpdateCooldown.remainingMs(storedVersion, storedAt, BuildConfig.VERSION_CODE, now)
+    // 1.0.0 及更早没记源：一律按仓库路线处理（不冷却）
+    val storedSource = sp.getString(KEY_CHECKED_SOURCE, null)
+        ?.let { id -> UpdateSource.entries.firstOrNull { it.id == id } }
+    return UpdateCooldown.remainingMsFor(
+        storedSource,
+        storedVersion,
+        storedAt,
+        BuildConfig.VERSION_CODE,
+        now
+    )
 }
 
 /** 记录一次成功检查：当前版本号 + 时间戳；用 commit() 立即落盘 */
-fun markChecked(context: Context, now: Long = System.currentTimeMillis()) {
-    cooldownPrefs(context)
+/** 记录一次成功的检查；source 是这次实际用到的源（决定后续冷却） */
+fun markChecked(
+    context: Context,
+    source: UpdateSource? = null,
+    now: Long = System.currentTimeMillis()
+) {
+    val editor = cooldownPrefs(context)
         .edit()
         .putInt(KEY_CHECKED_VERSION, BuildConfig.VERSION_CODE)
         .putLong(KEY_CHECKED_AT, now)
-        .commit()
+    if (source != null) editor.putString(KEY_CHECKED_SOURCE, source.id)
+    editor.commit()
 }

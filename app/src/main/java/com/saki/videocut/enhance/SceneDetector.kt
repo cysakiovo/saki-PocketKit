@@ -23,12 +23,20 @@ class SceneDetector(
         private const val HARD_CUT = 0.30f
     }
 
-    private val gridA = FloatArray(GRID_W * GRID_H)
-    private val gridB = FloatArray(GRID_W * GRID_H)
-
     /** a、b 是相邻两帧（RGB888，尺寸相同），返回两帧之间是否存在镜头切换 */
     fun isCut(a: ByteBuffer, b: ByteBuffer, w: Int, h: Int): Boolean {
         if (w <= 0 || h <= 0) return false
+        // fillGrid 用绝对索引 src.get(i) 读像素，容量不够原来会抛 IndexOutOfBoundsException（英文、看不出原因）
+        val need = w.toLong() * h.toLong() * 3L
+        if (a.capacity().toLong() < need || b.capacity().toLong() < need) {
+            throw EnhanceException(
+                "帧缓冲区容量不足：需要 " + need + " 字节，实际 " +
+                    minOf(a.capacity(), b.capacity()) + " 字节"
+            )
+        }
+        // 网格数组改成局部变量：原来放在实例字段里，两个协程（补帧 / 基准）共用一个实例会互相踩
+        val gridA = FloatArray(GRID_W * GRID_H)
+        val gridB = FloatArray(GRID_W * GRID_H)
         fillGrid(a, w, h, gridA)
         fillGrid(b, w, h, gridB)
         var sum = 0f

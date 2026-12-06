@@ -114,7 +114,7 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         onValueChange = { query = it },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        placeholder = { Text("搜索标题 / BV 号 / UP 主 / 链接") },
+                        placeholder = { Text("找找标题、BV 号、UP 主或链接") },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {

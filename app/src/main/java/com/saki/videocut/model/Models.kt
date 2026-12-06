@@ -1,6 +1,9 @@
 package com.saki.videocut.model
 
+import androidx.compose.runtime.Immutable
+
 /** 单个分P */
+@Immutable
 data class VideoPage(
     val cid: Long,
     val page: Int,
@@ -13,6 +16,7 @@ data class VideoPage(
 }
 
 /** 视频的互动统计，取不到的项保持 0。 */
+@Immutable
 data class VideoStats(
     val views: Long = 0L,
     val danmaku: Long = 0L,
@@ -27,6 +31,7 @@ data class VideoStats(
             favorites == 0L && replies == 0L && shares == 0L
 }
 
+@Immutable
 data class VideoInfo(
     val bvid: String,
     val aid: Long,
@@ -52,6 +57,7 @@ data class VideoInfo(
     val displayId: String get() = sourceId.ifBlank { bvid.ifBlank { if (aid > 0) "av$aid" else "" } }
 }
 
+@Immutable
 data class QualityOption(
     val qn: Int,
     val label: String,
@@ -63,6 +69,7 @@ data class QualityOption(
  * DASH：videoUrl + audioUrl 分开，需要本地合并成 MP4。
  * durl ：directUrl 已经是合并好的单文件。
  */
+@Immutable
 data class MediaStream(
     val qualityId: Int,
     val label: String,
@@ -89,6 +96,7 @@ data class MediaStream(
         if (sizeBytes > 0) sizeBytes else (videoBandwidth + audioBandwidth) * durationSec / 8L
 }
 
+@Immutable
 data class PlayResult(
     val currentQuality: Int,
     val qualityOptions: List<QualityOption>,

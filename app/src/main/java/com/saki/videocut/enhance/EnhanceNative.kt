@@ -8,7 +8,8 @@ import java.nio.ByteBuffer
  * 约定：
  * - 所有帧缓冲都是 RGB888（每像素 3 字节，行优先，w*h*3 字节）的 direct ByteBuffer，由调用方分配并复用。
  * - [interpolate] 输出尺寸与输入相同；[upscale] 输出尺寸为 round(w*scale) x round(h*scale)。
- * - 全部方法都是同步阻塞调用，必须在后台线程（Dispatchers.Default）里调用。
+ * - 全部方法都是同步阻塞调用（native 内部还有一把全局 mutex 串行化），必须在后台线程
+ *   （Dispatchers.IO / Dispatchers.Default）里调用，绝不能上主线程。
  * - 同一 kind 的模型同时只能有一份；[release] 之后可重新 [loadModel]。
  */
 object EnhanceNative {
@@ -29,6 +30,14 @@ object EnhanceNative {
 
     @Volatile
     private var loadError: String? = null
+
+    /**
+     * 最近一次原生调用失败的原因（loadModel / 推理 / 抛异常）。
+     * 之前 [lastError] 只在 so 加载失败时才有值，管线却拿它拼「推理失败：xxx」，永远拿到 null，
+     * 报错等于没有信息量；现在每次失败都会写这里，成功则清空。
+     */
+    @Volatile
+    private var opError: String? = null
 
     /** 加载 so 并初始化推理后端（Vulkan 不可用时留空，后续走 CPU）。线程安全，可重复调用。 */
     @Synchronized
@@ -71,19 +80,33 @@ object EnhanceNative {
     private fun <T> guard(what: String, block: () -> T): T {
         if (!libLoaded) {
             val why = loadError?.let { "（" + it + "）" } ?: ""
-            throw EnhanceException(what + "失败：原生推理库未加载" + why)
+            val msg = what + "失败：原生推理库未加载" + why
+            opError = msg
+            throw EnhanceException(msg)
         }
         return try {
             block()
         } catch (e: EnhanceException) {
+            opError = e.message
             throw e
         } catch (t: Throwable) {
-            throw EnhanceException(what + "失败：" + (t.message ?: t.javaClass.simpleName))
+            val msg = what + "失败：" + (t.message ?: t.javaClass.simpleName)
+            opError = msg
+            throw EnhanceException(msg)
         }
     }
 
-    fun loadModelSafe(kind: Int, modelDir: String, useVulkan: Boolean): Boolean =
-        guard("加载模型") { loadModel(kind, modelDir, useVulkan) }
+    fun loadModelSafe(kind: Int, modelDir: String, useVulkan: Boolean): Boolean {
+        val ok = guard("加载模型") { loadModel(kind, modelDir, useVulkan) }
+        // 原生只返回 bool，失败细节只在 logcat；这里把入参记下来，报错时才知道是路径还是模型本身的问题
+        opError = if (ok) {
+            null
+        } else {
+            "loadModel 返回 false（kind=" + kind + "，modelDir=" + modelDir +
+                "，useVulkan=" + useVulkan + "）：模型文件缺失/为空、路径多套了一层子目录，或 ncnn 解析失败（详见 logcat: EnhanceNative）"
+        }
+        return ok
+    }
 
     fun backendSafe(kind: Int): Int = guard("查询推理后端") { backend(kind) }
 
@@ -95,11 +118,17 @@ object EnhanceNative {
         guard("设置超分分块") { setTileSize(px) }
     }
 
-    fun interpolateSafe(a: ByteBuffer, b: ByteBuffer, t: Float, out: ByteBuffer, w: Int, h: Int): Boolean =
-        guard("补帧推理") { interpolate(a, b, t, out, w, h) }
+    fun interpolateSafe(a: ByteBuffer, b: ByteBuffer, t: Float, out: ByteBuffer, w: Int, h: Int): Boolean {
+        val ok = guard("补帧推理") { interpolate(a, b, t, out, w, h) }
+        if (!ok) opError = "interpolate 返回 false（" + w + "x" + h + "，t=" + t + "）：模型未加载、尺寸不是偶数或显存/内存不足"
+        return ok
+    }
 
-    fun upscaleSafe(src: ByteBuffer, w: Int, h: Int, scale: Float, out: ByteBuffer): Boolean =
-        guard("超分推理") { upscale(src, w, h, scale, out) }
+    fun upscaleSafe(src: ByteBuffer, w: Int, h: Int, scale: Float, out: ByteBuffer): Boolean {
+        val ok = guard("超分推理") { upscale(src, w, h, scale, out) }
+        if (!ok) opError = "upscale 返回 false（" + w + "x" + h + "，scale=" + scale + "）：模型未加载、输出缓冲过小或内存不足"
+        return ok
+    }
 
     /** 释放模型；失败只记日志，绝不让异常逃到主线程。 */
     fun releaseSafe(kind: Int) {
@@ -113,11 +142,12 @@ object EnhanceNative {
 
     fun available(): Boolean = libLoaded
 
-    fun lastError(): String? = loadError
+    /** 最近一次失败原因：优先本次操作失败（[opError]），否则是 so 加载失败（[loadError]）。 */
+    fun lastError(): String? = opError ?: loadError
 
     private external fun nativeInit(): Boolean
 
-    /** 加载模型；useVulkan=false 时强制 CPU。返回是否成功（失败时 [lastError] 不变，详见日志）。 */
+    /** 加载模型；useVulkan=false 时强制 CPU。返回是否成功；失败时 [lastError] 会带上入参与原因。 */
     external fun loadModel(kind: Int, modelDir: String, useVulkan: Boolean): Boolean
 
     /** 某模型当前实际后端：BACKEND_* */

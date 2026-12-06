@@ -26,16 +26,63 @@ object ModelInstaller {
     @Volatile
     private var cached: File? = null
 
-    /** 线程安全；资源缺失或写入失败时抛 [IOException]。 */
+    /**
+     * 线程安全；资源缺失或写入失败时抛 [IOException]。
+     *
+     * **阻塞调用**：首次会从 assets 拷约 13 MB（磁盘 I/O），必须在 Dispatchers.IO 上调用，
+     * 绝不能在主线程直接调，否则会 ANR。
+     */
     @Synchronized
     @Throws(IOException::class)
     fun ensure(context: Context): File {
         cached?.let { if (isComplete(it)) return it }
         val root = File(context.filesDir, "enhance_models")
-        if (!isComplete(root)) install(context, root)
+        if (!isComplete(root)) {
+            // 老版本曾把模型摊在根目录；原生 loadModel 会自己在 modelDir 下再拼一层子目录
+            // （app/src/main/cpp/enhance_core.cpp:239），摊平布局必然加载失败，先迁回标准布局。
+            migrateFlatLayout(root)
+            if (!isComplete(root)) install(context, root)
+        }
         if (!isComplete(root)) throw IOException("模型文件不完整：" + root.absolutePath)
         cached = root
         return root
+    }
+
+    /**
+     * 把历史「摊平」布局（<root>/flownet.param 等）迁到 <root>/<subdir>/。
+     * 只搬已存在且非空的文件；迁移失败不抛异常，交给 [install] 从 assets 重新安装兜底。
+     */
+    private fun migrateFlatLayout(root: File) {
+        if (!root.isDirectory) return
+        for ((subdir, names) in MODELS) {
+            val flat = names.map { File(root, it) }.filter { it.isFile && it.length() > 0L }
+            if (flat.isEmpty()) continue
+            val target = File(root, subdir)
+            if (!target.isDirectory && !target.mkdirs()) continue
+            for (src in flat) {
+                val dst = File(target, src.name)
+                if (dst.isFile && dst.length() > 0L) {
+                    // 目标已就绪，摊平的旧文件直接清掉，避免两条布局继续打架
+                    try { src.delete() } catch (_: Exception) {}
+                    continue
+                }
+                if (dst.exists()) {
+                    try { dst.delete() } catch (_: Exception) {}
+                }
+                val moved = try {
+                    src.renameTo(dst)
+                } catch (_: Exception) {
+                    false
+                }
+                if (moved) continue
+                try {
+                    src.copyTo(dst, overwrite = true)
+                    src.delete()
+                } catch (_: IOException) {
+                    // 拷贝失败也没关系：isComplete 仍为 false，install() 会从 assets 重装
+                }
+            }
+        }
     }
 
     /** 模型根目录是否已就绪（标记文件 + 每个模型文件非空）。 */
@@ -114,6 +161,11 @@ object ModelInstaller {
 
     /**
      * 返回真正装着模型的目录：先看 root/subdir，再看 root 本身（历史布局），都没有返回 null。
+     *
+     * 注意：**不要**把这里返回的路径直接喂给 [EnhanceNative.loadModelSafe]——
+     * 原生侧会把入参当成「模型根目录」并自己再拼一层子目录（app/src/main/cpp/enhance_core.cpp:239），
+     * 传 root/subdir 会得到 root/subdir/subdir/flownet.param 这种不存在的路径，loadModel 必然返回 false。
+     * 传给原生请用 [nativeModelDirCandidates]。
      */
     fun resolveModelDir(root: File, subdir: String): File? {
         if (modelFilesReady(root, subdir)) return File(root, subdir)
@@ -123,5 +175,24 @@ object ModelInstaller {
             if (!f.isFile || f.length() <= 0L) return null
         }
         return root
+    }
+
+    /**
+     * 传给原生 loadModel 的候选 modelDir，按「最可能成功」排序：
+     *
+     * 1. root 本身 —— 当前原生实现的约定：modelDir + "/" + 子目录 + "/" + 文件名
+     *    （app/src/main/cpp/enhance_core.cpp:239-241）。
+     * 2. root/子目录 —— 兼容把 modelDir 当成「模型目录本身」的旧原生实现。
+     *
+     * 调用方应按顺序尝试，第一个返回 true 即停；只有 root/子目录 里真的放着成对模型文件时才追加第 2 项。
+     */
+    fun nativeModelDirCandidates(root: File, subdir: String): List<String> {
+        val out = ArrayList<String>(2)
+        out.add(root.absolutePath)
+        if (modelFilesReady(root, subdir)) {
+            val sub = File(root, subdir).absolutePath
+            if (sub != root.absolutePath) out.add(sub)
+        }
+        return out
     }
 }

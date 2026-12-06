@@ -34,6 +34,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import java.io.File
@@ -89,32 +90,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var updateJob: Job? = null
     private val editor by lazy { VideoEditor(ctx) }
     private val historyStore by lazy { HistoryStore(ctx) }
+    private val filesRefreshSeq = AtomicLong(0)
     private val settingsStore by lazy { SettingsStore(ctx) }
 
     init {
         // WebView 兜底解析器需要 Application Context（抖音/西瓜/小红书/快手走 WebView 嗅探）
         WebViewExtractor.init(application)
         refreshFiles()
-        upd {
-            it.copy(
-                history = historyStore.load(),
-                appearance = settingsStore.appearance,
-                sessdata = settingsStore.sessdata,
-                securityOpen = !settingsStore.securityAccepted,
-                noticeOpen = settingsStore.shouldShowNoticeToday()
-            )
+        // 目录扫描、SharedPreferences 读取与 Gson 解析都放到 IO 线程，别拖慢首帧
+        viewModelScope.launch(Dispatchers.IO) {
+            val history = historyStore.load()
+            val appearance = settingsStore.appearance
+            val sessdata = settingsStore.sessdata
+            val securityOpen = !settingsStore.securityAccepted
+            val noticeOpen = settingsStore.shouldShowNoticeToday()
+            // 启动时清理旧的更新安装包（保留最近一个 .part 供断点续传）
+            UpdateManager.cleanupOldApks(application)
+            // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
+            val preferredSource = UpdateManager.preferredSource(application)
+            upd {
+                it.copy(
+                    history = history,
+                    appearance = appearance,
+                    sessdata = sessdata,
+                    securityOpen = securityOpen,
+                    noticeOpen = noticeOpen,
+                    update = it.update.copy(source = preferredSource)
+                )
+            }
+            refreshPalette(appearance)
+            // 静默检查更新（失败不打扰）
+            checkUpdate(manual = false)
         }
-        refreshPalette(settingsStore.appearance)
-        // 启动时清理旧的更新安装包，并静默检查更新（失败不打扰）
-        UpdateManager.cleanupOldApks(application)
-        // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
-        val preferredSource = UpdateManager.preferredSource(application)
-        upd { it.copy(update = it.update.copy(source = preferredSource)) }
-        checkUpdate(manual = false)
     }
 
+    /** 原子读-改-写（CAS）：后台线程迟到的进度回调不会覆盖主线程刚写入的完成 / 失败态 */
     private fun upd(block: (UiState) -> UiState) {
-        _state.value = block(_state.value)
+        _state.update(block)
     }
 
     private fun report(fraction: Float) =
@@ -561,7 +573,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- 本地文件 ----------
 
-    fun refreshFiles() = upd { it.copy(files = LocalStore.list(ctx)) }
+    /**
+     * 目录扫描 + 完整性检测放到 IO 线程；用序号丢弃过期结果，
+     * 避免连续操作时旧扫描覆盖新状态（例如已删除的文件又出现）。
+     */
+    fun refreshFiles() {
+        val seq = filesRefreshSeq.incrementAndGet()
+        viewModelScope.launch(Dispatchers.IO) {
+            val files = runCatching { LocalStore.list(ctx) }.getOrNull() ?: return@launch
+            if (seq == filesRefreshSeq.get()) upd { it.copy(files = files) }
+        }
+    }
 
     fun deleteFile(f: LocalFile) {
         f.file.delete()
@@ -957,6 +979,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun mbText(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
 
+    /** 补帧 / 增强失败（含异常）：标题 + 原因 + 报错原文 + 建议，页内红色错误卡片用 */
+    private fun enhanceFailure(title: String, e: Throwable): ErrorInfo {
+        val raw = e.message?.trim().orEmpty()
+        val detail = if (raw.isEmpty()) e.javaClass.simpleName else raw + "（" + e.javaClass.simpleName + "）"
+        return ErrorInfo(
+            title = title,
+            reason = if (raw.isEmpty()) "处理过程中出现了意料之外的错误。" else raw,
+            detail = detail,
+            advice = "可以点「重新开始」再试一次；如果反复出现，请点「复制群号」加交流群，把上面的报错信息一起发过来。"
+        )
+    }
+
+    /** 补帧 / 增强没跑起来就被拦下（空间不足 / 服务起不来等）：只有原因，没有异常原文 */
+    private fun enhanceRejected(title: String, reason: String): ErrorInfo =
+        ErrorInfo(
+            title = title,
+            reason = reason,
+            detail = reason,
+            advice = "调整后点「重新开始」再试一次。"
+        )
+
+    /** 记下补帧 / 增强失败：页内错误卡片 + 冻结最后一次阶段与百分比（不再走全局 Snackbar） */
+    private fun setEnhanceError(info: ErrorInfo, freezeTask: Boolean = false) {
+        val frozen = if (freezeTask) _state.value.task else null
+        upd { it.copy(enhanceError = info, enhanceFailedTask = frozen) }
+    }
+
+    /** 用户点「重新开始」或「清除错误」后复位失败态 */
+    fun clearEnhanceError() = upd { it.copy(enhanceError = null, enhanceFailedTask = null) }
+
     /** 进入补帧 / 增强页，并后台探测源视频信息 */
     fun openEnhance(file: File) {
         if (!enhanceSupported()) {
@@ -970,7 +1022,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 enhanceInfo = null,
                 enhanceBenchmarking = false,
                 enhanceBenchmark = null,
-                enhanceOutput = null
+                enhanceOutput = null,
+                enhanceError = null,
+                enhanceFailedTask = null
             )
         }
         refreshEnhanceInfo()
@@ -994,7 +1048,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 val text = "读取视频信息失败：" + (e.message ?: e.javaClass.simpleName)
                 if (sameEnhanceFile(file)) {
-                    upd { it.copy(enhanceProbing = false, message = text) }
+                    upd { it.copy(enhanceProbing = false) }
+                    // 失败留在补帧页内显示，不走全局 Snackbar
+                    setEnhanceError(enhanceFailure("读取视频信息失败", e))
                 } else {
                     notify(text)
                 }
@@ -1017,7 +1073,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     upd { it.copy(enhanceBenchmarking = false, enhanceBenchmark = result) }
                 }
                 when {
-                    !result.ok -> notify("微基准失败：" + result.message)
+                    !result.ok -> if (sameEnhanceFile(file)) {
+                        // 失败留在补帧页内显示，不走全局 Snackbar
+                        setEnhanceError(
+                            enhanceRejected("微基准失败", result.message.ifBlank { "微基准没有跑成功。" })
+                        )
+                    } else {
+                        notify("微基准失败：" + result.message)
+                    }
                     result.backend == EnhanceNative.BACKEND_CPU ->
                         notify("当前设备 Vulkan 不可用，已回退 CPU，速度会慢很多")
                     else -> notify("微基准完成：单帧约 " + msText(result.msPerFrame) + " 毫秒")
@@ -1026,9 +1089,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = false) }
                 throw e
             } catch (e: Exception) {
-                if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = false) }
-                // 交给 launchTask 统一报「失败：…」
-                throw e
+                if (sameEnhanceFile(file)) {
+                    upd { it.copy(enhanceBenchmarking = false) }
+                    // 失败留在补帧页内：冻结最后一次阶段与百分比 + 红色错误卡片，不走全局 Snackbar
+                    setEnhanceError(enhanceFailure("微基准失败", e), freezeTask = true)
+                }
             }
         }
     }
@@ -1041,12 +1106,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val st = _state.value
         if (st.task != null) {
-            notify("已有任务在进行，请先等待完成或取消")
+            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "已有任务在进行，请先等待完成或取消。"))
             return
         }
         val info = st.enhanceInfo
         if (info == null) {
-            notify("尚未读取到视频信息，请稍候再试")
+            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "尚未读取到视频信息，请稍候再试。"))
             return
         }
         val output = LocalStore.uniqueFile(
@@ -1054,7 +1119,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             LocalStore.safeName(job.input.nameWithoutExtension + "_enhance", "mp4")
         )
         if (runCatching { output.canonicalPath == job.input.canonicalPath }.getOrDefault(false)) {
-            notify("输出不能覆盖原视频，已取消处理")
+            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "输出不能覆盖原视频，已取消处理。"))
             return
         }
         val runJob = job.copy(output = output)
@@ -1062,7 +1127,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val estimate = EnhanceMath.estimate(info, runJob, st.enhanceBenchmark?.msPerFrame ?: 0f, info.videoBitrate)
         val free = freeBytes()
         if (free != null && estimate.estBytes > 0 && free < estimate.estBytes + estimate.estBytes / 10) {
-            notify("剩余空间不足：预计需要 " + mbText(estimate.estBytes) + "，当前可用 " + mbText(free))
+            setEnhanceError(
+                enhanceRejected(
+                    "补帧 / 增强没有开始",
+                    "剩余空间不足：预计需要 " + mbText(estimate.estBytes) + "，当前可用 " + mbText(free) + "。"
+                )
+            )
             return
         }
         val intent = Intent(ctx, EnhanceService::class.java)
@@ -1073,12 +1143,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ctx.startService(intent)
             }
         } catch (e: Exception) {
-            notify("无法启动前台服务：" + (e.message ?: e.javaClass.simpleName))
+            setEnhanceError(
+                enhanceRejected(
+                    "补帧 / 增强没有开始",
+                    "无法启动前台服务：" + (e.message ?: e.javaClass.simpleName)
+                )
+            )
             return
         }
         launchTask("补帧 / 增强") {
             if (isLowBattery()) notify("电量低于 15% 且未充电，建议先充电；任务仍会继续")
-            upd { it.copy(enhanceRunning = true, enhanceOutput = null) }
+            upd {
+                it.copy(
+                    enhanceRunning = true,
+                    enhanceOutput = null,
+                    enhanceError = null,
+                    enhanceFailedTask = null
+                )
+            }
             try {
                 val out = withContext(Dispatchers.IO) {
                     enhancePipeline.run(runJob) { p ->
@@ -1089,6 +1171,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 refreshFiles()
                 upd { it.copy(enhanceOutput = out, message = "增强完成：" + out.absolutePath) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 失败留在补帧页内：进度条停在失败态 + 红色错误卡片，不再走全局 Snackbar
+                setEnhanceError(enhanceFailure("补帧 / 增强失败", e), freezeTask = true)
             } finally {
                 upd { it.copy(enhanceRunning = false) }
                 EnhanceService.stop(ctx)
@@ -1146,20 +1233,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** manual=true 时把「已是最新 / 检查失败」用 Snackbar 告诉用户；启动静默检查失败不打扰 */
     fun checkUpdate(manual: Boolean) {
         if (_state.value.update.checking) return
-        // 12 小时冷却：同一版本 12 小时内不重复请求。静默检查直接跳过；手动检查提示还要等多久
-        val remaining = cooldownRemainingMs(ctx)
+        // 冷却按源区分：仓库路线（镜像 / 直连）不设冷却；只有首选 OSS 且上次真的打了 OSS 才受 24 小时冷却
+        val preferred = _state.value.update.source
+        val remaining = if (preferred == UpdateSource.OSS) cooldownRemainingMs(ctx) else 0L
         if (remaining > 0L) {
-            if (manual) notify("距离上次检查不足 12 小时，还需等待 " + cooldownWaitText(remaining))
+            if (manual) notify("距离上次 OSS 检查不足 24 小时，还需等待 " + cooldownWaitText(remaining))
             return
         }
         // 首选源；OSS 未配置时只是不在回落链里，不再直接拦截
-        val preferred = _state.value.update.source
         upd { it.copy(update = it.update.copy(checking = true, error = null)) }
         viewModelScope.launch {
             try {
                 val (info, used) = UpdateManager.fetchVersionAuto(preferred)
                 // 请求成功才记录冷却；失败不记录，允许重试
-                withContext(Dispatchers.IO) { markChecked(ctx) }
+                withContext(Dispatchers.IO) { markChecked(ctx, used) }
                 if (UpdateManager.isNewer(info.versionCode, BuildConfig.VERSION_CODE)) {
                     upd {
                         it.copy(

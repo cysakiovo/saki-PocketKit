@@ -182,9 +182,21 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                     }
                 }
             }
-            is Screen.Player -> PlayerScreen(s.source, state, vm)
-            is Screen.Editor -> EditorScreen(s.file, state, vm)
-            is Screen.Enhance -> EnhanceScreen(s.file, state, vm)
+            // 三个全屏页共用一次交叉淡入淡出：原来硬切会让新页首帧直接顶掉旧页，观感生硬
+            is Screen.Player, is Screen.Editor, is Screen.Enhance -> AnimatedContent(
+                targetState = s,
+                transitionSpec = {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                },
+                label = "fullScreen"
+            ) { target ->
+                when (target) {
+                    is Screen.Player -> PlayerScreen(target.source, state, vm)
+                    is Screen.Editor -> EditorScreen(target.file, state, vm)
+                    is Screen.Enhance -> EnhanceScreen(target.file, state, vm)
+                    else -> Unit
+                }
+            }
         }
         // 弹窗层：安全声明（首次）→ 公告 → 应用内更新
         if (state.securityOpen) SecurityDialog(onDismiss = { vm.dismissSecurity() })

@@ -34,7 +34,19 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
         cancelled = true
     }
 
-    override suspend fun probe(input: File): SourceInfo = withContext(Dispatchers.Default) {
+    /**
+     * 发热保护每输出一帧都要问一次温度；getSystemService 走 Binder，逐帧调用纯属浪费，
+     * 这里缓存一份（Application 级 Context，生命周期与进程一致，不会泄漏 Activity）。
+     */
+    private val powerManager: PowerManager? by lazy {
+        try {
+            context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override suspend fun probe(input: File): SourceInfo = withContext(Dispatchers.IO) {
         try {
             VideoDecoder.probe(input)
         } catch (e: CancellationException) {
@@ -47,7 +59,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
     }
 
     override suspend fun benchmark(input: File, job: EnhanceJob, frames: Int): BenchmarkResult =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             try {
                 benchmarkInternal(input, job, frames)
             } catch (e: CancellationException) {
@@ -64,7 +76,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
         }
 
     override suspend fun run(job: EnhanceJob, onProgress: (Float) -> Unit): File =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             try {
                 runInternal(job, onProgress)
             } catch (e: CancellationException) {
@@ -106,12 +118,12 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 return failBenchmark("原生推理库加载失败：" + (EnhanceNative.lastError() ?: "未知原因"))
             }
             if (needRife && !loadModel(EnhanceNative.KIND_RIFE, modelRoot, EnhanceNative.RIFE_SUBDIR)) {
-                return failBenchmark("补帧模型加载失败，请确认模型文件完整")
+                return failBenchmark("补帧模型加载失败，请确认模型文件完整（" + modelRoot.absolutePath + "）：" + (EnhanceNative.lastError() ?: "原生未给出原因"))
             }
             if (needUpscale &&
                 !loadModel(EnhanceNative.KIND_UPSCALE, modelRoot, EnhanceNative.UPSCALE_SUBDIR)
             ) {
-                return failBenchmark("超分模型加载失败，请确认模型文件完整")
+                return failBenchmark("超分模型加载失败，请确认模型文件完整（" + modelRoot.absolutePath + "）：" + (EnhanceNative.lastError() ?: "原生未给出原因"))
             }
 
             val count = frames.coerceIn(1, 60)
@@ -154,6 +166,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 }
                 val t0 = System.nanoTime()
                 for (i in 0 until count) {
+                    checkCancelled()
                     if (!EnhanceNative.upscaleSafe(srcA, srcW, srcH, scale, upA)) {
                         return failBenchmark("超分推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                     }
@@ -182,6 +195,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 }
                 val t0 = System.nanoTime()
                 for (i in 0 until count) {
+                    checkCancelled()
                     if (!EnhanceNative.interpolateSafe(bufA, bufB, 0.5f, out, workW, workH)) {
                         return failBenchmark("补帧推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                     }
@@ -210,6 +224,9 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 decoder?.close()
             } catch (_: Exception) {
             }
+            // 基准只加载不卸载的话，ncnn 权重会一直挂在进程里（几十 MB），
+            // 之后真正 run() 还要再加载一遍；kind=0 表示释放全部模型。
+            EnhanceNative.releaseSafe(0)
         }
     }
 
@@ -230,17 +247,31 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
     }
 
     /**
-     * 加载模型：依次尝试 [根目录, 根目录/子目录] × [Vulkan, CPU] 四种组合，
-     * 兼容原生侧把 modelDir 当根目录或当模型目录的两种约定。
+     * 加载模型。
+     *
+     * 原生 loadModel 把入参 modelDir 当成「模型根目录」，自己再拼一层子目录：
+     * dir = modelDir + "/" + (isRife ? "rife-v4.6" : "realesr-general-x4v3")，
+     * 然后才找 dir/flownet.param、dir/flownet.bin（app/src/main/cpp/enhance_core.cpp:239-248）。
+     * 所以必须先传 root；旧实现传的是 root/子目录，原生拼出 root/子目录/子目录/flownet.param，
+     * 文件不存在 → fileNonEmpty 失败 → loadModel 返回 false（真机「补帧模型加载失败」的真凶）。
+     *
+     * 第 2 个候选 root/子目录 只为兼容「把 modelDir 当模型目录本身」的旧原生实现，
+     * 顺序固定：先根目录，再子目录；每个目录先 Vulkan 后 CPU（Vulkan 已全关，CPU 是实际路径）。
      */
     private fun loadModel(kind: Int, modelRoot: File, subdir: String): Boolean {
-        EnhanceNative.releaseSafe(kind)
         // 先校验模型文件成对存在且非空：缺文件时 ncnn 侧会返回错误码，旧版本甚至直接崩。
-        val dir = ModelInstaller.resolveModelDir(modelRoot, subdir)
-            ?: throw EnhanceException("模型文件缺失或为空：" + subdir + "，请重新安装模型")
-        if (EnhanceNative.loadModelSafe(kind, dir.absolutePath, true)) return true
-        EnhanceNative.releaseSafe(kind)
-        if (EnhanceNative.loadModelSafe(kind, dir.absolutePath, false)) return true
+        if (!ModelInstaller.modelFilesReady(modelRoot, subdir)) {
+            throw EnhanceException(
+                "模型文件缺失或为空：" + File(modelRoot, subdir).absolutePath + "，请重新安装模型"
+            )
+        }
+        for (dir in ModelInstaller.nativeModelDirCandidates(modelRoot, subdir)) {
+            for (useVulkan in booleanArrayOf(true, false)) {
+                // 每次尝试前先释放，避免上一轮失败的半成品权重留在原生全局对象里
+                EnhanceNative.releaseSafe(kind)
+                if (EnhanceNative.loadModelSafe(kind, dir, useVulkan)) return true
+            }
+        }
         EnhanceNative.releaseSafe(kind)
         return false
     }
@@ -327,12 +358,12 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 throw EnhanceException("原生推理库加载失败：" + (EnhanceNative.lastError() ?: "未知原因"))
             }
             if (interpolate && !loadModel(EnhanceNative.KIND_RIFE, modelRoot, EnhanceNative.RIFE_SUBDIR)) {
-                throw EnhanceException("补帧模型加载失败，请确认模型文件完整")
+                throw EnhanceException("补帧模型加载失败，请确认模型文件完整（" + modelRoot.absolutePath + "）：" + (EnhanceNative.lastError() ?: "原生未给出原因"))
             }
             if (scale > 0f &&
                 !loadModel(EnhanceNative.KIND_UPSCALE, modelRoot, EnhanceNative.UPSCALE_SUBDIR)
             ) {
-                throw EnhanceException("超分模型加载失败，请确认模型文件完整")
+                throw EnhanceException("超分模型加载失败，请确认模型文件完整（" + modelRoot.absolutePath + "）：" + (EnhanceNative.lastError() ?: "原生未给出原因"))
             }
             // 显式设置推理分块：原生默认 256，但只有显式设置才能让上面的预算模型成立。
             if (scale > 0f) {
@@ -608,7 +639,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
     /** 发热保护：SEVERE 时每帧降速，CRITICAL 时每 5 秒复查，最多等 60 秒 */
     private suspend fun thermalGuard() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        val pm = powerManager ?: return
         var status = try {
             pm.currentThermalStatus
         } catch (_: Exception) {

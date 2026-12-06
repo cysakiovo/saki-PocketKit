@@ -1,7 +1,7 @@
 # saki-VideoCut 第三方开源许可
 
 本文件汇总 saki-VideoCut 内置或随包分发的第三方开源组件及其许可全文。
-生成日期：2026-12-05
+生成日期：2026-12-06
 
 | 组件 | 用途 | 许可 |
 |---|---|---|
@@ -10,9 +10,22 @@
 | Practical-RIFE (hzwer) | RIFE v4.6 模型权重 | MIT |
 | Real-ESRGAN (Xintao Wang) | realesr-general-x4v3 超分模型权重 | BSD 3-Clause |
 | realesrgan-mobile (Ibrahim Ghadre) | 上述权重的 ncnn 转换版本 | MIT |
+| AndroidX Media3（ExoPlayer / Transformer） | 播放与转码 | Apache-2.0 |
+| OkHttp | 网络请求 | Apache-2.0 |
+| Gson | JSON 解析 | Apache-2.0 |
+| kotlinx.coroutines | 协程调度 | Apache-2.0 |
+| Jetpack Compose / Material3 | 界面 | Apache-2.0 |
+| Coil（Coil Contributors） | 仅借鉴图片加载思路（内存 LRU / 并发请求去重 / 磁盘缓存淘汰），未引入依赖、未随包分发 | Apache-2.0 |
+| nowinandroid（Google / AOSP） | 仅借鉴写法（列表稳定 key、不可变数据标注、首帧后延后重活），未随包分发 | Apache-2.0 |
 
 
 ---
+
+## Apache-2.0 组件
+
+上表中标注 Apache-2.0 的组件（AndroidX Media3、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose / Material3）以 Apache License 2.0 随包分发。Coil 与 nowinandroid 只借鉴了实现思路与写法，应用内没有引入它们的依赖，也没有随包分发其代码。
+
+Apache License 2.0 全文：https://www.apache.org/licenses/LICENSE-2.0
 
 ## ncnn — BSD 3-Clause
 

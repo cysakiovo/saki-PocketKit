@@ -33,6 +33,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.BuildConfig
 import com.saki.videocut.UiState
+import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.update.UpdateSource
 import kotlinx.coroutines.delay
 
@@ -172,6 +174,18 @@ private val Thanks: List<ThanksItem> = listOf(
         "Android Open Source Project",
         "共享轴转场动效参考",
         "Apache-2.0"
+    ),
+    ThanksItem(
+        "Coil",
+        "Coil Contributors",
+        "图片加载思路参考：内存 LRU、并发请求去重、磁盘缓存淘汰（仅借鉴思路，未引入依赖）",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "nowinandroid",
+        "Google / Android Open Source Project",
+        "列表稳定 key、不可变数据标注与首帧后延后重活写法参考",
+        "Apache-2.0"
     )
 )
 
@@ -184,6 +198,14 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val listState = rememberLazyListState()
+
+    // 「我的」页回看公告 / 安全声明：页面内局部状态，回看时不写任何持久化
+    var showNotice by remember { mutableStateOf(false) }
+    var showSecurity by remember { mutableStateOf(false) }
+
+    // SESSDATA 隐私说明：首次默认展开，用户主动收起后记住（存本机，不改 ViewModel）
+    val settingsStore = remember(context) { SettingsStore(context) }
+    var privacyExpanded by remember { mutableStateOf(settingsStore.credentialPrivacyExpanded) }
 
     // 打开仓库主页：系统里没有浏览器时给出提示，不崩
     val openRepo: () -> Unit = {
@@ -212,6 +234,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         value = state.sessdata,
                         onValueChange = { vm.setSessdata(it) },
                         label = { Text("SESSDATA（可选，仅 B 站高清用）") },
+                        placeholder = { Text("粘进来就好，不填也行") },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         visualTransformation = if (showSess) {
@@ -235,31 +258,73 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "只有 B 站的高清需要它：浏览器登录 bilibili.com 后按 F12 → Application → Cookies → 复制 SESSDATA 的值。" +
-                            "填了才能拿到 1080P 及以上清晰度，不填最高 480P。该值只保存在本机，不会上传。",
+                        text = "只有 B 站高清才需要它：浏览器登录 bilibili.com，按 F12 → Application → Cookies，" +
+                            "复制 SESSDATA 的值粘进来。填了才有 1080P 及以上清晰度，不填最高 480P 也够看。",
                         style = hintStyle,
                         color = hintColor
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                privacyExpanded = !privacyExpanded
+                                settingsStore.credentialPrivacyExpanded = privacyExpanded
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Lock,
-                            contentDescription = "隐私与安全",
+                            contentDescription = null,
                             tint = hintColor,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "隐私与安全：SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，" +
-                                "应用也不收集、不统计任何个人信息。它只在你解析 B 站高清视频时，随请求发给 B 站官方接口。" +
-                                "卸载应用或在系统设置里清除应用数据，即可彻底删除。",
+                            text = "隐私与安全",
                             style = hintStyle,
                             color = hintColor,
                             modifier = Modifier.weight(1f)
                         )
+                        Icon(
+                            imageVector = if (privacyExpanded) {
+                                Icons.Filled.ExpandLess
+                            } else {
+                                Icons.Filled.ExpandMore
+                            },
+                            contentDescription = if (privacyExpanded) "收起" else "展开",
+                            tint = hintColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    AnimatedVisibility(visible = privacyExpanded) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，我们也不收集、不统计；" +
+                                    "它只在你解析 B 站高清时，随请求发给 B 站官方接口。卸载应用或清除应用数据即可彻底删除。",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "SESSDATA 相当于你 B 站账号的登录凭证。如果泄露，不法分子可能冒用你的账号发布内容、群发私信、" +
+                                    "刷赞刷量，甚至用来从事违法行为，账号本人往往要承担后果。所以不要把它发到群里、截图分享，" +
+                                    "也不要填进来历不明的应用。",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "一旦怀疑泄露，请立刻在 B 站「设置 → 安全中心」退出全部登录设备、修改密码并开启二次验证，" +
+                                    "检查账号有没有异常动态；如果已经被盗用或情况严重，请尽快联系 B 站客服申诉处理。",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
                     }
                 }
             }
@@ -359,6 +424,24 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             copied = false
                         }
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showNotice = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("查看公告")
+                        }
+                        OutlinedButton(
+                            onClick = { showSecurity = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("安全声明")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text("Bug 反馈 / 交流群", style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
@@ -479,5 +562,16 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             }
         }
         VerticalScrollHint(listState, Modifier.align(Alignment.CenterEnd))
+
+        // 回看弹窗：只做展示，关闭时不写「已看过 / 今日不再提示」等任何持久化
+        if (showNotice) {
+            NoticeDialog(
+                onDismiss = { showNotice = false },
+                onConfirm = { showNotice = false }
+            )
+        }
+        if (showSecurity) {
+            SecurityDialog(onDismiss = { showSecurity = false })
+        }
     }
 }

@@ -15,7 +15,9 @@ import java.util.Locale
  *  - 同时写两份：旧文件 bilicut_settings（老版本就在用，升级过来能直接读到）与新文件 saki_videocut_settings；
  *  - 读取时新文件优先，旧文件兜底；
  *  - 首次运行时扫描 shared_prefs 目录，把其它历史文件里键名为 appearance 的值（按文件修改时间取最新）迁过来；
- *  - 全部用 commit() 同步落盘，避免进程在写盘前被杀。
+ *  - 一次性开关（安全声明已读、公告静音日期、隐私说明展开状态）用 commit() 同步落盘；
+ *  - 高频写入（每敲一个字符的 SESSDATA、拖滑块/选色时的外观）用 apply() 异步落盘，
+ *    内存里立即生效，不再在主线程上做两次 fsync。
  * 所有内容只保存在本机，不上传。
  */
 class SettingsStore(context: Context) {
@@ -33,8 +35,8 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_SESSDATA, null) ?: legacy.getString(KEY_SESSDATA, "") ?: ""
         set(value) {
             val v = value.trim()
-            prefs.edit().putString(KEY_SESSDATA, v).commit()
-            legacy.edit().putString(KEY_SESSDATA, v).commit()
+            prefs.edit().putString(KEY_SESSDATA, v).apply()
+            legacy.edit().putString(KEY_SESSDATA, v).apply()
         }
 
     var appearance: Appearance
@@ -42,8 +44,8 @@ class SettingsStore(context: Context) {
         set(value) {
             val json = gson.toJson(value)
             val now = System.currentTimeMillis()
-            prefs.edit().putString(KEY_APPEARANCE, json).putLong(KEY_APPEARANCE_AT, now).commit()
-            legacy.edit().putString(KEY_APPEARANCE, json).putLong(KEY_APPEARANCE_AT, now).commit()
+            prefs.edit().putString(KEY_APPEARANCE, json).putLong(KEY_APPEARANCE_AT, now).apply()
+            legacy.edit().putString(KEY_APPEARANCE, json).putLong(KEY_APPEARANCE_AT, now).apply()
         }
 
     /** 安全声明是否已读过（只弹一次） */
@@ -60,6 +62,14 @@ class SettingsStore(context: Context) {
         set(value) {
             prefs.edit().putString(KEY_NOTICE_MUTED, value).commit()
             legacy.edit().putString(KEY_NOTICE_MUTED, value).commit()
+        }
+
+    /** 「我的」页 SESSDATA 隐私说明是否展开；默认展开，用户主动收起后记住 */
+    var credentialPrivacyExpanded: Boolean
+        get() = prefs.getBoolean(KEY_CREDENTIAL_PRIVACY, legacy.getBoolean(KEY_CREDENTIAL_PRIVACY, true))
+        set(value) {
+            prefs.edit().putBoolean(KEY_CREDENTIAL_PRIVACY, value).commit()
+            legacy.edit().putBoolean(KEY_CREDENTIAL_PRIVACY, value).commit()
         }
 
     fun shouldShowNoticeToday(): Boolean = noticeMutedDate != todayString()
@@ -112,5 +122,6 @@ class SettingsStore(context: Context) {
         private const val KEY_APPEARANCE_AT = "appearance_saved_at"
         private const val KEY_SECURITY = "security_accepted"
         private const val KEY_NOTICE_MUTED = "notice_muted_date"
+        private const val KEY_CREDENTIAL_PRIVACY = "credential_privacy_expanded"
     }
 }

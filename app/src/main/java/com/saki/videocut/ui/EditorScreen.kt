@@ -519,6 +519,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 value = spec.watermarkText,
                                 onValueChange = { spec = spec.copy(watermarkText = it) },
                                 label = { Text("水印文字（留空则不加）", maxLines = 1) },
+                                placeholder = { Text("留空就不加，填了盖上去") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )

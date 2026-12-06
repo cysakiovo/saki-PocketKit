@@ -40,10 +40,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,45 +86,51 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
 
     val player = remember(source) {
         ExoPlayer.Builder(context).build().apply {
-            val http = DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setDefaultRequestProperties(source.headers)
-            // DefaultHttpDataSource 只认 http/https，file:// 一定会失败；
-            // 包一层 DefaultDataSource 才能播「本地」页里下载好的文件。
-            val dataFactory = DefaultDataSource.Factory(context, http)
-            val factory = ProgressiveMediaSource.Factory(dataFactory)
-            val hlsFactory = HlsMediaSource.Factory(http)
-            val local = source.localFile
-            val video = source.videoUrl
-            val audio = source.audioUrl
-            val direct = source.directUrl
-            val isHls = { u: String ->
-                source.container == "m3u8" || u.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
-            }
-            val one = { u: String ->
-                if (isHls(u)) hlsFactory.createMediaSource(MediaItem.fromUri(u))
-                else factory.createMediaSource(MediaItem.fromUri(u))
-            }
-            val mediaSource: MediaSource? = when {
-                local != null -> factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(local)))
-                video != null && audio != null -> MergingMediaSource(one(video), one(audio))
-                direct != null -> one(direct)
-                video != null -> one(video)
-                audio != null -> one(audio)
-                else -> null
-            }
             addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
                     error = "播放失败：" + (e.cause?.message ?: e.message ?: e.errorCodeName)
                 }
             })
-            if (mediaSource != null) {
-                setMediaSource(mediaSource)
-                prepare()
-                playWhenReady = true
-            } else {
-                error = "没有可播放的地址"
-            }
+        }
+    }
+
+    // 媒体源构建 + prepare 挪到首帧之后：原来写在 composition 的 remember 里同步跑，
+    // 进入播放页的第一帧要等它做完才出，转场会明显卡一下。
+    LaunchedEffect(player) {
+        withFrameNanos { }
+        val http = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setDefaultRequestProperties(source.headers)
+        // DefaultHttpDataSource 只认 http/https，file:// 一定会失败；
+        // 包一层 DefaultDataSource 才能播「本地」页里下载好的文件。
+        val dataFactory = DefaultDataSource.Factory(context, http)
+        val factory = ProgressiveMediaSource.Factory(dataFactory)
+        val hlsFactory = HlsMediaSource.Factory(http)
+        val local = source.localFile
+        val video = source.videoUrl
+        val audio = source.audioUrl
+        val direct = source.directUrl
+        val isHls = { u: String ->
+            source.container == "m3u8" || u.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+        }
+        val one = { u: String ->
+            if (isHls(u)) hlsFactory.createMediaSource(MediaItem.fromUri(u))
+            else factory.createMediaSource(MediaItem.fromUri(u))
+        }
+        val mediaSource: MediaSource? = when {
+            local != null -> factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(local)))
+            video != null && audio != null -> MergingMediaSource(one(video), one(audio))
+            direct != null -> one(direct)
+            video != null -> one(video)
+            audio != null -> one(audio)
+            else -> null
+        }
+        if (mediaSource != null) {
+            player.setMediaSource(mediaSource)
+            player.prepare()
+            player.playWhenReady = true
+        } else {
+            error = "没有可播放的地址"
         }
     }
 

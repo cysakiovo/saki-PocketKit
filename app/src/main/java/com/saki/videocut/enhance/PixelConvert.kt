@@ -316,6 +316,10 @@ object PixelConvert {
         if (cur === prev) return
         val len = w * h * 3
         val c = readInto(cur, len, scratch)
+        // prev 原来没有容量校验：容量不够时 dup.get() 抛 BufferUnderflowException，看不出是缓冲区问题
+        if (prev.capacity() < len) {
+            throw EnhanceException("帧缓冲区容量不足：需要 $len 字节，实际 ${prev.capacity()} 字节")
+        }
         scratch.ensureRgb2(len)
         val p = scratch.rgb2
         val dup = prev.duplicate()
@@ -369,9 +373,16 @@ object PixelConvert {
         out: ByteArray,
         rowTmp: ByteArray
     ) {
+        if (w <= 0 || h <= 0) return
         val buf = plane.buffer
         val rowStride = plane.rowStride
         val pixelStride = plane.pixelStride
+        // 越界原来会抛 BufferUnderflowException / IndexOutOfBoundsException（英文、看不出是解码器输出问题）
+        val need = (top + h - 1).toLong() * rowStride + left.toLong() * pixelStride +
+            (w - 1).toLong() * pixelStride + 1L
+        if (need > buf.capacity().toLong()) {
+            throw EnhanceException("解码平面容量不足：需要 " + need + " 字节，实际 " + buf.capacity() + " 字节")
+        }
         var o = 0
         if (pixelStride == 1) {
             val dup = buf.duplicate()

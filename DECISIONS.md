@@ -163,3 +163,21 @@
 ## D-25 仓库 LICENSE（MIT）与应用内「非必要不允许商用」声明并存（2026-12-06，待主人决定）
 - 现状：仓库根 LICENSE 是 MIT（主人在 GitHub 网页创建），而应用内安全声明与 PRIVACY.md 写「非必要不允许商用」。
 - 处理：两处都保留，不擅自改 LICENSE；是否统一由主人决定。
+
+## D-26 传给 native 的 modelDir 是模型根目录（2026-12-06）
+- 决定：Kotlin 侧把模型根目录（<filesDir>/enhance_models）传给 native loadModel，由 native 自己拼 rife-v4.6 / realesrgan 子目录；ModelInstaller.nativeModelDirCandidates 只在子目录模型齐全时才追加 root/<subdir> 作为旧原生兼容项。
+- 原因：1.0.0 真机补帧 100% 失败——Kotlin 传 resolveModelDir(root, subdir) 而 native 又拼一层子目录，实际去找 <root>/rife-v4.6/rife-v4.6/flownet.param；错误文案只说「请确认模型文件完整」把排查方向引偏。
+- 回退：不要回退（回退即退回必失败状态）；若将来改 native 约定，两侧必须同时改并保留 ModelInstallerLayoutTest。
+- 实测：1.0.1 构建 146 单测全绿（含 ModelInstallerLayoutTest 6 例）；未真机验证。
+
+## D-27 补帧 / 增强失败在页内显示并冻结进度（2026-12-06）
+- 决定：补帧 / 增强的失败不写全局 message、不弹解析错误弹窗，改为 UiState.enhanceError + enhanceFailedTask，在补帧页内显示失败面板（冻结最后进度、原因、报错原文、建议、QQ 群、复制群号 / 重新开始 / 清除错误）。
+- 原因：launchTask 的 catch 会把 task 置 null（进度条瞬间消失）且只写 message，而 SnackbarHost 只挂在 TabScaffold，补帧页看不到，报错跑到主页面。
+- 回退：删两个字段与 EnhanceFailurePanel，startEnhance 恢复 notify + launchTask 冒泡。
+- 实测：1.0.1 编译与单测通过；未真机验证。
+
+## D-28 检查更新冷却按源区分（2026-12-06）
+- 决定：仓库路线（国内镜像 / GitHub 直连）不设冷却；OSS 路线每台设备 24 小时一次（升级后重置），用 SharedPreferences 键 checked_source 记录上次检查用的源。
+- 原因：主人要求（OSS 试用有读取次数限制，仓库路线希望随时能查）。
+- 回退：checkUpdate 改回无条件 cooldownRemainingMs(ctx)，markChecked 不传 source（残留的 checked_source 无害）。
+- 实测：UpdateCooldownSourceTest 6 例 + UpdateCooldownTest 6 例全绿；未真机验证。
