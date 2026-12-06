@@ -224,3 +224,10 @@
 - 原因：任务书 C4。仓库此前没有 CI，回归只能靠本地手跑；国内平台解析器没有离线测试，改动无法验证；缺少安全报告入口与变更历史。
 - 回退：删除 `.github/`、`SECURITY.md`、`CHANGELOG.md` 与 `app/src/test/resources/` 下新增夹具及对应测试，README 恢复完整更新日志；解析器抽出的 `internal` 函数可保留（不改行为）。
 - 实测：8 个平台 + Twitter 共 48 例在离线同模块编译下通过（kotlin-compiler-embeddable 2.0.21），并随阶段构建在 Gradle 下复跑；CI 首次运行、lintDebug 与真实网络解析待作者实测；gradle-wrapper 的腾讯镜像在 CI 上的可达性待观察（不改仓库镜像配置）。
+## D-36 补帧 CPU 推理线程自动规划、绑大核与超分 fp16 实验开关（2026-12-06）
+
+- 决定：① 线程数不再固定 4：`setThreads(n>0)` 为手动值，`n<=0` 为自动；自动按 ncnn `get_physical_big_cpu_count()` 规划（取不到或 <=0 回落 4，夹在 [1,8]，且不超过逻辑核数），native `planThreads` 与 Kotlin `enhance/EnhanceTuning.kt` 的 `planThreads` 规则一致；补帧页「高级」提供「自动 / 1..N」选项并持久化到 `enhance_threads`，`EnhanceNative.setThreadsSafe` 由此真正被调用。② 异构 CPU（big>0 && little>0）时，在已持锁的 `loadModelLocked` 内、创建模型之前调用一次 `set_cpu_powersave(2)` 偏向大核，已处于该状态则跳过。③ fp16 默认关闭，仅作为补帧页「高级」里的实验开关（`enhance_fp16`）：只作用于超分（`RealESRGAN` 构造新增 `bool fp16`，CPU 路径下 `use_fp16_packed` / `use_fp16_storage` / `use_fp16_arithmetic` 跟随），RIFE 保持 fp32；开启时先加载一份 fp32 参考模型，用同一份 32x32 合成输入比较 fp16 与 fp32 输出，平均绝对误差 ≤ 2.0 且最大绝对误差 ≤ 16.0（灰阶）才启用，超阈值自动回退 fp32、持久化关闭并在补帧页提示。④ 新增 `docs/benchmarks.md` 的 10 帧微基准表格模板（2 台以上真机待作者填写）。
+- 原因：任务书 C3。固定 4 线程在 8 核大核机型上浪费算力、在 4 核机型上超订；`setThreadsSafe` 此前没有任何调用点；ncnn CPU fp16 有实测收益但会改变输出，所以必须默认关闭并带误差校验与自动回退。
+- 限制：RIFE 不开 fp16 —— vendored `third_party/rife-ncnn-vulkan/warp.cpp` 的 CPU forward 无条件按 float32 读 blob，没有 elemsize 分支，打开 `use_fp16_storage` 会静默乱码或崩溃，修它要同时改 warp 与 `process_v4_cpu` 的全部裸 float 运算，超出「最小改动」且主机侧没有 ncnn CPU 库可验证。fp16 开启时每次 `loadModel` 额外加载一份 fp32 参考模型，超分加载时间与内存峰值翻倍。`set_cpu_powersave(2)` 是进程级设置。手动线程数不夹 [1,8]（只有自动规划夹）。
+- 回退：把 `planThreads` 固定返回 4、去掉 `applyBigCorePowersaveLocked` 与 `fp16` 构造参数、删除 `EnhanceTuning.kt` 与补帧页「高级」区块，即 revert 本阶段提交；默认路径（fp16 关、线程自动）不改变像素输出。
+- 实测：主机测试 `enhance_host_test.cpp` 22 + 44 = 66 项 check 全过；`EnhanceTuningTest` 17 例经 kotlin-compiler-embeddable 2.0.21 实跑通过，并随阶段构建在 Gradle 下复跑；2 台以上真机的 10 帧微基准、`set_cpu_powersave(2)` 的实际收益、fp16 的真实误差与 `cpu_support_arm_asimdhp()` 返回值待作者实测。

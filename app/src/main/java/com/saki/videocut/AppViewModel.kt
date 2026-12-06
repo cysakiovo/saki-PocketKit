@@ -60,6 +60,7 @@ import com.saki.videocut.enhance.EnhanceNative
 import com.saki.videocut.enhance.EnhancePipeline
 import com.saki.videocut.enhance.EnhancePipelineImpl
 import com.saki.videocut.enhance.EnhanceService
+import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.update.UpdateManager
 import com.saki.videocut.update.UpdateSource
 import com.saki.videocut.update.cooldownRemainingMs
@@ -1011,6 +1012,75 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 用户点「重新开始」或「清除错误」后复位失败态 */
     fun clearEnhanceError() = upd { it.copy(enhanceError = null, enhanceFailedTask = null) }
 
+    // ---------- C3：CPU 推理调优（线程 / fp16） ----------
+
+    /**
+     * 把持久化的线程 / fp16 选择同步到 native，并回写 CPU 能力探测结果。必须在 IO 线程调用。
+     *
+     * - 线程：持久化值归一化后交给 setThreadsSafe（<= 0 即「自动」，按物理大核数规划）；
+     * - fp16：只有 CPU 支持（asimdhp）才真正打开，否则置灰并写明原因；
+     * - 任一步失败都只记日志，绝不让异常逃到 UI 线程。
+     */
+    private fun applyEnhanceTuning() {
+        if (!enhanceSupported()) return
+        if (!runCatching { EnhanceNative.init() }.getOrDefault(false)) return
+        val detected = EnhanceNative.detectedCoresSafe()
+        val threads = EnhanceTuning.normalizeThreadChoice(settingsStore.enhanceThreads, detected)
+        val supported = EnhanceNative.fp16SupportedSafe()
+        val wantFp16 = settingsStore.enhanceFp16 && supported
+        if (settingsStore.enhanceThreads != threads) settingsStore.enhanceThreads = threads
+        if (settingsStore.enhanceFp16 != wantFp16) settingsStore.enhanceFp16 = wantFp16
+        runCatching { EnhanceNative.setThreadsSafe(threads) }
+        runCatching { EnhanceNative.setFp16Safe(wantFp16) }
+        upd {
+            it.copy(
+                enhanceThreads = threads,
+                enhanceDetectedCores = detected,
+                enhanceFp16 = wantFp16,
+                enhanceFp16Supported = supported
+            )
+        }
+    }
+
+    /** fp16 与 fp32 的误差超阈值、被 native 自动回退：关掉持久化开关 + 在补帧页给一条可见提示 */
+    private fun checkEnhanceFp16Fallback() {
+        if (!EnhanceNative.fp16FallbackTriggeredSafe()) return
+        EnhanceNative.clearFp16FallbackSafe()
+        settingsStore.enhanceFp16 = false
+        upd {
+            it.copy(
+                enhanceFp16 = false,
+                enhanceFp16Notice = "超分 fp16 与 fp32 的输出误差超过阈值，已自动回退到 fp32。"
+            )
+        }
+    }
+
+    /** 补帧页「高级」：改 CPU 推理线程数（0 = 自动）；立即持久化并同步到 native，下一次 loadModel 生效 */
+    fun setEnhanceThreads(n: Int) {
+        val choice = EnhanceTuning.normalizeThreadChoice(n, _state.value.enhanceDetectedCores)
+        upd { it.copy(enhanceThreads = choice) }
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsStore.enhanceThreads = choice
+            applyEnhanceTuning()
+        }
+    }
+
+    /** 补帧页「高级」：实验性超分 fp16 开关；CPU 不支持时拒绝并说明原因 */
+    fun setEnhanceFp16(on: Boolean) {
+        if (on && !_state.value.enhanceFp16Supported) {
+            notify("当前 CPU 不支持 ARMv8.2 半精度（asimdhp），无法开启 fp16")
+            return
+        }
+        upd { it.copy(enhanceFp16 = on, enhanceFp16Notice = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsStore.enhanceFp16 = on
+            applyEnhanceTuning()
+        }
+    }
+
+    /** 关掉 fp16 回退提示 */
+    fun dismissEnhanceFp16Notice() = upd { it.copy(enhanceFp16Notice = null) }
+
     /** 进入补帧 / 增强页，并后台探测源视频信息 */
     fun openEnhance(file: File) {
         if (!enhanceSupported()) {
@@ -1026,10 +1096,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 enhanceBenchmark = null,
                 enhanceOutput = null,
                 enhanceError = null,
-                enhanceFailedTask = null
+                enhanceFailedTask = null,
+                enhanceFp16Notice = null
             )
         }
         refreshEnhanceInfo()
+        // C3：把持久化的线程 / fp16 选择同步到 native，并探测 CPU 能力（线程数 / asimdhp）
+        viewModelScope.launch(Dispatchers.IO) { applyEnhanceTuning() }
     }
 
     /** 重新探测当前增强页的源视频信息 */
@@ -1078,7 +1151,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         launchTask("微基准（10 帧）") {
             if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = true) }
             try {
-                val result = withContext(Dispatchers.IO) { enhancePipeline.benchmark(file, job, 10) }
+                val result = withContext(Dispatchers.IO) {
+                    // C3：基准前把线程 / fp16 选择同步到 native（下次 loadModel 生效）
+                    applyEnhanceTuning()
+                    val r = enhancePipeline.benchmark(file, job, 10)
+                    // C3：fp16 误差超阈值被自动回退时，关掉开关并在补帧页给一条可见提示
+                    checkEnhanceFp16Fallback()
+                    r
+                }
                 if (sameEnhanceFile(file)) {
                     upd { it.copy(enhanceBenchmarking = false, enhanceBenchmark = result) }
                 }
@@ -1176,7 +1256,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             try {
                 val out = withContext(Dispatchers.IO) {
-                    enhancePipeline.run(runJob) { p ->
+                    // C3：推理前把线程 / fp16 选择同步到 native（下次 loadModel 生效）
+                    applyEnhanceTuning()
+                    val result = enhancePipeline.run(runJob) { p ->
                         report(p)
                         val percent = (p * 100f).toInt().coerceIn(0, 100)
                         EnhanceService.update(ctx, percent, "处理中 " + percent + "%")
@@ -1185,6 +1267,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             upd { it.copy(enhanceBackgroundRisk = true) }
                         }
                     }
+                    // C3：fp16 误差超阈值被自动回退时，关掉开关并在补帧页给一条可见提示
+                    checkEnhanceFp16Fallback()
+                    result
                 }
                 refreshFiles()
                 upd { it.copy(enhanceOutput = out, message = "增强完成：" + out.absolutePath) }

@@ -11,11 +11,12 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
 
-// enhance_core.h 本次不改，vulkanCompiled() 在这里本地声明（实现见 enhance_core.cpp）
+// enhance_core.h 未声明 vulkanCompiled()，在这里本地声明（实现见 enhance_core.cpp）
 namespace enhance {
 bool vulkanCompiled();
 }
@@ -115,6 +116,75 @@ int main()
     // 8) 加载失败后状态必须干净：后端回到 NONE
     check(enhance::backend(enhance::KIND_RIFE) == enhance::BACKEND_NONE, "失败后 RIFE 后端为 NONE");
     check(enhance::backend(enhance::KIND_UPSCALE) == enhance::BACKEND_NONE, "失败后超分后端为 NONE");
+
+    // ---- C3：线程规划 / 异构判定 / fp16 阈值与默认不变量（纯函数 + 状态，host 可跑）----
+
+    // 常量与任务书一致
+    check(enhance::kMinThreads == 1, "kMinThreads == 1");
+    check(enhance::kMaxThreads == 8, "kMaxThreads == 8");
+    check(enhance::kFallbackThreads == 4, "kFallbackThreads == 4");
+    check(enhance::kFp16MeanAbsTol == 2.0, "kFp16MeanAbsTol == 2.0");
+    check(enhance::kFp16MaxAbsTol == 16.0, "kFp16MaxAbsTol == 16.0");
+
+    // planThreads：物理大核数为准，取不到回落 4，再夹到 [1, 8] 与逻辑核数
+    check(enhance::planThreads(0, 0) == 4, "planThreads(0,0) 回落 4");
+    check(enhance::planThreads(-1, 0) == 4, "planThreads(-1,0) 回落 4");
+    check(enhance::planThreads(0, 8) == 4, "planThreads(0,8) 回落 4");
+    check(enhance::planThreads(1, 8) == 1, "planThreads(1,8) == 1");
+    check(enhance::planThreads(2, 8) == 2, "planThreads(2,8) == 2");
+    check(enhance::planThreads(4, 8) == 4, "planThreads(4,8) == 4");
+    check(enhance::planThreads(8, 8) == 8, "planThreads(8,8) == 8");
+    check(enhance::planThreads(12, 16) == 8, "planThreads(12,16) 上限夹到 8");
+    check(enhance::planThreads(4, 2) == 2, "planThreads(4,2) 逻辑核数夹到 2");
+    check(enhance::planThreads(0, 2) == 2, "planThreads(0,2) 回落后再夹到 2");
+    check(enhance::planThreads(1, 0) == 1, "planThreads(1,0) == 1");
+
+    // isHeterogeneous：只有大核与小核同时 > 0 才算大小核异构
+    check(!enhance::isHeterogeneous(0, 0), "isHeterogeneous(0,0) == false");
+    check(!enhance::isHeterogeneous(0, 4), "isHeterogeneous(0,4) == false");
+    check(!enhance::isHeterogeneous(4, 0), "isHeterogeneous(4,0) == false");
+    check(!enhance::isHeterogeneous(-1, 4), "isHeterogeneous(-1,4) == false");
+    check(enhance::isHeterogeneous(4, 4), "isHeterogeneous(4,4) == true");
+    check(enhance::isHeterogeneous(1, 7), "isHeterogeneous(1,7) == true");
+
+    // fp16WithinTolerance：两个阈值都满足才保留 fp16；NaN / 负数一律判超阈值
+    check(enhance::fp16WithinTolerance(0.0, 0.0), "fp16 误差 (0,0) 在阈值内");
+    check(enhance::fp16WithinTolerance(2.0, 16.0), "fp16 误差恰在阈值边界仍保留");
+    check(enhance::fp16WithinTolerance(0.5, 3.0), "fp16 误差 (0.5,3) 在阈值内");
+    check(!enhance::fp16WithinTolerance(2.01, 16.0), "fp16 平均误差超阈值 -> 回退");
+    check(!enhance::fp16WithinTolerance(0.5, 16.01), "fp16 最大误差超阈值 -> 回退");
+    check(!enhance::fp16WithinTolerance(3.0, 20.0), "fp16 双阈值都超 -> 回退");
+    check(!enhance::fp16WithinTolerance(std::numeric_limits<double>::quiet_NaN(), 0.0), "fp16 平均误差 NaN -> 回退");
+    check(!enhance::fp16WithinTolerance(0.0, std::numeric_limits<double>::quiet_NaN()), "fp16 最大误差 NaN -> 回退");
+    check(!enhance::fp16WithinTolerance(-1.0, 0.0), "fp16 平均误差为负 -> 回退");
+    check(!enhance::fp16WithinTolerance(0.0, -1.0), "fp16 最大误差为负 -> 回退");
+
+    // 默认不变量：fp16 默认关闭；host（x86）不支持 asimdhp 时 setFp16(true) 必须被忽略
+    check(!enhance::fp16Supported(), "host 侧 fp16Supported() == false");
+    check(!enhance::fp16Enabled(), "fp16 默认关闭");
+    check(!enhance::fp16FallbackTriggered(), "fp16 回退标记默认为 false");
+    enhance::setFp16(true);
+    check(!enhance::fp16Enabled(), "不支持 fp16 时 setFp16(true) 被忽略");
+    enhance::setFp16(false);
+    check(!enhance::fp16Enabled(), "setFp16(false) 后仍为关闭");
+    enhance::setFp16(true);
+    enhance::clearFp16Fallback();
+    check(!enhance::fp16FallbackTriggered(), "clearFp16Fallback() 后标记为 false");
+
+    // 线程数：host 上取不到核数信息，自动值必须回落 kFallbackThreads；手动值立即可读
+    check(enhance::effectiveThreads() == enhance::kFallbackThreads, "自动线程数在 host 上回落 4");
+    enhance::setThreads(2);
+    check(enhance::effectiveThreads() == 2, "setThreads(2) -> effectiveThreads() == 2");
+    enhance::setThreads(8);
+    check(enhance::effectiveThreads() == 8, "setThreads(8) -> effectiveThreads() == 8");
+    enhance::setThreads(0);
+    check(enhance::effectiveThreads() == enhance::kFallbackThreads, "setThreads(0) 回到自动 -> 回落 4");
+    enhance::setThreads(-3);
+    check(enhance::effectiveThreads() == enhance::kFallbackThreads, "setThreads(-3) 回到自动 -> 回落 4");
+
+    // detectedCores()：host 上 ncnn CPU 信息接口被 __ANDROID__ 门控掉，必须返回 0
+    //（Kotlin 侧据此回落到 FALLBACK_THREADS 个手动线程选项）。
+    check(enhance::detectedCores() == 0, "detectedCores() 在 host 上返回 0（接口不可用）");
 
     std::remove(rifeParam.c_str());
     std::remove(rifeBin.c_str());

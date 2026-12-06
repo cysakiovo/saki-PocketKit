@@ -142,8 +142,64 @@ object EnhanceNative {
 
     fun backendSafe(kind: Int): Int = guard("查询推理后端") { backend(kind) }
 
+    /** C3：设置 CPU 推理线程数：n > 0 手动指定，n <= 0 回「自动」（按物理大核数规划）；下一次 loadModel 生效。 */
     fun setThreadsSafe(n: Int) {
         guard("设置推理线程数") { setThreads(n) }
+    }
+
+    /** C3：当前生效的线程数（自动规划后的实际值）；so 未加载或查询失败返回 0。 */
+    fun effectiveThreadsSafe(): Int = if (!libLoaded) 0 else try {
+        effectiveThreads()
+    } catch (t: Throwable) {
+        log("effectiveThreads() failed: " + (t.message ?: t.javaClass.simpleName))
+        0
+    }
+
+    /** C3：检测到的逻辑核数（手动线程选项的 N）；so 未加载或查询失败返回 0。 */
+    fun detectedCoresSafe(): Int = if (!libLoaded) 0 else try {
+        detectedCores()
+    } catch (t: Throwable) {
+        log("detectedCores() failed: " + (t.message ?: t.javaClass.simpleName))
+        0
+    }
+
+    /** C3：CPU 是否支持 ARMv8.2 半精度（asimdhp）；不支持时 UI 置灰 fp16 开关并写明原因。 */
+    fun fp16SupportedSafe(): Boolean = if (!libLoaded) false else try {
+        fp16Supported()
+    } catch (t: Throwable) {
+        log("fp16Supported() failed: " + (t.message ?: t.javaClass.simpleName))
+        false
+    }
+
+    /** C3：开启 / 关闭超分 CPU fp16（默认关闭）；下一次 loadModel 生效。 */
+    fun setFp16Safe(on: Boolean) {
+        guard("设置超分 fp16") { setFp16(on) }
+    }
+
+    /** C3：native 侧当前是否真的按 fp16 跑。 */
+    fun fp16EnabledSafe(): Boolean = if (!libLoaded) false else try {
+        fp16Enabled()
+    } catch (t: Throwable) {
+        log("fp16Enabled() failed: " + (t.message ?: t.javaClass.simpleName))
+        false
+    }
+
+    /** C3：本次 loadModel 是否因误差超阈值自动回退到 fp32。 */
+    fun fp16FallbackTriggeredSafe(): Boolean = if (!libLoaded) false else try {
+        fp16FallbackTriggered()
+    } catch (t: Throwable) {
+        log("fp16FallbackTriggered() failed: " + (t.message ?: t.javaClass.simpleName))
+        false
+    }
+
+    /** C3：清掉回退标记（UI 已经提示给用户之后调用）。 */
+    fun clearFp16FallbackSafe() {
+        if (!libLoaded) return
+        try {
+            clearFp16Fallback()
+        } catch (t: Throwable) {
+            log("clearFp16Fallback() failed: " + (t.message ?: t.javaClass.simpleName))
+        }
     }
 
     fun setTileSizeSafe(px: Int) {
@@ -188,8 +244,29 @@ object EnhanceNative {
     /** 某模型当前实际后端：BACKEND_* */
     external fun backend(kind: Int): Int
 
-    /** CPU 推理线程数（默认 4） */
+    /** CPU 推理线程数：n > 0 手动指定，n <= 0 回「自动」（按物理大核数规划，夹在 1..8）；下一次 loadModel 生效 */
     external fun setThreads(n: Int)
+
+    /** C3：当前生效的线程数（自动规划后的实际值） */
+    external fun effectiveThreads(): Int
+
+    /** C3：检测到的逻辑核数（手动线程选项的 N），接口不可用时返回 0 */
+    external fun detectedCores(): Int
+
+    /** C3：CPU 是否支持 ARMv8.2 半精度（asimdhp） */
+    external fun fp16Supported(): Boolean
+
+    /** C3：开启 / 关闭超分 CPU fp16（默认关闭）；下一次 loadModel 生效 */
+    external fun setFp16(on: Boolean)
+
+    /** C3：native 侧当前是否真的按 fp16 跑 */
+    external fun fp16Enabled(): Boolean
+
+    /** C3：本次 loadModel 是否因误差超阈值自动回退到 fp32 */
+    external fun fp16FallbackTriggered(): Boolean
+
+    /** C3：清掉回退标记 */
+    external fun clearFp16Fallback()
 
     /** 超分分块边长（像素，0=不分块），默认 256；重叠固定 16 */
     external fun setTileSize(px: Int)

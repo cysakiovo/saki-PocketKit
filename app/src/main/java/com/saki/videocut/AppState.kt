@@ -5,6 +5,7 @@ import com.saki.videocut.bili.SubtitleCue
 import com.saki.videocut.bili.SubtitleTrack
 import com.saki.videocut.enhance.BenchmarkResult
 import com.saki.videocut.enhance.SourceInfo
+import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.model.PlayResult
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.ui.BgPalette
@@ -170,7 +171,17 @@ data class UiState(
     /** 增强页：失败时冻结的最后一次阶段文字与百分比，页内失败态进度条用；「重新开始 / 清除错误」后复位 */
     val enhanceFailedTask: TaskProgress? = null,
     /** 增强页：前台保活没生效（启动降级 / 到达系统时限）时提示「后台运行可能被系统中断」 */
-    val enhanceBackgroundRisk: Boolean = false
+    val enhanceBackgroundRisk: Boolean = false,
+    /** C3：增强页「高级」里的 CPU 推理线程选择；THREADS_AUTO（0）= 自动，1..N = 手动 */
+    val enhanceThreads: Int = EnhanceTuning.THREADS_AUTO,
+    /** C3：检测到的逻辑核数（手动线程选项的 N）；0 = 还没探测到 */
+    val enhanceDetectedCores: Int = 0,
+    /** C3：超分 CPU fp16 实验开关；默认关闭 */
+    val enhanceFp16: Boolean = EnhanceTuning.FP16_DEFAULT,
+    /** C3：CPU 是否支持 ARMv8.2 半精度（asimdhp）；不支持时 fp16 开关置灰并写明原因 */
+    val enhanceFp16Supported: Boolean = false,
+    /** C3：fp16 因误差超阈值被自动回退后的可见提示；非空时在补帧页显示 */
+    val enhanceFp16Notice: String? = null
 )
 
 /** 应用内更新状态机 */

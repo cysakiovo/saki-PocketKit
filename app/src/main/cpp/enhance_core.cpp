@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "cpu.h"
 #include "gpu.h"
 #include "mat.h"
 
@@ -31,14 +32,125 @@ namespace enhance {
 const char* const RIFE_SUBDIR = "rife-v4.6";
 const char* const UPSCALE_SUBDIR = "realesr-general-x4v3";
 
+// ---- C3：线程规划 / 大小核异构判定 / fp16 误差阈值 ----
+// 数值与 app/src/main/java/com/saki/videocut/enhance/EnhanceTuning.kt 保持一致（两侧各有单测）。
+
+// 线程数下限 1；上限 8（ncnn 按输出通道 / 空间维切分，超过 8 线程后调度与 cache 争用收益递减）。
+const int kMinThreads = 1;
+const int kMaxThreads = 8;
+// get_physical_big_cpu_count() 不可用（<=0）时的回落值 = C3 之前的固定 4 线程。
+const int kFallbackThreads = 4;
+
+// fp16 与 fp32 输出误差阈值（单位：8bit 灰阶，0..255），依据见 enhance_core.h 注释。
+const double kFp16MeanAbsTol = 2.0;
+const double kFp16MaxAbsTol = 16.0;
+
+int planThreads(int physicalBigCores, int logicalCores)
+{
+    // 大核数不可用 -> 回落 4；否则按物理大核数开满（超线程 / 小核不参与）。
+    int base = physicalBigCores > 0 ? physicalBigCores : kFallbackThreads;
+    if (logicalCores > 0 && base > logicalCores)
+        base = logicalCores;
+    if (base < kMinThreads)
+        base = kMinThreads;
+    if (base > kMaxThreads)
+        base = kMaxThreads;
+    return base;
+}
+
+bool isHeterogeneous(int physicalBigCores, int physicalLittleCores)
+{
+    // 物理大核数与物理小核数都 > 0 才算异构；同构 SoC / 接口返回 0 时不动 powersave。
+    return physicalBigCores > 0 && physicalLittleCores > 0;
+}
+
+bool fp16WithinTolerance(double meanAbsDiff, double maxAbsDiff)
+{
+    // NaN / 负数（计算异常）一律判为超阈值 -> 回退 fp32
+    if (!(meanAbsDiff >= 0.0) || !(maxAbsDiff >= 0.0))
+        return false;
+    return meanAbsDiff <= kFp16MeanAbsTol && maxAbsDiff <= kFp16MaxAbsTol;
+}
+
 namespace {
 
 std::mutex g_mutex;
 
 bool g_inited = false;
 bool g_gpu_ok = false;
-int g_threads = 4;
+// 线程数：g_threads_manual > 0 为补帧页「高级」里手动指定；<= 0 为「自动」（按物理大核数规划）。
+// C3 之前这里是固定 4；现在默认自动，接口不可用时 planThreads() 仍回落到 kFallbackThreads = 4。
+int g_threads_manual = 0;
 int g_tile = 256;
+// C3：CPU fp16（实验性），默认 false；只在超分（RealESRGAN）CPU 路径生效。
+bool g_fp16 = false;
+// 最近一次 loadModel 是否因 fp16 与 fp32 误差超阈值而自动回退（UI 据此提示）。
+bool g_fp16_fallback = false;
+
+// ncnn 的 CPU 信息接口只在 Android 上调用：主机侧单文件编译没有 libncnn，
+// 直接引用会跳到未解析符号导致 enhance_host_test 崩溃；主机侧返回 0 / false，
+// planThreads() 由此回落到 kFallbackThreads，与 C3 之前的固定 4 线程一致。
+int cpuPhysicalBigCores()
+{
+#if defined(__ANDROID__)
+    return ncnn::get_physical_big_cpu_count();
+#else
+    return 0;
+#endif
+}
+
+int cpuPhysicalLittleCores()
+{
+#if defined(__ANDROID__)
+    return ncnn::get_physical_little_cpu_count();
+#else
+    return 0;
+#endif
+}
+
+int cpuLogicalCores()
+{
+#if defined(__ANDROID__)
+    return ncnn::get_cpu_count();
+#else
+    return 0;
+#endif
+}
+
+bool fp16SupportedImpl()
+{
+#if defined(__ANDROID__)
+    return ncnn::cpu_support_arm_asimdhp() != 0;
+#else
+    return false;
+#endif
+}
+
+// 调用方必须已持锁
+int resolveThreadsLocked()
+{
+    if (g_threads_manual > 0)
+        return g_threads_manual;
+    return planThreads(cpuPhysicalBigCores(), cpuLogicalCores());
+}
+
+// C3：异构大小核设备上把推理线程绑到大核。
+// ncnn 的 set_cpu_powersave 是进程级全局状态，且 cpu.h 注释写明「切换昂贵、非线程安全」，
+// 所以只在已持 g_mutex 的 loadModelLocked 内调用，并且已经是「只大核」时不再重复切换。
+// 调用方必须已持锁。
+void applyBigCorePowersaveLocked()
+{
+#if defined(__ANDROID__)
+    const int big = cpuPhysicalBigCores();
+    const int little = cpuPhysicalLittleCores();
+    if (!isHeterogeneous(big, little))
+        return;
+    if (ncnn::get_cpu_powersave() == 2)
+        return;
+    ncnn::set_cpu_powersave(2);
+    ENHANCE_LOGI("loadModel: set_cpu_powersave(2) big=%d little=%d", big, little);
+#endif
+}
 
 const int kTileOverlap = 16;
 // rife-v4 系列内部把宽高 pad 到 32 的倍数
@@ -86,6 +198,23 @@ double meanAbsDiff(const uint8_t* a, const uint8_t* b, size_t n)
     for (size_t i = 0; i < n; i++)
         sum += std::fabs((double)a[i] - (double)b[i]);
     return n ? sum / (double)n : 0;
+}
+
+// C3：fp16 与 fp32 输出比较用的平均 / 最大绝对误差（8bit 灰阶）
+void diffStats(const uint8_t* a, const uint8_t* b, size_t n, double& meanOut, double& maxOut)
+{
+    double sum = 0;
+    double mx = 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        const int d = (int)a[i] - (int)b[i];
+        const int ad = d < 0 ? -d : d;
+        sum += ad;
+        if ((double)ad > mx)
+            mx = ad;
+    }
+    meanOut = n ? sum / (double)n : 0;
+    maxOut = mx;
 }
 
 double meanOf(const uint8_t* a, size_t n)
@@ -219,6 +348,40 @@ bool selfCheckEsr(RealESRGAN* esr)
     return true;
 }
 
+// C3：fp16 输出与 fp32 输出的误差检查。
+// 同一份 32x32 合成输入（与 selfCheckEsr 完全相同，seed=3）分别过 fp16 / fp32 模型，
+// 比较 128x128 输出的平均 / 最大绝对误差；阈值判定是纯函数 fp16WithinTolerance()。
+// 任一模型 process 失败都判为不通过（回退 fp32）。
+bool verifyFp16AgainstFp32(RealESRGAN* esr16, RealESRGAN* esr32)
+{
+    const int w = 32;
+    const int h = 32;
+    const int ow = w * kUpscaleFactor;
+    const int oh = h * kUpscaleFactor;
+
+    std::vector<uint8_t> in;
+    makeSyntheticFrame(in, w, h, 3);
+
+    std::vector<uint8_t> out16((size_t)ow * oh * 3, 0);
+    std::vector<uint8_t> out32((size_t)ow * oh * 3, 0);
+
+    const int r16 = esr16->process(in.data(), w, h, out16.data(), 0, 0);
+    const int r32 = esr32->process(in.data(), w, h, out32.data(), 0, 0);
+    if (r16 != 0 || r32 != 0)
+    {
+        ENHANCE_LOGE("fp16 check: process failed fp16=%d fp32=%d", r16, r32);
+        return false;
+    }
+
+    double meanDiff = 0;
+    double maxDiff = 0;
+    diffStats(out16.data(), out32.data(), out16.size(), meanDiff, maxDiff);
+    const bool ok = fp16WithinTolerance(meanDiff, maxDiff);
+    ENHANCE_LOGI("fp16 check: meanAbsDiff=%.3f maxAbsDiff=%.1f tol(mean=%.1f max=%.1f) -> %s",
+                 meanDiff, maxDiff, kFp16MeanAbsTol, kFp16MaxAbsTol, ok ? "keep fp16" : "fallback fp32");
+    return ok;
+}
+
 } // namespace
 
 bool init()
@@ -252,6 +415,12 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
         return false;
     }
 
+    // C3：线程规划 + 大核绑定，必须在创建模型之前完成（线程数在模型构造时固化）。
+    // set_cpu_powersave 非线程安全，全仓库只有这一处调用（已在 g_mutex 内）。
+    g_fp16_fallback = false; // 每次 loadModel 重新给出 fp16 结论
+    applyBigCorePowersaveLocked();
+    const int threads = resolveThreadsLocked();
+
     const bool wantVulkan = useVulkan && g_gpu_ok;
     if (useVulkan && !g_gpu_ok)
         ENHANCE_LOGW("loadModel: vulkan requested but gpu instance unavailable, fallback CPU");
@@ -265,13 +434,16 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
         if (isRife)
         {
             const int gpuid = tryVulkan ? ncnn::get_default_gpu_index() : -1;
-            std::unique_ptr<RIFE> rife(new RIFE(gpuid, false, false, false, g_threads, false, true));
+            // C3：RIFE 始终 fp32。vendored 的 rife.Warp 自定义层（warp.cpp）CPU 分支只按 float32
+            // 读写 blob，没有 elemsize / fp16 分支，开 use_fp16_storage 会把 fp16 blob 喂给它，
+            // 结果是静默乱码或崩溃，所以这里不给 RIFE 开 CPU fp16。
+            std::unique_ptr<RIFE> rife(new RIFE(gpuid, false, false, false, threads, false, true));
             rife->load(dir);
             if (selfCheckRife(rife.get(), tryVulkan))
             {
                 g_rife = std::move(rife);
                 g_rife_backend = tryVulkan ? BACKEND_VULKAN : BACKEND_CPU;
-                ENHANCE_LOGI("loadModel: rife ok dir=%s backend=%d threads=%d", dir.c_str(), g_rife_backend, g_threads);
+                ENHANCE_LOGI("loadModel: rife ok dir=%s backend=%d threads=%d", dir.c_str(), g_rife_backend, threads);
                 return true;
             }
             ENHANCE_LOGW("loadModel: rife attempt failed (vulkan=%d)", tryVulkan ? 1 : 0);
@@ -279,12 +451,57 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
         else
         {
             const int gpuid = tryVulkan ? ncnn::get_default_gpu_index() : -1;
-            std::unique_ptr<RealESRGAN> esr(new RealESRGAN(gpuid, g_threads));
-            if (esr->load(dir) == 0 && selfCheckEsr(esr.get()))
+            // C3：CPU fp16（实验性，默认关闭）。Vulkan 路径的 fp16 由 ncnn 按设备能力决定，不走这里。
+            const bool wantFp16 = g_fp16 && !tryVulkan && fp16SupportedImpl();
+
+            // fp16 开启时先建一份 fp32 参考模型：既用于误差比对，回退时也直接顶上（不多做一次 load）。
+            std::unique_ptr<RealESRGAN> ref;
+            if (wantFp16)
+            {
+                ref.reset(new RealESRGAN(gpuid, threads, false));
+                if (ref->load(dir) != 0 || !selfCheckEsr(ref.get()))
+                {
+                    // fp32 都起不来，说明模型文件本身有问题：本次按失败处理，不置「回退」标记。
+                    ENHANCE_LOGW("loadModel: fp32 reference failed, fp16 not attempted");
+                    ref.reset();
+                }
+            }
+
+            std::unique_ptr<RealESRGAN> esr;
+            bool ok = false;
+            if (wantFp16 && ref)
+            {
+                esr.reset(new RealESRGAN(gpuid, threads, true));
+                ok = esr->load(dir) == 0 && selfCheckEsr(esr.get());
+                if (!ok)
+                {
+                    // fp16 模型自身加载 / 自检失败：直接用 fp32 参考模型，不算误差回退。
+                    ENHANCE_LOGW("loadModel: fp16 model failed, fallback fp32");
+                    g_fp16 = false;
+                    esr = std::move(ref);
+                    ok = true;
+                }
+                else if (!verifyFp16AgainstFp32(esr.get(), ref.get()))
+                {
+                    // 误差超阈值：自动回退 fp32，关闭 fp16 并置回退标记（补帧页出现提示）。
+                    ENHANCE_LOGW("loadModel: fp16 out of tolerance, fallback fp32");
+                    g_fp16 = false;
+                    g_fp16_fallback = true;
+                    esr = std::move(ref);
+                }
+            }
+            else if (!wantFp16)
+            {
+                esr.reset(new RealESRGAN(gpuid, threads, false));
+                ok = esr->load(dir) == 0 && selfCheckEsr(esr.get());
+            }
+            // else：wantFp16 但 fp32 参考模型不可用 -> 保持 ok=false，走下面的失败收尾
+
+            if (ok)
             {
                 g_esr = std::move(esr);
                 g_esr_backend = tryVulkan ? BACKEND_VULKAN : BACKEND_CPU;
-                ENHANCE_LOGI("loadModel: realesrgan ok dir=%s backend=%d threads=%d", dir.c_str(), g_esr_backend, g_threads);
+                ENHANCE_LOGI("loadModel: realesrgan ok dir=%s backend=%d threads=%d fp16=%d", dir.c_str(), g_esr_backend, threads, g_fp16 ? 1 : 0);
                 return true;
             }
             ENHANCE_LOGW("loadModel: realesrgan attempt failed (vulkan=%d)", tryVulkan ? 1 : 0);
@@ -348,15 +565,62 @@ int backend(int kind)
     return BACKEND_NONE;
 }
 
-// 注意：线程数在 loadModel 时写入模型（RIFE 构造时固化），需在 loadModel 之前调用
+// 注意：线程数在 loadModel 时写入模型（RIFE / RealESRGAN 构造时固化），需在 loadModel 之前调用
+// n > 0 手动指定（补帧页「高级」）；n <= 0 回到「自动」（按物理大核数规划）。
 void setThreads(int n)
 {
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_threads_manual = n > 0 ? n : 0;
     if (n > 0)
-    {
-        g_threads = n;
-        ENHANCE_LOGI("setThreads: %d (applies on next loadModel)", n);
-    }
+        ENHANCE_LOGI("setThreads: manual %d (applies on next loadModel)", n);
+    else
+        ENHANCE_LOGI("setThreads: auto -> %d (applies on next loadModel)", resolveThreadsLocked());
+}
+
+int effectiveThreads()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return resolveThreadsLocked();
+}
+
+int detectedCores()
+{
+    // 只读 CPU 信息，不碰 g_* 状态，无需持锁
+    return cpuLogicalCores();
+}
+
+bool fp16Supported()
+{
+    // 只读 CPU 能力，不碰 g_* 状态，无需持锁
+    return fp16SupportedImpl();
+}
+
+void setFp16(bool on)
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    const bool want = on && fp16SupportedImpl();
+    if (on && !want)
+        ENHANCE_LOGW("setFp16: requested but CPU lacks ARMv8.2 FP16, ignored");
+    g_fp16 = want;
+    ENHANCE_LOGI("setFp16: %d (applies on next loadModel)", g_fp16 ? 1 : 0);
+}
+
+bool fp16Enabled()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return g_fp16 && fp16SupportedImpl();
+}
+
+bool fp16FallbackTriggered()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return g_fp16_fallback;
+}
+
+void clearFp16Fallback()
+{
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_fp16_fallback = false;
 }
 
 void setTileSize(int px)

@@ -15,8 +15,10 @@
 class RealESRGAN
 {
 public:
-    // gpuid = -1 表示纯 CPU
-    RealESRGAN(int gpuid, int num_threads);
+    // gpuid = -1 表示纯 CPU。
+    // fp16 = true 时在 CPU 路径打开 ncnn 的 fp16 packed / storage / arithmetic（C3 实验性选项，默认 false，
+    // 调用方需先用 ncnn::cpu_support_arm_asimdhp() 判断支持，并在 loadModel 里与 fp32 输出做误差比对）。
+    RealESRGAN(int gpuid, int num_threads, bool fp16 = false);
 
     // 读 modeldir/model.param + modeldir/model.bin；成功返回 0
     int load(const std::string& modeldir);

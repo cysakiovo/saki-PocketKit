@@ -243,6 +243,27 @@ class SettingsStore internal constructor(
             legacy.edit().putBoolean(KEY_CREDENTIAL_PRIVACY, value).commit()
         }
 
+    /** C3：补帧 / 增强的 CPU 推理线程选择；0 = 自动（按物理大核数规划），1..N = 手动指定 */
+    var enhanceThreads: Int
+        get() {
+            val raw = prefs.getLong(KEY_ENHANCE_THREADS, 0L)
+            val value = if (raw > 0L) raw else legacy.getLong(KEY_ENHANCE_THREADS, 0L)
+            return value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        }
+        set(value) {
+            val v = value.coerceAtLeast(0).toLong()
+            prefs.edit().putLong(KEY_ENHANCE_THREADS, v).commit()
+            legacy.edit().putLong(KEY_ENHANCE_THREADS, v).commit()
+        }
+
+    /** C3：超分 CPU fp16 实验开关；默认关闭（默认输出必须与改动前逐像素一致） */
+    var enhanceFp16: Boolean
+        get() = prefs.getBoolean(KEY_ENHANCE_FP16, false) || legacy.getBoolean(KEY_ENHANCE_FP16, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_ENHANCE_FP16, value).commit()
+            legacy.edit().putBoolean(KEY_ENHANCE_FP16, value).commit()
+        }
+
     fun shouldShowNoticeToday(): Boolean = noticeMutedDate != todayString()
 
     fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -297,6 +318,8 @@ class SettingsStore internal constructor(
         private const val KEY_SECURITY = "security_accepted"
         private const val KEY_NOTICE_MUTED = "notice_muted_date"
         private const val KEY_CREDENTIAL_PRIVACY = "credential_privacy_expanded"
+        private const val KEY_ENHANCE_THREADS = "enhance_threads"
+        private const val KEY_ENHANCE_FP16 = "enhance_fp16"
 
         @Volatile
         private var lastIssue: SessdataIssue = SessdataIssue.NONE

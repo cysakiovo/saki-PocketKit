@@ -65,6 +65,7 @@ import com.saki.videocut.data.LocalStore
 import com.saki.videocut.enhance.EnhanceJob
 import com.saki.videocut.enhance.EnhanceMath
 import com.saki.videocut.enhance.EnhanceNative
+import com.saki.videocut.enhance.EnhanceTuning
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -397,6 +398,68 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                 }
 
                 // ---- 预览 ----
+                // ---- 高级（C3：CPU 推理调优）----
+                SectionCard(title = "高级") {
+                    Text("推理线程数", style = MaterialTheme.typography.bodyMedium)
+                    HintText("自动 = 按物理大核数规划（1..8）；改动在下一次加载模型时生效")
+                    Spacer(modifier = Modifier.height(4.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FilterChip(
+                            selected = state.enhanceThreads == EnhanceTuning.THREADS_AUTO,
+                            onClick = { vm.setEnhanceThreads(EnhanceTuning.THREADS_AUTO) },
+                            enabled = !busy,
+                            label = { Text(EnhanceTuning.threadChoiceLabel(EnhanceTuning.THREADS_AUTO)) },
+                            // 选中态用提示色做底，文字取提示色上的可读色
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = LocalHintColor.current,
+                                selectedLabelColor = onAccentColor(LocalHintColor.current)
+                            )
+                        )
+                        EnhanceTuning.threadOptions(state.enhanceDetectedCores).forEach { n ->
+                            FilterChip(
+                                selected = state.enhanceThreads == n,
+                                onClick = { vm.setEnhanceThreads(n) },
+                                enabled = !busy,
+                                label = { Text(n.toString()) },
+                                // 选中态用提示色做底，文字取提示色上的可读色
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = LocalHintColor.current,
+                                    selectedLabelColor = onAccentColor(LocalHintColor.current)
+                                )
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("超分 fp16（实验性）", style = MaterialTheme.typography.bodyMedium)
+                            HintText("只作用于超分模型的 CPU 推理；开启后与 fp32 输出比对，误差超阈值自动回退")
+                        }
+                        Switch(
+                            checked = state.enhanceFp16,
+                            onCheckedChange = { vm.setEnhanceFp16(it) },
+                            enabled = !busy && state.enhanceFp16Supported
+                        )
+                    }
+                    if (!state.enhanceFp16Supported) {
+                        HintText("当前 CPU 不支持 ARMv8.2 半精度（asimdhp），无法开启")
+                    }
+                    val fp16Notice = state.enhanceFp16Notice
+                    if (fp16Notice != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HintText(fp16Notice)
+                        TextButton(onClick = { vm.dismissEnhanceFp16Notice() }) {
+                            Text("知道了")
+                        }
+                    }
+                }
+
                 SectionCard(title = "预览") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

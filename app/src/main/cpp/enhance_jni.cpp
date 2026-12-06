@@ -83,6 +83,43 @@ JNIEXPORT void JNICALL Java_com_saki_videocut_enhance_EnhanceNative_setTileSize(
     enhance::setTileSize((int)px);
 }
 
+// ---- C3：线程规划展示 + CPU fp16 开关（实验性，默认关闭）----
+
+JNIEXPORT jint JNICALL Java_com_saki_videocut_enhance_EnhanceNative_effectiveThreads(JNIEnv*, jclass)
+{
+    return (jint)enhance::effectiveThreads();
+}
+
+JNIEXPORT jint JNICALL Java_com_saki_videocut_enhance_EnhanceNative_detectedCores(JNIEnv*, jclass)
+{
+    return (jint)enhance::detectedCores();
+}
+
+JNIEXPORT jboolean JNICALL Java_com_saki_videocut_enhance_EnhanceNative_fp16Supported(JNIEnv*, jclass)
+{
+    return enhance::fp16Supported() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_com_saki_videocut_enhance_EnhanceNative_setFp16(JNIEnv*, jclass, jboolean on)
+{
+    enhance::setFp16(on == JNI_TRUE);
+}
+
+JNIEXPORT jboolean JNICALL Java_com_saki_videocut_enhance_EnhanceNative_fp16Enabled(JNIEnv*, jclass)
+{
+    return enhance::fp16Enabled() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_saki_videocut_enhance_EnhanceNative_fp16FallbackTriggered(JNIEnv*, jclass)
+{
+    return enhance::fp16FallbackTriggered() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_com_saki_videocut_enhance_EnhanceNative_clearFp16Fallback(JNIEnv*, jclass)
+{
+    enhance::clearFp16Fallback();
+}
+
 JNIEXPORT jboolean JNICALL Java_com_saki_videocut_enhance_EnhanceNative_interpolate(JNIEnv* env, jclass, jobject a, jobject b, jfloat t, jobject out, jint w, jint h)
 {
     if (w <= 0 || h <= 0)
