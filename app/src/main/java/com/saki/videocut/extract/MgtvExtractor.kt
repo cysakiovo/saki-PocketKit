@@ -1,5 +1,6 @@
 package com.saki.videocut.extract
 
+import android.util.Base64
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.saki.videocut.model.MediaStream
@@ -9,7 +10,6 @@ import com.saki.videocut.model.QualityOption
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.model.VideoPage
 import java.net.URLEncoder
-import java.util.Base64
 import java.util.UUID
 
 /**
@@ -168,7 +168,7 @@ object MgtvExtractor : Extractor {
 
     internal fun tk2(): String {
         val raw = "did=" + UUID.randomUUID() + "|pno=1030|ver=0.3.0301|clit=" + (System.currentTimeMillis() / 1000)
-        val b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.toByteArray(Charsets.UTF_8))
+        val b64 = Base64.encodeToString(raw.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         return b64.reversed()
     }
 

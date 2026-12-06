@@ -1,7 +1,9 @@
 package com.saki.videocut.data
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -45,7 +47,13 @@ object MediaStoreSaver {
             isVideo(mime) -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             isImage(mime) -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             isAudio(mime) -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-            else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            else -> {
+                // Downloads 集合自 API 29 起可用；显式守护兼容 minSdk 24，并兜底回落。
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    return saveLegacy(context, src, mime)
+                }
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            }
         }
         val relDir = when {
             isVideo(mime) -> Environment.DIRECTORY_MOVIES
@@ -74,6 +82,11 @@ object MediaStoreSaver {
 
     @Suppress("DEPRECATION")
     private fun saveLegacy(context: Context, src: File, mime: String): Uri? {
+        if (context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
         val dirType = when {
             isVideo(mime) -> Environment.DIRECTORY_MOVIES
             isImage(mime) -> Environment.DIRECTORY_PICTURES
