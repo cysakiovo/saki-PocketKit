@@ -163,7 +163,7 @@
 ## D-25 仓库 LICENSE（MIT）与应用内「非必要不允许商用」声明并存（2026-12-06，已决（见 D-29））
 - 现状：仓库根 LICENSE 是 MIT（主人在 GitHub 网页创建），而应用内安全声明与 PRIVACY.md 写「非必要不允许商用」。
 - 处理：两处都保留，不擅自改 LICENSE；是否统一由主人决定。
-- 结论：已决（见 D-29）——仓库 LICENSE 自 1.0.2 起改为 PolyForm Noncommercial License 1.0.0，应用内安全声明与 PRIVACY.md 统一为「仅限非商业用途，商用需获得作者书面授权」。
+- 结论：已决（见 D-29）——仓库 LICENSE 自 1.1.0 起改为 PolyForm Noncommercial License 1.0.0，应用内安全声明与 PRIVACY.md 统一为「仅限非商业用途，商用需获得作者书面授权」。
 
 ## D-26 传给 native 的 modelDir 是模型根目录（2026-12-06）
 - 决定：Kotlin 侧把模型根目录（<filesDir>/enhance_models）传给 native loadModel，由 native 自己拼 rife-v4.6 / realesrgan 子目录；ModelInstaller.nativeModelDirCandidates 只在子目录模型齐全时才追加 root/<subdir> 作为旧原生兼容项。
@@ -184,7 +184,7 @@
 - 实测：UpdateCooldownSourceTest 6 例 + UpdateCooldownTest 6 例全绿；未真机验证。
 
 ## D-29 仓库许可改为 PolyForm Noncommercial License 1.0.0（2026-12-06）
-- 决定：仓库根 LICENSE 自 1.0.2 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/Dialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
+- 决定：仓库根 LICENSE 自 1.1.0 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/Dialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
 - 原因：① 选型——PolyForm Noncommercial 是专为软件写的非商用许可，条款完整（含专利授权与终止条款），比「MIT + 应用内声明」更贴合「个人作品、不允许商用」的诉求；它属于源码公开（source-available）而非 OSI 意义上的开源许可，因此文案一律改用「源码公开」口径。② 审计结论——GPL 审计未发现任何文件照搬 GPL-3.0 项目，唯一与 GPL 仓库的实质共同片段是 `bili/Wbi.kt` 的 `mixinKeyEncTab` 64 项数值表，属 B 站 wbi 协议常量（事实数据），不是独创表达；`extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 与 `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）；贡献者审计显示全历史只有作者本人与已声明的自动化身份 saki-repo-manager[bot]，另有 1 个与作者同名但邮箱为 QQ 邮箱的身份（Initial commit）待作者确认是否本人；第三方组件许可均为宽松许可，已补齐缺失的许可全文（Apache-2.0、glslang、ncnn、rife-ncnn-vulkan）。审计报告保存在仓库外的工作笔记。
 - 回退：还原 LICENSE 为 MIT，并恢复 README.md、PRIVACY.md、ui/Dialogs.kt、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 的原措辞，即 revert 本阶段提交。
 ## D-30 SESSDATA 最小化发送、加密存储与收紧暴露面（2026-12-06）
@@ -211,7 +211,7 @@
 - 回退：去掉 try/catch 包装与 `vulkanCompiled` 分支（EnhancePipelineImpl 恢复固定 [Vulkan, CPU] 顺序），`isComplete(root, version)` 退回只校验布局的 `isComplete(root)`。
 - 实测：`enhance_host_test.cpp` 22 项检查在本机 g++ 通过（目录不存在 / 文件全缺 / 空文件 / kind 越界均不崩溃）；EnhanceNativeLoadAttemptsTest 6 例、ModelInstallerVersionTest 10 例；异常实际抛出路径待真机验证。
 
-## D-34 内部路径脱敏与入库二进制清单（1.0.2）
+## D-34 内部路径脱敏与入库二进制清单（1.1.0）
 
 - 决定：把 DECISIONS.md、docs/开发与构建.md、解析器源码注释与 tools/ 脚本里的作者机器绝对路径、私有目录、测试手机型号与无线调试配对信息改成通用描述（保留决策与回退）；新增 `docs/binaries.sha256` 清单与 `tools/verify_binaries.sh` 校验入库二进制（ncnn 预编译静态库、glslang 静态库、rife-v4.6 与 realesr-general-x4v3 权重、Gradle wrapper）。
 - 原因：仓库对外公开，绝对路径与配对信息属于作者私有环境细节，留在文档里既无助于复现也增加暴露面；入库二进制此前只有许可说明，没有来源 / 版本 / 校验值记录，无法核对是否被替换。
@@ -257,3 +257,10 @@
 - 单测：`PixelConvertScaleTest` 24 例、`VideoColorTest` 25 例、`RgbYuvRoundTripTest` 13 例（纯色 / 灰阶往返误差 ≤4，带填充与奇数尺寸布局）。
 - 主机侧 `enhance_host_test.cpp` 追加 7 条 `resizeArea` 检查（2.0x 逐字节等于 2×2 均值、非整数比例混叠误差低于双线性、放大分支与双线性逐字节一致、同尺寸恒等），本机 g++ 运行通过。
 - HDR / 10-bit 拒绝、真实视频的色彩往返与补帧后的播放偏色，待作者用 HDR 手机视频与真机实测。
+
+## D-38 本批次版本号定为 1.1.0（2026-12-06）
+
+- 决定：本批次（任务书原写 1.0.2）最终发布版本号为 1.1.0，versionCode 仍为 12；README 更新日志、CHANGELOG.md、许可证小节、THIRD_PARTY_LICENSES.md 与 DECISIONS.md 里「自 1.0.2 起」的表述统一改为「自 1.1.0 起」。
+- 原因：作者指定下一个版本号用 1.1.0。本批次含许可变更、凭证加密、原生推理调优与 CI 等较大改动，且 1.0.2 从未对外发布，改名不影响任何已发布版本。
+- 回退：把 app/build.gradle.kts 的 versionName 改回 1.0.2，并把上述文档里的 1.1.0 改回 1.0.2。
+- 实测：`./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease` BUILD SUCCESSFUL（EXIT=0）；JVM 单测 36 个 suite / 346 个用例 / 0 失败 / 0 错误 / 0 跳过；debug 包 dist/saki-VideoCut-1.1.0-debug.apk 46,608,709 字节，sha256 74c07f61127adbcf0414ce5e4c50f386de9e9604feb9c57b7f6be6672ba80e12；release 产物 app/build/outputs/apk/release/app-release-unsigned.apk 27,537,710 字节（已开混淆与资源压缩，未签名）。真机未验证，待作者实测。

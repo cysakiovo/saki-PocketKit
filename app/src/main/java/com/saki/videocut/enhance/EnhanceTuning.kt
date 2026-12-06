@@ -15,7 +15,7 @@ object EnhanceTuning {
     /** 线程数上限：ncnn 线程池超过 8 之后收益递减，且会挤占解码 / 编码线程。 */
     const val MAX_THREADS = 8
 
-    /** 取不到大核数（接口返回 <= 0）时的回落值，与 1.0.2 之前固定 4 的行为一致。 */
+    /** 取不到大核数（接口返回 <= 0）时的回落值，与 1.1.0 之前固定 4 的行为一致。 */
     const val FALLBACK_THREADS = 4
 
     /**
