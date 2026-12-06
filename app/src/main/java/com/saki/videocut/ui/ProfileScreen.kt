@@ -1,0 +1,386 @@
+package com.saki.videocut.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.saki.videocut.AppViewModel
+import com.saki.videocut.BuildConfig
+import com.saki.videocut.UiState
+import kotlinx.coroutines.delay
+
+/** Bug 反馈 / 交流群 QQ 群号 */
+private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
+
+private data class ThanksItem(
+    val name: String,
+    val author: String,
+    val usage: String,
+    val license: String
+)
+
+private val Thanks: List<ThanksItem> = listOf(
+    ThanksItem(
+        "bilibili-API-collect",
+        "SocialSisterYi",
+        "B 站接口文档与 wbi 签名算法配方参考（原仓库已停止维护）",
+        "CC-BY-NC-4.0"
+    ),
+    ThanksItem(
+        "bilibili-api-collect（fork）",
+        "afiuh",
+        "原仓库删库后仍在参考的接口文档镜像",
+        "CC-BY-NC-4.0"
+    ),
+    ThanksItem(
+        "yt-dlp",
+        "pukkandan（作者）与 Grub4K、bashonly、coletdjnz（维护者）",
+        "wbi 签名核对、多平台解析与字幕提取流程参考",
+        "Unlicense"
+    ),
+    ThanksItem(
+        "yutto",
+        "Nyakku Shigure（yutto-dev）",
+        "wbi 签名核对与 B 站下载流程参考",
+        "GPL-3.0"
+    ),
+    ThanksItem(
+        "bilimiao2",
+        "10miaomiao",
+        "字幕地址 https 修正等播放实现参考",
+        "GPL-3.0"
+    ),
+    ThanksItem(
+        "BBDown",
+        "nilaoda",
+        "字幕接口与下载流程调研对照",
+        "MIT"
+    ),
+    ThanksItem(
+        "AndroidX Media3（ExoPlayer / Transformer）",
+        "Google AndroidX",
+        "在线预览播放、音视频流合并与剪辑转码",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "OkHttp",
+        "Square",
+        "网络请求与接口调用",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "Gson",
+        "Google",
+        "接口返回 JSON 解析",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "kotlinx.coroutines",
+        "JetBrains",
+        "异步任务与后台下载调度",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "Jetpack Compose / Material3",
+        "Google AndroidX",
+        "界面与主题",
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "ncnn",
+        "Tencent",
+        "补帧 / 超分推理后端（Vulkan 与 CPU）",
+        "BSD 3-Clause"
+    ),
+    ThanksItem(
+        "rife-ncnn-vulkan",
+        "nihui",
+        "RIFE 补帧模型的 ncnn 实现与权重",
+        "MIT"
+    ),
+    ThanksItem(
+        "Practical-RIFE",
+        "hzwer",
+        "RIFE v4.6 补帧模型权重",
+        "MIT"
+    ),
+    ThanksItem(
+        "Real-ESRGAN",
+        "Xintao Wang",
+        "realesr-general-x4v3 超分模型权重",
+        "BSD 3-Clause"
+    ),
+    ThanksItem(
+        "realesrgan-mobile",
+        "Ibrahim Ghadre",
+        "上述超分权重的 ncnn 转换版本",
+        "MIT"
+    ),
+    ThanksItem(
+        "android/snippets",
+        "Android Open Source Project",
+        "共享轴转场动效参考",
+        "Apache-2.0"
+    )
+)
+
+@Composable
+fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
+    var showSess by rememberSaveable { mutableStateOf(false) }
+    val hintColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val hintStyle = MaterialTheme.typography.bodySmall
+
+    val clipboard = LocalClipboardManager.current
+    val listState = rememberLazyListState()
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            item {
+                SectionCard("账号") {
+                    OutlinedTextField(
+                        value = state.sessdata,
+                        onValueChange = { vm.setSessdata(it) },
+                        label = { Text("SESSDATA（可选，仅 B 站高清用）") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        visualTransformation = if (showSess) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showSess = !showSess }) {
+                                Icon(
+                                    imageVector = if (showSess) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = if (showSess) "隐藏" else "显示"
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "只有 B 站的高清需要它：浏览器登录 bilibili.com 后按 F12 → Application → Cookies → 复制 SESSDATA 的值。" +
+                            "填了才能拿到 1080P 及以上清晰度，不填最高 480P。该值只保存在本机，不会上传。",
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = "隐私与安全",
+                            tint = hintColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "隐私与安全：SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，" +
+                                "应用也不收集、不统计任何个人信息。它只在你解析 B 站高清视频时，随请求发给 B 站官方接口。" +
+                                "卸载应用或在系统设置里清除应用数据，即可彻底删除。",
+                            style = hintStyle,
+                            color = hintColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            item {
+                SectionCard("") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { vm.openPersonalize() }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("个性化", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = "外观 · 背景 · 导航 · 沉浸式",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "进入个性化",
+                            tint = hintColor
+                        )
+                    }
+                }
+            }
+
+            item {
+                SectionCard("关于") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "saki-VideoCut " + BuildConfig.VERSION_NAME,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = { vm.checkUpdate(manual = true) },
+                            enabled = !state.update.checking
+                        ) {
+                            Text(if (state.update.checking) "检查中…" else "检查更新")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    var copied by remember { mutableStateOf(false) }
+                    LaunchedEffect(copied) {
+                        if (copied) {
+                            delay(2000)
+                            copied = false
+                        }
+                    }
+                    Text("Bug 反馈 / 交流群", style = MaterialTheme.typography.titleSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "QQ 群：" + FEEDBACK_QQ,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(FEEDBACK_QQ))
+                                copied = true
+                                vm.notify("已复制群号 " + FEEDBACK_QQ)
+                            }
+                        ) {
+                            Text(if (copied) "已复制" else "复制群号")
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "进群验证请完整填写应用名称：saki-VideoCut（注意区分大小写）",
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("个人开发者说明", style = MaterialTheme.typography.titleSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "本应用是个人开发作品，仅供学习交流使用。\n" +
+                            "软件完全免费，不收集、不上传任何个人信息，你填写的内容只保存在本机。\n" +
+                            "解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。\n" +
+                            "遇到解析失效或 Bug，欢迎进群反馈，我会在业余时间处理。",
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    var thanksExpanded by remember { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { thanksExpanded = !thanksExpanded }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("鸣谢名单", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = if (thanksExpanded) "点击收起" else "点击展开",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Icon(
+                            imageVector = if (thanksExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (thanksExpanded) "收起鸣谢名单" else "展开鸣谢名单",
+                            tint = hintColor
+                        )
+                    }
+                    AnimatedVisibility(visible = thanksExpanded) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Thanks.forEach { t ->
+                                Text(
+                                    text = "${t.name} — ${t.author}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = "${t.usage}（${t.license}）",
+                                    style = hintStyle,
+                                    color = hintColor
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
+                            Text(
+                                text = "以上均为其各自作者的作品，本应用仅参考/使用其成果，感谢开源。",
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        VerticalScrollHint(listState, Modifier.align(Alignment.CenterEnd))
+    }
+}

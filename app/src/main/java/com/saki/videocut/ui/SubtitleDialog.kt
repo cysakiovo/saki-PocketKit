@@ -1,0 +1,151 @@
+package com.saki.videocut.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.saki.videocut.AppViewModel
+import com.saki.videocut.UiState
+
+/**
+ * 字幕提取对话框：字幕轨选择 + 正文预览 + 复制 / 下载 txt。目前仅支持 B 站。
+ */
+@Composable
+fun SubtitleDialog(state: UiState, vm: AppViewModel) {
+    if (!state.subtitleOpen) return
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = { vm.closeSubtitles() },
+        title = { Text("字幕提取") },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (state.subtitleLoading) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "正在加载字幕",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                if (state.subtitleTracks.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        state.subtitleTracks.forEach { track ->
+                            FilterChip(
+                                selected = track.id == state.subtitleTrackId,
+                                onClick = { vm.selectSubtitleTrack(track) },
+                                label = {
+                                    Text(
+                                        text = track.langDoc.ifBlank { track.lang },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                } else if (!state.subtitleLoading) {
+                    Text(
+                        text = "没有可用字幕（目前仅支持 B 站；B 站字幕可能需要先在「我的」页填 SESSDATA）",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                SelectionContainer {
+                    val subtitleScrollState = rememberScrollState()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(subtitleScrollState)
+                        ) {
+                            if (state.subtitleText.isBlank()) {
+                                Text(
+                                    text = "（暂无字幕内容）",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                Text(
+                                    text = state.subtitleText,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                        VerticalScrollHint(subtitleScrollState, Modifier.align(Alignment.CenterEnd))
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "共 " + state.subtitleCues.size + " 条",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("subtitle", state.subtitleText))
+                        vm.notify("字幕已复制")
+                    }
+                ) {
+                    Text("复制")
+                }
+                TextButton(onClick = { vm.saveSubtitleTxt() }) {
+                    Text("下载 txt")
+                }
+                TextButton(onClick = { vm.closeSubtitles() }) {
+                    Text("关闭")
+                }
+            }
+        }
+    )
+}

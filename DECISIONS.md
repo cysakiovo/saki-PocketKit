@@ -1,0 +1,131 @@
+# DECISIONS
+
+> 计划书未定义、由执行方按「最保守方案」自行决定的事项记录。每条写：决定 / 原因 / 计划书原文 / 回退方式。
+> 计划书：`/root/.dsh/mobile-inbox/2026-12-05/BiliCut 视频补帧与画质增强 开发计划书.md`
+
+最后更新：2026-12-06
+
+## D-01 入口位置：独立功能项，不并入剪辑页
+
+- 决定：新增独立页面 `Screen.Enhance`（`ui/EnhanceScreen.kt`），入口放在「本地」页每个视频文件的操作里（「补帧/增强」），不并入剪辑页。
+- 原因：剪辑页是「导出一次」式的参数面板，补帧/增强是长耗时任务（计划书耗时表：1080p 30→120 可能几十分钟），需要前台服务、微基准、预览 5 秒、取消与断点清理。塞进剪辑页会让现有导出流程承担进度/取消/热降频等额外状态，风险大；计划书本身也写「入口在 FilesScreen 文件操作加『补帧/增强』→ 新界面」。
+- 回退：把 `Screen.Enhance` 的调用点从 `AppShell` 改到 `EditorScreen` 顶栏菜单即可。
+
+## D-02 超分模型用 realesr-general-x4v3，不用 realesr-animevideov3
+
+- 决定：超分模型选用 `realesr-general-x4v3`（ncnn 格式）。
+- 原因：计划书首选 `realesr-animevideov3`，但其 ncnn 权重在官方仓库 xinntao/Real-ESRGAN-ncnn-vulkan 的 master、tag v0.2.0 / v0.1.3.2、全部 release 资产、git 历史（`git log --all -- models` 无记录）里都不存在，README 也没有下载链接；huggingface.co 在本环境不可达。找到的可用 ncnn 权重来自 IbrahimGhadre/realesrgan-mobile（MIT），文件 `android/ncnn-app/app/src/main/assets/realesr_general_x4v3.ncnn.{param,bin}`。
+  - 落地：`/root/work/_apps/_refs/native/models/realesr-general-x4v3/model.param`（6,339 B，sha256 2611415cdfc93813ca61e3375301139710f02171db991dfd3074a56a960db1d3）、`model.bin`（2,435,272 B，sha256 8fdd6052f8931091164a570ee7b5c5b2d1dcd991112d464eb9ae1a5b52ece553）。
+  - 注意：该 param 末段是 `Convolution 0=48 → PixelShuffle 0=4 → Interp upsample_nearest_0 → BinaryOp add_0`，即输出 = PixelShuffle 结果 + 输入最近邻 4x（带残差跳连），与原版 SRVGGNetCompact 纯结构不同，画质须以主机侧验证为准。
+- 计划书原文：「RIFE v4 轻量版（任意时间点）；Real-ESRGAN 小模型 realesr-animevideov3 / realesr-general-x4v3」——general-x4v3 在允许列表内。
+- 回退：拿到 animevideov3 的 ncnn 权重后，替换 `app/src/main/assets/enhance/realesr-general-x4v3/` 与 `EnhanceNative.UPSCALE_SUBDIR` 常量即可。
+
+## D-03 任意倍率缩放在原生侧自己做
+
+- 决定：模型固定 4x 输出，原生侧再按目标倍率（1.5x / 2x）双线性缩放，不依赖外部 resize 库。
+- 原因：Real-ESRGAN-ncnn-vulkan 的 TODO 里「Support further cheap arbitrary resize (e.g., bicubic, bilinear) for the model outputs」至今未实现，原工具只支持固定 4x；不新增第三方依赖。
+- 回退：改为先 4x 输出、Java 侧 `Bitmap.createScaledBitmap` 缩放（内存峰值会明显升高，仅在原生侧出问题后用）。
+
+## D-04 补帧模型用 rife-v4.6
+
+- 决定：模型用 `rife-v4.6`（单 flownet，`flownet.param` 16,532 B / `flownet.bin` 10,614,320 B）。
+- 原因：只有 rife-v4 系列支持任意时间点 t。证据：`rife-ncnn-vulkan/src/main.cpp` 的 `if (!rife_v4 && (numframe != 0 || timestep != 0.5)) fprintf(stderr, "only rife-v4 model support custom numframe and timestep\n")`；`src/rife.cpp` 里 `rife_v4_timestep.comp` / `rife_v4_timestep_tta.comp` 管线注入 timestep。v4.6 体积最小且是最新的 v4 变体。
+- 回退：换成 `rife-v4`（12,831 / 10,340,416 B）只需替换 assets 目录。
+
+## D-05 ncnn 用官方预编译静态库，只留 arm64-v8a
+
+- 决定：直接使用 Tencent/ncnn release `20261020` 的 `ncnn-20261020-android-vulkan.zip`（40,701,701 B，sha256 6e0c5f9b397faf32b923de2ef6210af9bf375851869dceff06a8005331981086）里的 arm64-v8a 预编译库与头文件，不从源码编译 ncnn；ABI 只有 arm64-v8a。
+- 原因：计划书要求「原生库只留 arm64-v8a」；自己编 ncnn 需要额外拉 glslang / SPIRV-Tools 等子模块，耗时且易出错。
+- 回退：改用 `ncnn-20261020-full-source.zip` 从源码构建，或加 `armeabi-v7a` 预编译目录（体积约翻倍）。
+
+## D-06 耗时估算改为 App 内 10 帧微基准
+
+- 决定：不做静态耗时表，任务开始前在真机上跑 10 帧微基准，用实测单帧耗时算预计时间。
+- 原因：计划书耗时表明确标注「未实测的假设值」，且本环境无真机（云端无 /dev/kvm、2 vCPU）。计划书本身也要求「每次任务前跑 10 帧微基准」。
+- 回退：若微基准失败，退回按计划书表格的中端机数值做保守估算，并在界面注明「估算仅供参考」。
+
+## D-07 不内置任何开源剪辑软件
+
+- 决定：剪辑内核继续用 media3 Transformer + 自研 UI，不内置第三方剪辑 App。
+- 原因：调研 11 个仓库（ClearCut、LibreCuts、losslesscut-android、open-video-editor、graden、capcraft-android、OptiVideoEditor、AudioAndVideoEditor 等），README / LICENSE / issue 扫描「允许二次分发/内置/商用」零条；多数还带 GPL / AGPL / LGPL(FFmpegKit) 许可冲突（笔记 `/root/work/_apps/_refs/notes/embed-editor.md`）。
+- 回退：若将来要做，只移植 ClearCut（MIT）的 `Timeline.kt` + `TimelineDrawing.kt` 两个文件，3~6 人天。
+
+## D-08 真机验证依赖无线调试
+
+- 决定：阶段 0 的真机单帧耗时 / 内存 / 发热实测，通过 tailnet 无线调试完成（adb 37.0.3 + `/usr/local/bin/adbw`）；云端不搭模拟器。
+- 原因：云端无 /dev/kvm、2 vCPU / 7.3 GiB，Android Emulator 不可行；手机 oppo-a58-5g（100.94.14.32）在 tailnet 上 ping 通，但未开无线调试（`adb connect 100.94.14.32:5555` → Connection refused）。
+- 待办：需要主人在手机上开「开发者选项 → 无线调试 → 使用配对码配对设备」并提供 IP:端口 + 6 位配对码。
+- 回退：先按「编译通过 + 主机 CPU 侧算法验证」交付，真机实测后补。
+- 2026-12-05 状态：无线调试配对失败（`adbw pair 100.94.14.32:46237 828634` → `protocol fault`，`adb connect ...:5555` → Connection refused），主人表示 WiFi 不稳定、暂不使用 adb；真机验证挂起，等网络稳定后再配对。
+
+## D-09 不显式链接 libvulkan.so
+
+- 决定：`app/build.gradle.kts` 的 `defaultConfig.externalNativeBuild.cmake` 加 `arguments += "-DENHANCE_LINK_VULKAN=OFF"`，由 ncnn（SIMPLEVK）在运行时 dlopen Vulkan，失败自动回落 CPU。
+- 原因：默认 ON 时 `libenhance.so` 的 DT_NEEDED 含 `libvulkan.so`，没有 Vulkan 驱动的机型可能 `System.loadLibrary("enhance")` 直接失败，整个增强功能不可用；Vulkan 路径本身未实测（本机无 GPU），CPU 路径已在主机侧验证通过。
+- 实测：OFF 产物 DT_NEEDED 只剩 `libandroid.so / liblog.so / libdl.so / libjnigraphics.so / libm.so / libc.so`，gradle 构建与单测 26 项全绿。
+- 回退：删掉该 `arguments` 行即恢复显式链接。
+
+## D-10 applicationId：0.0.6 起改为 com.saki.videocut
+
+- 现状（2026-12-05，主人确认换包名）：`app/build.gradle.kts` 的 `applicationId = "com.saki.videocut"`，与 namespace 一致；版本 0.0.6（versionCode 6）。
+- 历史：0.0.1~0.0.5 的 applicationId 是 `com.meow.bilicut`（当时为了能覆盖安装、保留历史/下载/外观而沿用旧值）。
+- 影响：安卓视作两个 App，0.0.6 必须卸载旧版后重装，旧版历史、已下载文件、外观、SESSDATA 不迁移；应用内更新只对同包名生效，所以 0.0.6 不发到旧更新通道（否则旧版会看到 versionCode 6 却装不上）。
+- 回退：把 `applicationId` 改回 `com.meow.bilicut` 并重新构建，旧版即可覆盖安装。
+
+## D-11 平台徽标用真实 App 图标
+
+- 决定：`res/drawable-nodpi/plat_<id>.png` 放各平台真实 App 图标，`ui/PlatformBadge.kt` 用 `painterResource` 绘制；来源 URL 记在 `_refs/notes/platform-icons.md`。
+- 原因：主人要求徽标是「对应应用的 App 封面」而不是首字母。
+- 风险与回退：图标版权与商标归各平台所有者；公开发布或商用前建议换回文字徽标——把 `PlatformBadge` 改回 `platformShort` + `platformColor` 即可。
+
+## D-12 明文 HTTP 保持放行，更新主机单独加白
+
+- 决定：`network_security_config` 的 base-config 保持 `cleartextTrafficPermitted="true"`，更新主机额外追加 `domain-config`（由 `GenerateNetworkSecurityConfig` 任务生成）。
+- 原因：腾讯（vv.video.qq.com）、搜狐（data.vod.itc.cn / hot.vrs.sohu.com）、爱奇艺（cache.m.iqiyi.com / mus.video.iqiyi.com）、优酷（www.youku.com / vali-ugc.cp31.ott.cibntv.net）以及通用解析器的 http 直链都依赖明文；全关会让这些平台解析直接失败。
+- 收紧方式：确认这些接口都改 https 后，把 base-config 改成 false，只留更新主机。
+
+## D-13 版本号与产物命名
+
+- 决定：`versionName` 用 `0.0.X`（从 `0.0.1` 起，每次改动 X + 1），`versionCode` 同步递增；产物 `dist/saki-VideoCut-<版本>-<debug|release>.apk`。
+- 回退：改 `app/build.gradle.kts` 的 `versionName` / `versionCode` 与 `tools/build.sh` 的命名规则。
+
+## D-14 更新文件托管在云 AstrBot 那台（<更新服务器>）
+
+- 决定：应用内更新的 APK 与 version.json 放在 <更新服务器>，由 nginx 提供（80 / 8090，`/var/www/videocut-update/update/`）；构建仍在当前 DSH 服务器（<构建服务器>）做，等大搬家再迁。
+- 原因：当前这台快到期，且公网只走 Cloudflare quick tunnel（域名每次重启都变），不能当固定更新主机。
+- 状态（2026-12-05 晚）：已发布 0.0.3；主人在阿里云 App 放行 TCP 80 后公网实测可达（version.json 200、APK Range 206、整包 sha256 与本地一致）。8090 未放行也不需要。
+- 发版：`bash tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk "更新说明"`；主机在 `gradle.properties` 的 `update.host`。
+- 回退：`systemctl disable --now nginx`；或 `update.host` 改回占位 `update.example.invalid`。
+
+## D-15 继续用 debug 签名，release keystore 已生成并备份
+
+- 决定：0.0.3 仍用 Android Debug 签名（证书 SHA-256 `6c69ad12989264bb20b851ac2283d115f0c70117d934bb5af34111758fc0b651`），这样 0.0.2 → 0.0.3 可覆盖安装，历史/外观/下载文件都不丢。
+- release keystore 已生成：`/root/work/_apps/_keystore/saki-release.jks`（alias `saki`，密码在同目录 `saki-release.txt`，600），连同 debug.keystore 备份到 <更新服务器> 的 `/root/videocut-keystore/`。
+- 切换到 release 签名的代价：签名不同无法覆盖安装，必须卸载重装（数据清空），由主人决定何时切；切换时把 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword` 写进 `local.properties`（或 SAKI_KEYSTORE_* 环境变量），再 `bash tools/build.sh release`。
+- 回退：删掉 `local.properties` 里的 release.* 四行即回到 debug 签名。
+
+## D-16 更新包在 OSS 上以 .zip 后缀发布（2026-12-05）
+- 决定：应用内更新走阿里云 OSS（https），但 APK 在 OSS 上以 .zip 后缀发布，version.json 的 apkUrl 指向 .zip；App 下载后本地仍存为 cacheDir/update/saki-VideoCut-<versionName>.apk。
+- 原因：阿里云 OSS 禁止用默认公网域名分发 .apk / .ipa（实测 400 ApkDownloadForbidden，官方要求 CNAME 自有域名 + 备案）；.zip / .bin 后缀可匿名下载。
+- 实测：update/saki-VideoCut-0.0.7-debug.zip 匿名 Range 206、整包 46,301,289 字节 sha256 70902c6354caf185b130641fc7b5da0aad81d4ba102fe3935b7de822b3b2016d；nginx 过渡通道同样发布 0.0.7 供 0.0.5/0.0.6 升级。
+- 改在哪：tools/publish_oss.py（环境变量 OSS_APK_SUFFIX，默认 .zip）、gradle.properties（update.host / update.scheme）。
+- 风险与回退：属于绕开云厂商限制，对象或 Bucket 可能被封；回退方式是把 update.host 改回 <更新服务器> / http 并用 tools/publish.sh 发布，或绑定自有域名后改回 .apk。
+
+## D-17 抖音用独立解析器，不与 TikTok 共用（2026-12-06）
+
+- 决定：新增 `extract/DouyinExtractor.kt`（Platform.DOUYIN），注册在 `Registry.kt` SPECIFIC 的 KuaishouExtractor 之后；`TiktokExtractor` 保持只认 tiktok.com。首页平台磁贴第 3 格显示抖音。
+- 原因：实测两者不互通——抖音侧端点回 WAF 挑战页 / iteminfo 0 字节 / {"status_code":11110,"status_msg":"encrypt_data_miss"} / Argus 缺签名 403；此前抖音链接落到 GenericExtractor → WebView 兜底，拿不到稳定直链。
+- 实测：分享页 SSR 两次请求（先拿 ttwid Cookie）解析 `window._ROUTER_DATA`；7270409610161294651 竖屏 1080p/720p/540p 全 206，7665930064613199114 横屏 durationSec 94，play 与 playwm 同参数 md5 一致（无水印）。
+- 风险与回退：依赖分享页 SSR 结构，改版即失效；回退是删掉 `Registry.kt` 里那一行（抖音回落通用 / WebView 解析器）。
+
+## D-18 X（Twitter）一帖多视频按「分P」建模（2026-12-06）
+- 决定：把 status.mediaDetails + quoted_tweet.mediaDetails 合并列表里每个带 variants 的视频映射成一个 VideoPage（key = 合并下标），直接复用已有的分P UI（多选批量下载、播放页切换）；单视频推文行为不变。
+- 原因：syndication 内核本来就返回全部视频，不需要新接口；复用分P 逻辑零新增 UI 概念。
+- 代价与回退：顶层 durationSec 变成各分P之和（想改成第一个视频就把 TwitterExtractor.kt L121 换成 pages.first().durationSec）；key 语义变了，旧缓存里的 key=twid 会回落第一个视频。
+- 实测：合成夹具 70 项全过（/root/work/_apps/_tmp/twitter-multi/run.sh）；真实 cdn.syndication.twimg.com 未联网复验。
+
+## D-19 搜狐解析必须带 site=2，且仍走 m3u8（2026-12-06）
+- 决定：resolve 候选 bid/vid × site=2（最多 10 个），SourceRef.extra={site}，info 接口固定带 site=2；播放地址仍取 m3u8。
+- 原因：2026-12 起 api.tv.sohu.com/v4/video/info/{vid}.json 不带 site 一律 10501；site=2 的 url_*_mp4 / download_url 全指向同一个 468026 字节截断小文件，不能用。
+- 实测：https://www.sohu.com/a/1110126472_121333745 → bid=762973697 site=2，三档 sizeBytes 3670174/5949288/9850984，m3u8 分段 206；tv.sohu.com 两条回归 OK。
+- 回退：删掉 site 候选即退回旧行为（旧行为对新视频已失效）。

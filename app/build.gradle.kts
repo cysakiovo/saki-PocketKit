@@ -1,0 +1,180 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// ---- 本地密钥（不进仓库）：优先 local.properties，其次环境变量 ----
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun secret(key: String, env: String): String? =
+    (localProps.getProperty(key) ?: System.getenv(env))?.trim()?.takeIf { it.isNotEmpty() }
+
+// ---- 应用内更新主机：gradle.properties 里的 update.host ----
+val updateHost: String = ((project.findProperty("update.host") as String?) ?: "").trim()
+// 协议：自建 nginx 用 http，对象存储用 https
+val updateScheme: String = ((project.findProperty("update.scheme") as String?) ?: "http").trim().ifEmpty { "http" }
+
+/**
+ * 生成 network_security_config.xml：
+ * 基础配置保持明文放行（腾讯/搜狐/爱奇艺/优酷等解析接口仍是 http://），
+ * 只给更新主机单独开一个 domain-config，改主机不用动 manifest。
+ */
+abstract class GenerateNetworkSecurityConfig : DefaultTask() {
+    @get:Input
+    abstract val host: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val h = host.get()
+        val domain = if (h.isEmpty() || h == "update.example.invalid") "" else
+            "    <domain-config cleartextTrafficPermitted=\"true\">\n" +
+                "        <domain includeSubdomains=\"false\">$h</domain>\n" +
+                "    </domain-config>\n"
+        val xml = buildString {
+            append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+            append("<!-- 由 app/build.gradle.kts 自动生成；更新主机来自 gradle.properties 的 update.host -->\n")
+            append("<network-security-config>\n")
+            append("    <base-config cleartextTrafficPermitted=\"true\">\n")
+            append("        <trust-anchors>\n")
+            append("            <certificates src=\"system\" />\n")
+            append("        </trust-anchors>\n")
+            append("    </base-config>\n")
+            append(domain)
+            append("</network-security-config>\n")
+        }
+        val dir = outputDir.get().asFile.resolve("xml")
+        dir.mkdirs()
+        dir.resolve("network_security_config.xml").writeText(xml)
+    }
+}
+
+android {
+    namespace = "com.saki.videocut"
+    compileSdk = 35
+    // 补帧 / 超分原生模块（libenhance.so：ncnn + RIFE v4.6 + Real-ESRGAN）
+    ndkVersion = "26.1.10909125"
+
+    defaultConfig {
+        // 0.0.6 起 applicationId 与 namespace 一致（com.saki.videocut）。
+        // 与 0.0.5 及更早（com.meow.bilicut）互不覆盖：必须卸载旧版后重装，
+        // 旧版的历史 / 下载 / 外观 / SESSDATA 不会迁移。
+        applicationId = "com.saki.videocut"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 9
+        versionName = "0.0.9"
+
+        buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
+        buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
+
+        ndk {
+            // 预编译 ncnn 只带了 arm64-v8a
+            abiFilters += listOf("arm64-v8a")
+        }
+
+        externalNativeBuild {
+            cmake {
+                // debug 构建默认 -O0，推理会慢到不可用，这里强制开优化
+                cppFlags += "-O2"
+                // Vulkan 真机路径尚未验证；先完全跳过 GPU 初始化，避免 native 崩溃绕过 CPU 回退。
+                // 验证具体设备后可将 ENHANCE_ENABLE_VULKAN 改为 ON 重新验证。
+                arguments += "-DENHANCE_ENABLE_VULKAN=OFF"
+                // 不把 libvulkan.so 写进 DT_NEEDED：没有 Vulkan 驱动的机型也能加载库。
+                arguments += "-DENHANCE_LINK_VULKAN=OFF"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    signingConfigs {
+        create("release") {
+            val store = secret("release.storeFile", "SAKI_KEYSTORE_PATH")
+            if (store != null) {
+                storeFile = rootProject.file(store)
+                storePassword = secret("release.storePassword", "SAKI_KEYSTORE_PASSWORD")
+                keyAlias = secret("release.keyAlias", "SAKI_KEY_ALIAS")
+                keyPassword = secret("release.keyPassword", "SAKI_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val sc = signingConfigs.getByName("release")
+            if (sc.storeFile != null) signingConfig = sc
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += listOf(
+            "-opt-in=androidx.media3.common.util.UnstableApi",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
+            "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
+        )
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    testOptions { unitTests.isReturnDefaultValues = true }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val task = project.tasks.register<GenerateNetworkSecurityConfig>(
+            "generate" + variant.name.replaceFirstChar { it.uppercase() } + "NetworkSecurityConfig"
+        ) {
+            host.set(updateHost)
+            outputDir.set(layout.buildDirectory.dir("generated/res/nsc/" + variant.name))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(task, GenerateNetworkSecurityConfig::outputDir)
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+}

@@ -1,0 +1,181 @@
+package com.saki.videocut
+
+import android.graphics.Bitmap
+import com.saki.videocut.bili.SubtitleCue
+import com.saki.videocut.bili.SubtitleTrack
+import com.saki.videocut.enhance.BenchmarkResult
+import com.saki.videocut.enhance.SourceInfo
+import com.saki.videocut.model.PlayResult
+import com.saki.videocut.model.VideoInfo
+import com.saki.videocut.ui.BgPalette
+import com.saki.videocut.update.UpdateInfo
+import java.io.File
+
+enum class FileKind { VIDEO, AUDIO, IMAGE }
+
+data class LocalFile(
+    val file: File,
+    val kind: FileKind,
+    val sizeBytes: Long,
+    val lastModified: Long,
+    /** 容器结构不完整（下载被截断），播放到缺失片段会报错 */
+    val incomplete: Boolean = false
+) {
+    val name: String get() = file.name
+}
+
+/** fraction < 0 表示进度未知 */
+data class TaskProgress(val label: String, val fraction: Float = -1f, val cancellable: Boolean = true)
+
+data class PlaySource(
+    val title: String,
+    val videoUrl: String? = null,
+    val audioUrl: String? = null,
+    val directUrl: String? = null,
+    val localFile: File? = null,
+    val headers: Map<String, String> = emptyMap(),
+    val container: String = "",
+    /** 当前分P在 pageLabels 里的下标；-1 表示没有可切换的分P */
+    val pageIndex: Int = -1,
+    /** 可切换的分P标签；为空表示没有分P */
+    val pageLabels: List<String> = emptyList(),
+    /** 本地播放时同一条帖子的其它分P文件（按分P序号排序） */
+    val siblings: List<File> = emptyList()
+)
+
+sealed interface Screen {
+    data object Home : Screen
+    /** 个性化配置页（外观 / 背景 / 导航），从「我的」进入 */
+    data object Personalize : Screen
+    data class Player(val source: PlaySource) : Screen
+    data class Editor(val file: File) : Screen
+    /** 补帧 / 画质增强页 */
+    data class Enhance(val file: File) : Screen
+}
+
+/** 底部导航 / 侧边栏的四个目的地 */
+enum class Tab(val label: String) { HOME("首页"), FILES("本地"), HISTORY("历史"), ME("我的") }
+
+/** 一条解析历史 */
+data class HistoryEntry(
+    val input: String,
+    val bvid: String,
+    val aid: Long,
+    val title: String,
+    val coverUrl: String,
+    val ownerName: String,
+    val durationSec: Int,
+    val pageCount: Int,
+    val timestamp: Long,
+    /** Platform.id，旧记录缺失时按 bili 处理 */
+    val platform: String = "bili",
+    /** 规范化后的页面地址，重新解析用 */
+    val url: String = ""
+)
+
+/**
+ * 外观设置。
+ * bgMode：0 纯色（跟随主题）/ 1 渐变预设 / 2 自定义图片
+ */
+data class Appearance(
+    val bgMode: Int = 0,
+    val gradientIndex: Int = 0,
+    val imageUri: String = "",
+    val blur: Float = 0f,
+    val dim: Float = 0.2f,
+    val cardAlpha: Float = 0.88f,
+    /** 顶栏 / 底栏 / 侧边栏的不透明度；调低后自定义背景会透出来，不再与页面割裂 */
+    val barAlpha: Float = 0.72f,
+    /** 在线播放页视频详情卡片的不透明度；垫一层纯色，背景图再花也能看清字 */
+    val playerInfoAlpha: Float = 0.92f,
+    /** 主题色：AccentPresets 的下标；-1 表示用 customAccent（调色盘自选颜色） */
+    val accentIndex: Int = 0,
+    /** 自定义主题色（ARGB 长整型，如 0xFFFB7299）；0 表示未设置 */
+    val customAccent: Long = 0L,
+    /** 提示色固定用主题色；默认 false 表示跟随背景取色（字段名取反是为了旧存档缺字段时仍默认跟随） */
+    val hintLockAccent: Boolean = false,
+    val dark: Boolean = false,
+    /** 0 底部导航栏 / 1 可收起的侧边导航栏（宽屏始终用侧边栏） */
+    val navStyle: Int = 0,
+    /** 沉浸式全屏：隐藏状态栏与导航栏，内容铺满整屏 */
+    val immersive: Boolean = true
+)
+
+/** Bug 反馈 / 交流群 QQ 群号（报错弹窗、关于页共用） */
+const val FEEDBACK_QQ = "1139161107"
+
+/** 解析失败时弹出的礼貌报错：标题 + 原因 + 原始报错 + 建议 */
+data class ErrorInfo(
+    val title: String,
+    val reason: String,
+    val detail: String,
+    val advice: String = ""
+)
+
+data class UiState(
+    val screen: Screen = Screen.Home,
+    val input: String = "",
+    val sessdata: String = "",
+    val info: VideoInfo? = null,
+    val pageIndex: Int = 0,
+    val play: PlayResult? = null,
+    val selectedQn: Int = 0,
+    val cover: Bitmap? = null,
+    val task: TaskProgress? = null,
+    val message: String? = null,
+    val files: List<LocalFile> = emptyList(),
+    val tab: Tab = Tab.HOME,
+    val history: List<HistoryEntry> = emptyList(),
+    /** 首页「最近解析」点击后要在历史页定位高亮的那条记录（timestamp）；0 表示无 */
+    val historyFocus: Long = 0L,
+    val appearance: Appearance = Appearance(),
+    /** 自定义背景图片的取色结果（bgMode==2 时由 AppViewModel.refreshPalette 填充） */
+    val bgPalette: BgPalette = BgPalette(),
+    val railCollapsed: Boolean = false,
+    /** 手动指定的解析平台（Platform.id）；空串表示自动识别 */
+    val platformHint: String = "",
+    /** 字幕弹窗是否打开 */
+    val subtitleOpen: Boolean = false,
+    val subtitleLoading: Boolean = false,
+    val subtitleTracks: List<SubtitleTrack> = emptyList(),
+    val subtitleCues: List<SubtitleCue> = emptyList(),
+    /** 纯文本字幕，供一键复制与下载 txt */
+    val subtitleText: String = "",
+    val subtitleTrackId: Long = 0L,
+    /** 增强页：正在探测源视频信息 */
+    val enhanceProbing: Boolean = false,
+    /** 增强页：源视频信息（probe 结果） */
+    val enhanceInfo: SourceInfo? = null,
+    /** 增强页：正在跑 10 帧微基准 */
+    val enhanceBenchmarking: Boolean = false,
+    /** 增强页：微基准结果 */
+    val enhanceBenchmark: BenchmarkResult? = null,
+    /** 增强页：增强任务是否正在运行 */
+    val enhanceRunning: Boolean = false,
+    /** 增强页：最近一次增强输出的文件 */
+    val enhanceOutput: File? = null,
+    /** 安全声明弹窗（只在首次进入时弹） */
+    val securityOpen: Boolean = false,
+    /** 公告弹窗 */
+    val noticeOpen: Boolean = false,
+    /** 应用内更新状态 */
+    val update: UpdateState = UpdateState(),
+    /** 最近解析 / 历史记录重新解析成功后，首页要滚动聚焦到视频详情卡片的信号（时间戳）；0 表示无 */
+    val detailFocus: Long = 0L,
+    /** 解析失败弹窗：非空时显示 */
+    val error: ErrorInfo? = null
+)
+
+/** 应用内更新状态机 */
+data class UpdateState(
+    val checking: Boolean = false,
+    val info: UpdateInfo? = null,
+    val dialogOpen: Boolean = false,
+    val downloading: Boolean = false,
+    val downloaded: Long = 0L,
+    val total: Long = 0L,
+    val apk: File? = null,
+    val error: String? = null,
+    /** 需要先到系统设置里允许「安装未知应用」 */
+    val needPermission: Boolean = false
+)
