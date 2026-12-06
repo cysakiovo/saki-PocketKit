@@ -2,6 +2,8 @@ package com.saki.videocut.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -70,6 +72,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
@@ -77,6 +80,7 @@ import com.saki.videocut.Screen
 import com.saki.videocut.Tab
 import com.saki.videocut.UiState
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
 
 private data class NavItem(
     val tab: Tab,
@@ -108,6 +112,15 @@ fun AppShell(state: UiState, vm: AppViewModel) {
     }
     BackHandler(enabled = state.screen != Screen.Home) { vm.goHome() }
 
+    // 个性化页预热：首页稳定后（约 600ms）在后台把进入个性化页要用的重资源提前热好；
+    // 个性化页的滚动状态也在这一层提前建好，点「个性化」那一帧不再集中创建。
+    val appContext = LocalContext.current.applicationContext
+    val personalizeWarm = rememberPersonalizeWarmState()
+    LaunchedEffect(Unit) {
+        delay(600)
+        PersonalizePrewarm.warmOnce(appContext, vm.state.value.appearance)
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 横屏手机：宽明显大于高且高度吃紧，用宽高比判断而不是写死尺寸
         val landscape = maxWidth > maxHeight * 1.15f && maxHeight < 480.dp
@@ -121,20 +134,31 @@ fun AppShell(state: UiState, vm: AppViewModel) {
             is Screen.Home, is Screen.Personalize -> AnimatedContent(
                 targetState = state.screen is Screen.Personalize,
                 transitionSpec = {
-                    // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反
+                    // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反。
+                    // 入场先滑入、淡入略延后；出场位移更快，但淡出保留到新页开始淡入之后，
+                    // 避免旧页提前消失露出背景；SizeTransform(clip = false) 防止首帧尺寸抖动时被裁切。
                     val shift: (Int) -> Int = { it / 5 }
+                    // Compose 1.7.5 已移除 ContentTransform.using，改用公开构造函数指定 SizeTransform(clip = false)
                     if (targetState) {
-                        (slideInHorizontally(tween(300)) { shift(it) } + fadeIn(tween(220, delayMillis = 60)))
-                            .togetherWith(slideOutHorizontally(tween(240)) { -shift(it) } + fadeOut(tween(160)))
+                        ContentTransform(
+                            slideInHorizontally(tween(320)) { shift(it) } + fadeIn(tween(240, delayMillis = 90)),
+                            slideOutHorizontally(tween(220)) { -shift(it) } + fadeOut(tween(160)),
+                            0f,
+                            SizeTransform(clip = false)
+                        )
                     } else {
-                        (slideInHorizontally(tween(300)) { -shift(it) } + fadeIn(tween(220, delayMillis = 60)))
-                            .togetherWith(slideOutHorizontally(tween(240)) { shift(it) } + fadeOut(tween(160)))
+                        ContentTransform(
+                            slideInHorizontally(tween(320)) { -shift(it) } + fadeIn(tween(240, delayMillis = 90)),
+                            slideOutHorizontally(tween(220)) { shift(it) } + fadeOut(tween(160)),
+                            0f,
+                            SizeTransform(clip = false)
+                        )
                     }
                 },
                 label = "homePersonalize"
             ) { personalize ->
                 if (personalize) {
-                    PersonalizeScreen(state, vm)
+                    PersonalizeScreen(state, vm, personalizeWarm)
                 } else {
                     Row(modifier = Modifier.fillMaxSize()) {
                         if (useRail) {

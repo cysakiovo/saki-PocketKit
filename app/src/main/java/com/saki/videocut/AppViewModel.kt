@@ -58,8 +58,8 @@ import com.saki.videocut.enhance.EnhanceNative
 import com.saki.videocut.enhance.EnhancePipeline
 import com.saki.videocut.enhance.EnhancePipelineImpl
 import com.saki.videocut.enhance.EnhanceService
-import com.saki.videocut.update.UpdateConfig
 import com.saki.videocut.update.UpdateManager
+import com.saki.videocut.update.UpdateSource
 import com.saki.videocut.update.cooldownRemainingMs
 import com.saki.videocut.update.markChecked
 import com.saki.videocut.ui.BackgroundAnalyzer
@@ -105,9 +105,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         refreshPalette(settingsStore.appearance)
-        // 启动时清理旧的更新安装包，并静默检查更新（没配地址或失败都不打扰）
+        // 启动时清理旧的更新安装包，并静默检查更新（失败不打扰）
         UpdateManager.cleanupOldApks(application)
-        if (UpdateConfig.isConfigured) checkUpdate(manual = false)
+        // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
+        val preferredSource = UpdateManager.preferredSource(application)
+        upd { it.copy(update = it.update.copy(source = preferredSource)) }
+        checkUpdate(manual = false)
     }
 
     private fun upd(block: (UiState) -> UiState) {
@@ -1142,10 +1145,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** manual=true 时把「已是最新 / 检查失败」用 Snackbar 告诉用户；启动静默检查失败不打扰 */
     fun checkUpdate(manual: Boolean) {
-        if (!UpdateConfig.isConfigured) {
-            if (manual) notify("更新服务未配置：请在 gradle.properties 里填写 update.host")
-            return
-        }
         if (_state.value.update.checking) return
         // 12 小时冷却：同一版本 12 小时内不重复请求。静默检查直接跳过；手动检查提示还要等多久
         val remaining = cooldownRemainingMs(ctx)
@@ -1153,28 +1152,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (manual) notify("距离上次检查不足 12 小时，还需等待 " + cooldownWaitText(remaining))
             return
         }
+        // 首选源；OSS 未配置时只是不在回落链里，不再直接拦截
+        val preferred = _state.value.update.source
         upd { it.copy(update = it.update.copy(checking = true, error = null)) }
         viewModelScope.launch {
             try {
-                val info = UpdateManager.fetchVersion()
+                val (info, used) = UpdateManager.fetchVersionAuto(preferred)
                 // 请求成功才记录冷却；失败不记录，允许重试
                 withContext(Dispatchers.IO) { markChecked(ctx) }
                 if (UpdateManager.isNewer(info.versionCode, BuildConfig.VERSION_CODE)) {
-                    upd { it.copy(update = UpdateState(info = info, dialogOpen = true)) }
+                    upd {
+                        it.copy(
+                            update = UpdateState(
+                                info = info,
+                                dialogOpen = true,
+                                source = preferred,
+                                usedSource = used
+                            )
+                        )
+                    }
                 } else {
-                    upd { it.copy(update = UpdateState()) }
+                    upd { it.copy(update = UpdateState(source = preferred, usedSource = used)) }
                     if (manual) notify("已是最新版本（" + BuildConfig.VERSION_NAME + "）")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                upd { it.copy(update = UpdateState()) }
+                upd { it.copy(update = UpdateState(source = preferred)) }
+                // fetchVersionAuto 的消息里已经列出试过的源
                 if (manual) notify("检查更新失败：" + (e.message ?: e.javaClass.simpleName))
             }
         }
     }
 
     fun dismissUpdate() = upd { it.copy(update = it.update.copy(dialogOpen = false)) }
+
+    /** 切换首选更新源（持久化到 saki_update/source）；下次检查 / 下载按新源回落 */
+    fun setUpdateSource(source: UpdateSource) {
+        UpdateManager.setPreferredSource(ctx, source)
+        upd { it.copy(update = it.update.copy(source = source)) }
+    }
 
     fun startUpdateDownload() {
         val info = _state.value.update.info ?: return
@@ -1187,23 +1204,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     total = info.size,
                     error = null,
                     apk = null,
-                    needPermission = false
+                    needPermission = false,
+                    resumedFrom = 0L
                 )
             )
         }
         updateJob?.cancel()
         updateJob = viewModelScope.launch {
             try {
-                val f = UpdateManager.download(ctx, info) { done, total ->
-                    upd { s ->
-                        s.copy(
-                            update = s.update.copy(
-                                downloaded = done,
-                                total = if (total > 0) total else info.size
+                val preferred = _state.value.update.source
+                val f = UpdateManager.download(
+                    context = ctx,
+                    info = info,
+                    preferred = preferred,
+                    onProgress = { done, total ->
+                        upd { s ->
+                            s.copy(
+                                update = s.update.copy(
+                                    downloaded = done,
+                                    total = if (total > 0) total else info.size
+                                )
                             )
-                        )
+                        }
+                    },
+                    onResume = { resumed ->
+                        upd { s -> s.copy(update = s.update.copy(resumedFrom = resumed)) }
+                    },
+                    onSource = { used ->
+                        upd { s -> s.copy(update = s.update.copy(usedSource = used)) }
                     }
-                }
+                )
                 upd {
                     it.copy(
                         update = it.update.copy(

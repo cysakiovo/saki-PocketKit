@@ -1,5 +1,8 @@
 package com.saki.videocut.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.saki.videocut.AppViewModel
@@ -32,6 +36,9 @@ import com.saki.videocut.UiState
 /** 安全声明正文：只在首次进入时弹一次；点「我知道了」或点弹窗外空白处都能关闭 */
 private const val SECURITY_TITLE = "安全声明"
 
+/** 隐私协议地址（GitHub 仓库内的 PRIVACY.md） */
+private const val PRIVACY_URL = "https://github.com/cysakiovo/saki-videocut/blob/main/PRIVACY.md"
+
 private val SECURITY_BODY = """本应用是个人开发的开源工具，仅供学习交流与技术研究使用。
 
 1. 开源与授权：应用内使用的开源程序、模型与接口资料均已获各自作者授权或遵循其开源许可，详见「我的 → 鸣谢名单」。
@@ -42,6 +49,10 @@ private val SECURITY_BODY = """本应用是个人开发的开源工具，仅供�
 
 4. 免责声明：解析功能依赖第三方平台的公开接口，可能因平台调整而失效；因使用本应用产生的任何纠纷由使用者自行承担。
 
+5. 非商用声明：本应用是个人非盈利作品，非必要不允许商用；请勿将其打包售卖、嵌入商业产品或用于二次分发牟利，如需商用请先联系作者取得许可。
+
+6. 提取限制：解析功能依赖各平台的公开接口，可能因平台改版、风控或网络原因提取失败；涉及版权、敏感或受保护的内容请勿提取，提取失败属于正常现象，敬请谅解。
+
 继续使用即表示你已阅读并知悉上述内容。"""
 
 /** 公告正文：每次进入都弹；勾选「今日不再提示」后当天不再弹 */
@@ -51,7 +62,7 @@ private val NOTICE_BODY = """欢迎使用 saki-VideoCut 0.0.1。
 
 本次更新：
 · 应用更名为 saki-VideoCut，换上新的封面图标
-· 新增应用内更新：「我的 → 检查更新」可手动检查，启动时也会自动检查
+· 新增应用内更新：「我的 → 应用版本 → 检查更新」可手动检查，启动时也会自动检查
 · 新增公告与安全声明
 · 外观设置（主题色、背景、导航样式等）与解析历史在更新后不再丢失
 · 支持 19 个平台的专用解析与通用网页视频解析，可在链接框左侧手动指定平台
@@ -62,6 +73,7 @@ private val NOTICE_BODY = """欢迎使用 saki-VideoCut 0.0.1。
 
 @Composable
 fun SecurityDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = true, dismissOnBackPress = true),
@@ -69,6 +81,33 @@ fun SecurityDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(SECURITY_BODY, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "隐私协议",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    "没找到能打开链接的浏览器，请手动访问仓库里的 PRIVACY.md",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                        .padding(vertical = 4.dp)
+                )
+                Text(
+                    text = "点击「隐私协议」可跳转到浏览器查看完整说明。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
@@ -131,6 +170,16 @@ fun UpdateDialog(state: UiState, vm: AppViewModel) {
                 )
                 if (info.size > 0) {
                     Text("安装包大小：" + formatBytes(info.size), style = MaterialTheme.typography.labelMedium)
+                }
+                Text(
+                    "更新源：" + (u.usedSource?.label ?: "自动"),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                if (u.resumedFrom > 0) {
+                    Text(
+                        "已从上次中断处续传（" + formatBytes(u.resumedFrom) + "）",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
                 Text(
                     "更新说明",

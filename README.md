@@ -1,164 +1,205 @@
 # saki-VideoCut
 
-安卓端多平台视频工具：粘贴链接 → 解析分P与清晰度 → 在线预览 / 下载 MP4 → 本地剪辑、截帧、提取音频、拼接、提取字幕、补帧与画质增强。
+粘贴一个视频链接，就能在手机上完成解析、在线预览、下载、剪辑、补帧与画质增强——文件与设置全部只存本机。
 
-- 界面名与代码包名：`saki-VideoCut` / `com.saki.videocut`（namespace）。
-- 0.0.6 起安装包 applicationId 也是 `com.saki.videocut`（0.0.5 及更早是 `com.meow.bilicut`）：两者互不覆盖，装 0.0.6 必须先卸载旧版，旧版的历史、下载文件、外观设置、SESSDATA 不会迁移；0.0.6 之后的版本可正常覆盖安装与应用内更新。
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/开发与构建.md)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/开发与构建.md)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-ff69b4.svg)](https://github.com/cysakiovo/saki-videocut/releases)
 
-## 功能
-
-1. 链接解析：粘贴任意视频链接自动识别平台；B 站支持 `https://www.bilibili.com/video/BV...`、`av` 号、`b23.tv` 短链，多P可选。
-2. 清晰度：自动列出可用清晰度；需要登录的清晰度在填入 SESSDATA 后可选。
-3. 在线预览：直接播放 B 站 DASH 视频流 + 音频流。
-4. 下载：DASH 视频/音频分别下载后本地无损合并成完整 MP4；也支持 durl 直链与封面下载。
-5. 本地文件：导入手机里的视频/音频/图片，播放、删除、保存到相册。
-6. 剪辑：起止点裁剪、裁剪比例、旋转、镜像、输出分辨率、亮度/对比度/饱和度、变速、音量、静音、文字水印。
-7. 导出：导出视频、导出并拼接多个视频、截取当前帧（JPG）、提取音频（M4A）。
-8. 导航：底部 4 Tab（首页 / 本地 / 历史 / 我的）；宽屏或「我的 → 导航样式」选侧栏时改为可收起侧边栏（收起 56dp / 横屏 168dp / 常规 196dp，横屏自动收起并隐藏顶栏）。
-9. 历史：解析成功的链接自动入库（去重、倒序、截断 200 条），可搜索标题/BV/UP/原始输入、单条删除、清空；点击直接回到详情。
-10. 自定义背景：纯色 / 6 组渐变预设 / 自选图片，可调模糊（0–30dp）、遮罩（0–0.85）、卡片透明度；另有 5 种主题色与深色模式。
-11. 沉浸式全屏：默认隐藏状态栏与导航栏（边缘下滑临时唤出），「我的 → 沉浸式全屏」可关；播放页/剪辑页在沉浸式下整屏铺满。
-12. 平台选择：链接框左侧小方块显示当前平台的真实 App 图标，点击弹出可上下滑动的平台面板；选中后链接直接进入对应解析器（失败照常报错），「自动识别」恢复默认。
-13. 支持平台列表：首页「支持的平台」卡片列出全部专用解析器；视频详情副标题前显示平台徽标与平台名。
-14. 字幕提取：B 站官方字幕接口（需 SESSDATA），可选轨道、一键复制、下载 txt。
-15. 播放页：横屏左视频右信息两栏、右上角全屏按钮；在线预览下方显示简介、发布时间、播放量/弹幕/点赞/投币/收藏/评论/转发。
-16. 剪辑页：预览不顶格（圆角黑底）、顶栏「导出视频」主按钮 + 更多菜单、时间轴与区间手柄、底部工具标签（剪辑/画面/调色/速度与音频/水印/拼接）。
-17. 主题色：默认樱花粉，另有海盐蓝、薄荷绿、暮光紫、落日橙与自定义调色盘（HSV 调色盘，可取任意颜色）。
-18. 鸣谢名单：「我的 → 关于」内默认收起，点击展开。
-19. 公告与安全声明：启动弹公告（点「我知道了」或点弹窗外空白处都能关闭，可勾「今日不再提示」）；首次启动弹安全声明（含「你填写的隐私信息只存本机、不上传」条款），同意后不再弹。
-20. 应用内更新：启动静默检查（失败不打扰）；「我的 → 关于 → 检查更新」手动检查；有新版本时弹窗显示版本号与更新说明、下载进度条，下载完拉起系统安装；SHA-256 不一致会删除文件并提示；未授权「安装未知应用」时引导去系统设置。
-21. 个性化持久化：外观、主题色、背景、SESSDATA 双份写入（新旧两份 SharedPreferences）并全部 `commit()`，升级不丢。
+- 界面名 / 包名：`saki-VideoCut` / `com.saki.videocut`
+- 运行环境：Android 7.0（API 24）及以上，仅打包 `arm64-v8a`
+- 技术栈：Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn（原生推理层）
 
 ## 目录
 
-```
-app/src/main/java/com/saki/videocut/
-  MainActivity.kt / AppState.kt / AppViewModel.kt   界面入口、状态、ViewModel
-  model/Models.kt                                    数据模型
-  data/LocalStore.kt, MediaStoreSaver.kt             本地文件与相册保存
-  data/HistoryStore.kt, SettingsStore.kt              解析历史、设置（SharedPreferences + Gson）
-  bili/                                              B 站链接解析、接口请求、下载、字幕（SubtitleApi.kt）
-  extract/                                           19 个平台解析器 + 通用/WebView 兜底 + Registry/ExtractorHub
-  media/                                             合并/转封装、剪辑导出、截帧、HLS 下载
-  ui/PlatformBadge.kt SubtitleDialog.kt ColorPicker.kt 平台徽标、字幕弹窗、调色盘
-  ui/AppShell.kt                                     导航骨架（底部栏 / 可收起侧边栏）
-  ui/HomeScreen.kt FilesScreen.kt HistoryScreen.kt ProfileScreen.kt
-  ui/PlayerScreen.kt EditorScreen.kt                  播放器与编辑器
-  ui/Theme.kt RemoteImage.kt Common.kt               主题与背景层、封面加载、通用组件
-  ui/Dialogs.kt                                      公告 / 安全声明 / 更新弹窗
-  ui/EnhanceScreen.kt                                补帧与画质增强页
-  update/                                            应用内更新（UpdateConfig / UpdateModels / UpdateManager）
-  enhance/                                           补帧超分管线、解码编码、模型安装、前台服务
-  cpp/                                               原生层（CMake + ncnn + RIFE / Real-ESRGAN JNI）
-  res/drawable-nodpi/plat_*.png                      各平台真实 App 图标（徽标）
-tools/setup_env.sh                                   安装 JDK17 + Gradle 8.9 + Android SDK 35
-tools/build.sh                                       构建 APK 到 dist/（debug / release）
-```
+- [亮点速览](#亮点速览)
+- [截图展示](#截图展示)
+- [支持平台](#支持平台)
+- [安装方法](#安装方法)
+- [使用教程](#使用教程)
+- [常见问题 FAQ](#常见问题-faq)
+- [隐私与声明](#隐私与声明)
+- [从源码构建](#从源码构建)
+- [鸣谢](#鸣谢)
+- [许可证](#许可证)
+- [给个 Star 吧](#给个-star-吧)
 
-## 构建
+## 亮点速览
 
-```bash
-bash tools/setup_env.sh     # 首次
-bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
-bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
-```
+1. **一键解析**：粘贴链接自动识别平台，20 个平台专用解析器 + 通用网页解析 + WebView 兜底。
+2. **分 P 与清晰度**：列出全部可用清晰度；多 P 视频可单选，也可勾选后批量下载。
+3. **在线预览**：解析完直接播放，不必先下载。
+4. **下载成完整 MP4**：DASH 音视频分轨下载后本地无损合并；HLS（m3u8）分段下载；直链直接下。
+5. **字幕提取**：走 B 站官方字幕接口，可选轨道，一键复制或下载 txt。
+6. **本地剪辑**：截取、裁剪、旋转、镜像、调色、变速、音量、静音、水印、多段拼接、截帧、提取音频。
+7. **补帧与画质增强**：RIFE v4.6 任意时间点插帧 + Real-ESRGAN 超分，模型随包，输出另存新文件。
+8. **历史与最近解析**：解析记录可搜索、复制链接、在线预览、删除；首页「最近解析」一键回到详情。
+9. **可定制的外观**：纯色 / 渐变 / 自定义图片背景、主题色与调色盘、深色模式、沉浸式全屏、底部导航或可收起侧边栏。
+10. **应用内更新**：三源（国内镜像 / GitHub 直连 / 阿里云 OSS 兜底）、断点续传、SHA-256 校验。
 
-依赖仓库镜像见 `settings.gradle.kts`（阿里云优先）。
+剪辑、补帧、增强的导出结果一律另存为新文件，原视频不会被修改或删除。
 
-## 测试
+## 截图展示
 
-```bash
-source tools/env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliParser 17 + GenericDuration 9 + Update 单测
-```
+<!-- 待补图：以下 8 张截图尚未提交，由作者提供；补图后删除本注释。完整 16 张清单见 docs/screenshots/README.md -->
+
+| 首页解析 | 视频详情 |
+| --- | --- |
+| ![首页解析](docs/screenshots/01-home-parse.png) | ![视频详情](docs/screenshots/03-video-detail.png) |
+| 在线预览 | 本地文件 |
+| ![在线预览](docs/screenshots/04-player-online.png) | ![本地文件](docs/screenshots/05-files.png) |
+| 剪辑 | 补帧 / 增强 |
+| ![剪辑](docs/screenshots/06-editor.png) | ![补帧与增强](docs/screenshots/08-enhance.png) |
+| 解析历史 | 我的 |
+| ![解析历史](docs/screenshots/10-history.png) | ![我的](docs/screenshots/11-profile.png) |
 
 ## 支持平台
 
-实测可用：B 站、腾讯视频、微博、好看视频、央视网、皮皮虾、A 站、知乎、爱奇艺、芒果 TV、搜狐视频、优酷（云 IP 偶发风控）。
-快手：解析器按实测配方实现（离线 SSR 页面解析 + 直链 206 已验证），云端 IP 被风控拦截，真机家宽预期可用。
-抖音：独立解析器 DouyinExtractor（分享页 SSR 两次请求取 window._ROUTER_DATA），实测 1080p/720p/540p 无水印直链；依赖分享页结构，图文与直播回放不支持。
-仅按开源实现编写、本机网络不可达未实测：YouTube、X(Twitter)、TikTok、Instagram、Facebook、Vimeo。
-通用兜底：GenericExtractor（页面 og:video / JSON-LD / 直链嗅探）、WebViewExtractor（WebView 嗅探 m3u8/mp4）。
-已识别但明确不支持：西瓜、小红书、微信视频号、抖音精选、番茄短剧、红果短剧、全民小视频、秒拍。
+解析链路：专用解析器 → 通用网页解析（og:video / JSON-LD / 直链嗅探）→ WebView 嗅探（m3u8 / mp4）→ 中文原因提示。
 
-## 备注
+| 平台 | 解析方式 | 备注 |
+| --- | --- | --- |
+| B 站（bilibili） | 专用解析器 | 支持 BV 号 / av 号 / b23.tv 短链 / 分 P 链接；高清与字幕需 SESSDATA |
+| 快手 | 专用解析器 | 云端 IP 易被风控拦截，家宽网络预期可用 |
+| 抖音 | 专用解析器 | 分享页 SSR 取流，实测 1080p / 720p / 540p 无水印直链；图文与直播回放不支持 |
+| 腾讯视频 | 专用解析器 | 实测可用 |
+| 爱奇艺 | 专用解析器 | 实测可用 |
+| 优酷 | 专用解析器 | 实测可用，云端 IP 偶发风控 |
+| 芒果 TV | 专用解析器 | 实测可用 |
+| 搜狐视频 | 专用解析器 | 实测可用，含 www.sohu.com 文章 / 视频页 |
+| 微博 | 专用解析器 | 实测可用 |
+| 好看视频 | 专用解析器 | 实测可用 |
+| 央视频 | 专用解析器 | 实测可用，支持新版 VIDA 页面与专辑分页 |
+| 皮皮虾 | 专用解析器 | 实测可用，选中档位显示真实体积 |
+| AcFun（A 站） | 专用解析器 | 实测可用 |
+| 知乎 | 专用解析器 | 实测可用 |
+| YouTube | 专用解析器 | **需自行准备网络代理**；已实现 signatureCipher 解混淆，仅过离线夹具，未真机实测；n 参数与 PO token 未实现 |
+| X（Twitter） | 专用解析器 | **需自行准备网络代理**；一帖多视频按分 P 建模，可多选批量下载 |
+| TikTok | 专用解析器 | **需自行准备网络代理**；按开源实现编写，未实测 |
+| Instagram | 专用解析器 | **需自行准备网络代理**；按开源实现编写，未实测 |
+| Facebook | 专用解析器 | **需自行准备网络代理**；按开源实现编写，未实测 |
+| Vimeo | 专用解析器 | **需自行准备网络代理**；按开源实现编写，未实测 |
+| 其他网页 | 通用解析 + WebView 兜底 | 能嗅探到 m3u8 / mp4 就能下，不保证成功 |
+| 微信视频号 / 抖音精选（青桃）/ 番茄短剧 / 红果短剧 | 不支持 | 命中即给出中文原因：需要登录态、签名或 DRM 加密流 |
 
-- 本地文件播放用 `DefaultDataSource.Factory(context, http)`，不要用 `DefaultHttpDataSource`（不支持 file://）。
-- 解析器里的 `Regex` 改完要跑一次 class-init 冒烟，编译通过不代表正则合法。
+说明：
 
-- 高清晰度（1080P 及以上）与部分接口需要登录态：在「我的」页填入浏览器里的 `SESSDATA` Cookie；无登录态最高 480P。
-- 播放地址按四层兜底依次尝试（`bili/BiliApi.kt` 的 `fetchPlay`）：
-  1. `/x/player/wbi/playurl` + wbi 签名（`bili/Wbi.kt`）+ 浏览器 UA；
-  2. `/x/player/playurl` + 浏览器 UA；
-  3. `/x%2Fplayer%2Fplayurl`（编码路径）+ okhttp UA；
-  4. durl 兜底 `fnval=1&platform=html5&high_quality=1`。
-  实测门槛是 UA 不是签名：okhttp UA 走普通 playurl 一律 412。
-- 产物：`dist/saki-VideoCut-<版本>-debug.apk`（debug 签名，可直接装到手机，允许「安装未知来源应用」）。
-- 剪辑内核仍用 media3 Transformer；调研过 11 个开源安卓剪辑项目，均无「作者授权内置」表述且多数带 GPL/AGPL 或许可自相矛盾，故未内置，详见 `_refs/notes/embed-editor.md`。
-- 仅供个人学习与本地处理使用。
+- 解析依赖各平台的公开接口，平台改版或风控策略变化都会导致解析失败，这是预期内的限制。
+- 西瓜视频、小红书、全民小视频、秒拍没有专用解析器，会落到通用解析 / WebView 兜底，成功率不保证。
 
-## 补帧与画质增强
+## 安装方法
 
-- 入口：本地文件列表里的「增强」，独立页面（`ui/EnhanceScreen.kt`），后台服务 `enhance/EnhanceService.kt`。
-- 补帧：RIFE v4.6，任意 t 插帧，镜头切换自动复制帧，目标帧率须高于源且不超过 120。
-- 超分：Real-ESRGAN `realesr-general-x4v3`，倍率 1.5x / 2.0x，输出不超过 3840x2160。
-- 管线：MediaCodec 解码 -> 纯 Kotlin YUV/RGB 转换 -> ncnn 推理 -> MediaCodec H.264 编码，音轨原样拷贝。
-- 推理后端优先 Vulkan，不可用时回落 CPU；任务开始前跑 10 帧微基准估算耗时。
-- 模型：随包放在 `app/src/main/assets/enhance/`，首次使用拷到应用私有目录（约 13 MB）。
-- 原生库：`app/src/main/cpp/`（CMake + ncnn 预编译静态库），只打包 `arm64-v8a`。
-- 限制：debug 包也强制 `-O2`；真机性能与发热阈值（SEVERE / CRITICAL）尚未在真机验证。
+### 方式一：下载 APK
 
-## 第三方许可
+1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。
+2. 安装包只含 `arm64-v8a`，请确认手机是 64 位 ARM 架构（近几年的主流机型都是）。
+3. 首次安装需要在系统里允许「安装未知应用 / 未知来源应用」，安装完成后可随时关掉。
+4. 之后升级直接覆盖安装即可，历史记录、下载文件、外观设置与 SESSDATA 都会保留。
 
-- 补帧 / 超分相关组件的许可全文见 `THIRD_PARTY_LICENSES.md`（ncnn BSD 3-Clause、rife-ncnn-vulkan MIT、Practical-RIFE MIT、Real-ESRGAN BSD 3-Clause、realesrgan-mobile MIT）。
-- 应用内「我的 -> 关于 -> 鸣谢名单」列出了全部参考过的仓库与作者。
+> 0.0.6 起安装包 applicationId 为 `com.saki.videocut`；0.0.5 及更早是 `com.meow.bilicut`，两者互不覆盖。从 0.0.5 及更早升级需要先卸载旧版，旧版的历史、下载文件、外观设置与 SESSDATA 不会迁移。
 
-## 应用内更新与签名
+若 Releases 里还没有 v1.0.0 资产，可先按下面的方式从源码构建。
 
-- 更新地址集中在一个常量：`update/UpdateConfig.kt` 的 `host` 来自 `BuildConfig.UPDATE_HOST`，构建时由 `gradle.properties` 的 `update.host` 注入（也可用 `-Pupdate.host=你的域名或IP`）。保持占位值 `update.example.invalid` 时更新功能不启用（静默检查直接返回，不打扰）。
-- 只对更新主机放开明文 HTTP：`app/build.gradle.kts` 的 `GenerateNetworkSecurityConfig` 任务生成 `res/xml/network_security_config.xml`，基础配置沿用现状（解析器里腾讯/搜狐/爱奇艺/优酷仍有 http 接口），更新主机单独追加 `domain-config`。
-- 更新服务器需要提供 `GET http://<host>/update/version.json`：
+### 方式二：从源码构建
 
-```json
-{
-  "versionCode": 2,
-  "versionName": "0.0.2",
-  "apkUrl": "http://<host>/update/saki-VideoCut-0.0.2-release.apk",
-  "sha256": "<apk 的 sha256>",
-  "size": 57158984,
-  "changelog": "更新说明",
-  "force": false
-}
+见 [从源码构建](#从源码构建)，完整说明（含 NDK / CMake 原生层）在 [docs/开发与构建.md](docs/开发与构建.md)。
+
+## 使用教程
+
+更细的图文步骤见 [docs/使用教程.md](docs/使用教程.md)。
+
+1. **粘贴链接**：打开「首页」，把视频链接粘进输入框（支持「视频链接 / BV 号 / av 号」）。B 站额外支持 b23.tv 短链与分 P 链接。
+2. **选平台或自动识别**：输入框左侧的小方块是平台选择，默认自动识别；点它弹出平台面板，可指定某个平台解析器，面板底部「自动识别」恢复默认。
+3. **解析**：点「解析」。成功后下方出现「视频详情」，失败会弹出中文原因。
+4. **选分 P 与清晰度**：详情里可切换当前分 P，勾选多个分 P 后「下载所选」批量下载；清晰度列表里置灰的档位需要登录态，点它会弹出 SESSDATA 引导。
+5. **在线预览 / 下载**：点「在线预览」直接播放；点「下载 MP4」下当前分 P，或「下载所选」批量下；「下载封面」另存封面图。
+6. **本地文件**：切到「本地」Tab，可「导入」手机里的视频 / 音频 / 图片。视频条目提供「播放」「编辑」「补帧/增强」「保存相册」「删除」；未完整下载的文件会标红并提示「文件不完整」。
+7. **剪辑**：本地视频 →「编辑」。底部工具标签依次是剪辑（起止点）、画面（裁剪比例 / 旋转 / 水平镜像 / 输出分辨率）、调色（亮度 / 对比度 / 饱和度）、速度与音频（播放速度 / 音量 / 静音）、水印、拼接；右上角「导出视频」，更多菜单里有「截取当前帧」与「提取音频」。
+8. **补帧 / 增强**：本地视频 →「补帧/增强」。先看探测出的时长 / 分辨率 / 帧率，再设目标帧率（24–120，须高于源帧率）与超分倍率（1.5x / 2.0x，可关）；建议先「跑微基准（10 帧）」或勾「只处理前 5 秒」预览效果，再点「开始」。结果另存新文件，可「保存相册」或「去剪辑」。
+9. **字幕提取**：首页视频详情 →「提取字幕」（目前仅支持 B 站，且需先在「我的」填 SESSDATA，否则列表为空）。弹窗里选轨道，可「复制」或「下载 txt」。
+10. **历史**：切到「历史」Tab，可搜索标题 / BV 号 / UP 主 / 链接，单条「复制链接」「在线预览」「删除」，或「清空」全部；首页「最近解析」点击后回到详情。
+11. **个性化**：「我的」→「个性化」。可设背景（纯色 / 渐变 / 自定义图片，含模糊与遮罩）、卡片与顶栏底栏不透明度、主题色与提示色（可跟随背景自动取色）、深色模式、沉浸式全屏、播放页详情卡片不透明度、导航样式（底部导航栏 / 可收起侧边栏）。
+12. **更新**：「我的」→「应用版本」。点「检查更新」，可在「更新源」里选国内镜像 / GitHub 直连 / 阿里云 OSS；有新版本时弹窗显示更新说明与安装包大小，下载支持断点续传，校验通过后拉起系统安装。
+
+## 常见问题 FAQ
+
+**Q：解析失败怎么办？**
+A：先确认链接能在浏览器里正常打开，再试这几步：换网络（云端 IP 更容易被风控）、在首页平台方块里手动指定平台、如果是 B 站高清或字幕就先去「我的」填 SESSDATA。解析器依赖各平台公开接口，平台改版或风控会导致失败，属于预期内限制。仍无法解决可加交流群反馈：QQ 群 1139161107（进群验证需完整填写应用名称 saki-VideoCut，注意区分大小写）。
+
+**Q：B 站为什么只有 480P？**
+A：1080P 及以上清晰度需要登录态。在「我的」页填入浏览器里的 SESSDATA Cookie 后重新解析即可，填完点「显示」可核对。
+
+**Q：SESSDATA 会被上传吗？**
+A：不会。SESSDATA 只保存在手机本机的应用数据里，仅用于向 B 站接口证明登录态，不上传任何服务器，不统计。卸载应用或在系统设置里清除应用数据即可彻底删除。
+
+**Q：境外平台解析不了？**
+A：YouTube、X、TikTok、Instagram、Facebook、Vimeo 需要自行准备网络代理，App 不会替你代理。其中 YouTube、TikTok、Instagram、Facebook、Vimeo 只按开源实现编写，未在真机网络下实测。
+
+**Q：补帧很慢、手机发热？**
+A：补帧与超分是纯 CPU 推理（当前构建未启用 GPU），耗时取决于分辨率与目标帧率。建议先用「跑微基准（10 帧）」看单帧耗时，或勾「只处理前 5 秒」确认效果；处理期间可随时「取消」。发热严重时应用会自动降速，必要时暂停。
+
+**Q：下载的文件提示「文件不完整」？**
+A：说明下载中断过，播放到缺失片段会报错。在「本地」页删除该文件后重新下载即可。
+
+**Q：更新失败 / 提示「距离上次检查不足 12 小时」？**
+A：检查更新有 12 小时冷却（同一台设备、同一版本只查一次，升级后重置），手动点「检查更新」也会被拦住，等冷却结束再试。下载失败时可在「更新源」里换一个源重试，镜像失败会自动换 OSS 兜底；系统未允许「安装未知应用」时，弹窗会引导去设置里打开后重试。
+
+**Q：为什么只有 arm64-v8a？**
+A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了 arm64 的预编译依赖，打包其它 ABI 会让包体翻倍且没有实际收益。32 位设备与 x86 模拟器无法安装。
+
+## 隐私与声明
+
+- **只存本机**：SESSDATA、解析历史、外观设置、下载与导出的媒体文件全部保存在手机本机，不上传、不统计。完整说明见 [PRIVACY.md](PRIVACY.md)，应用内「我的 → 关于 → 隐私协议」可跳转查看。
+- **安全声明**：首次启动会弹出安全声明，同意后不再提示。
+- **可用性**：解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。
+- **性质**：本应用是个人开发作品，仅供学习交流使用，非必要不允许商用。
+- **平台图标**：界面里的平台徽标用的是各平台 App 的真实图标，仅用于标识链接来源，版权与商标归各平台所有者所有，本项目不主张任何权利。
+
+## 从源码构建
+
+```bash
+bash tools/setup_env.sh      # 首次：JDK 17 + Gradle 8.9 + Android SDK 35
+bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
+bash tools/build.sh release  # 需签名，配置见详细文档
 ```
 
-- 下载的 APK 放在应用专属缓存目录 `cacheDir/update/`，先写 `.part`，SHA-256 不符即删除并报错；启动时清理旧版本 APK。
-- release 签名：`local.properties` 里填 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword`，或用环境变量 `SAKI_KEYSTORE_PATH` / `SAKI_KEYSTORE_PASSWORD` / `SAKI_KEY_ALIAS` / `SAKI_KEY_PASSWORD`。keystore 与密码文件已在 `.gitignore` 里，不会进仓库。
-- 版本号：`app/build.gradle.kts` 的 `versionName = "0.0.X"`，每次改动 X +1；`versionCode` 同步递增。
+原生层（NDK 26.1.10909125 + CMake 3.22.1）、目录结构、测试、更新通道发布命令等详见 [docs/开发与构建.md](docs/开发与构建.md)。
 
-## 平台图标与商标
+## 鸣谢
 
-- 平台徽标用的是各平台 App 的真实图标（`res/drawable-nodpi/plat_<id>.png`，来源见 `_refs/notes/platform-icons.md`），仅用于在界面里标识「这个链接来自哪个平台」。
-- 图标版权与商标归各平台所有者所有，本项目不主张任何权利；如需公开发布或商用，请自行评估并替换成文字徽标。
+与应用内「我的 → 关于 → 鸣谢名单」一致。
 
-## 0.0.8 更新（2026-12-06）
+| 项目 | 作者 | 用途 | 许可证 |
+| --- | --- | --- | --- |
+| bilibili-API-collect | SocialSisterYi | B 站接口文档与 wbi 签名算法配方参考（原仓库已停止维护） | CC-BY-NC-4.0 |
+| bilibili-api-collect（fork） | afiuh | 原仓库删库后仍在参考的接口文档镜像 | CC-BY-NC-4.0 |
+| yt-dlp | pukkandan（作者）与 Grub4K、bashonly、coletdjnz（维护者） | wbi 签名核对、多平台解析与字幕提取流程参考 | Unlicense |
+| yutto | Nyakku Shigure（yutto-dev） | wbi 签名核对与 B 站下载流程参考 | GPL-3.0 |
+| bilimiao2 | 10miaomiao | 字幕地址 https 修正等播放实现参考 | GPL-3.0 |
+| BBDown | nilaoda | 字幕接口与下载流程调研对照 | MIT |
+| AndroidX Media3（ExoPlayer / Transformer） | Google AndroidX | 在线预览播放、音视频流合并与剪辑转码 | Apache-2.0 |
+| OkHttp | Square | 网络请求与接口调用 | Apache-2.0 |
+| Gson | Google | 接口返回 JSON 解析 | Apache-2.0 |
+| kotlinx.coroutines | JetBrains | 异步任务与后台下载调度 | Apache-2.0 |
+| Jetpack Compose / Material3 | Google AndroidX | 界面与主题 | Apache-2.0 |
+| ncnn | Tencent | 补帧 / 超分推理后端（Vulkan 与 CPU） | BSD 3-Clause |
+| rife-ncnn-vulkan | nihui | RIFE 补帧模型的 ncnn 实现与权重 | MIT |
+| Practical-RIFE | hzwer | RIFE v4.6 补帧模型权重 | MIT |
+| Real-ESRGAN | Xintao Wang | realesr-general-x4v3 超分模型权重 | BSD 3-Clause |
+| realesrgan-mobile | Ibrahim Ghadre | 上述超分权重的 ncnn 转换版本 | MIT |
+| android/snippets | Android Open Source Project | 共享轴转场动效参考 | Apache-2.0 |
 
-- 新增抖音独立解析器 `extract/DouyinExtractor.kt`（与 TikTok 不互通，见 DECISIONS D-17），已注册到 `Registry.kt`。
-- 本地文件页：未完整下载的 mp4/m4v/mov/m4a 显示红色感叹号与提示（`media/MediaIntegrity.kt` 逐个读顶层 box，12 个单测）。
-- 播放页详情卡片改纯色底，不透明度可在「我的 → 个性化」里调（`Appearance.playerInfoAlpha`，默认 0.92）。
-- 底部导航指示器滑动动画；首页 ↔ 个性化横向滑入滑出；全 App 可滚动页面右侧滑动提示条（`ui/ScrollHint.kt`）。
-- 检查更新 12 小时冷却（每设备同版本只查一次，升级后重置）。
-- 历史卡片新增「复制链接」「在线预览」；首页「最近解析」点击后回首页并滚到视频详情。
-- 公告「今日不再提示」挪到「我知道了」旁；关于页改为 Bug 反馈群与个人开发者说明。
-- 置灰清晰度点击弹 SESSDATA 引导（隔行文字教程 + 隐私说明 + 交流群）。
-- 补帧/增强与剪辑导出不会覆盖原视频（输出与输入同路径时直接拒绝）。
-- 更新通道：0.0.8 已发布到阿里云 OSS（https，`update/saki-VideoCut-0.0.8-debug.zip` + `update/version.json`）。
+补帧 / 超分相关组件的许可全文见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 
-## 0.0.9 更新（2026-12-06）
-- 央视：支持新版 VIDA 页面与专辑分页，2009 年老片封面兜底（9 条真实 URL 实测）。
-- YouTube：实现 signatureCipher 解混淆（纯 Kotlin 迷你 JS 解释器解 base.js）；n 参数与 PO token 未实现；本机访问不到 YouTube，只过了离线夹具。
-- 皮皮虾：选中档显示真实体积（Range + HEAD 探测）。
-- 搜狐：支持 www.sohu.com 文章/视频页，接口固定带 site=2，仍走 m3u8。
-- X（Twitter）：一帖多视频按分P建模，可多选批量下载；在线预览与本地播放都能切换分P。
-- 解析失败按报错类型弹礼貌的报错弹窗并指引去 QQ 群反馈；进群门槛改为完整填写应用名称 saki-VideoCut（区分大小写）。
-- 顶栏/底栏/侧栏去掉分隔线改为轻微变色；平台卡片改回扁平气泡并加展开过渡；首页顶部空隙修复；首页↔个性化改共享轴转场；侧栏与编辑器面板按屏幕尺寸自适应。
-- 粘贴框标题不再罗列平台，改为小提示「解析境外视频需自行准备梯子」。
-- 鸣谢名单新增 android/snippets（AOSP，Apache-2.0）。
+## 许可证
+
+- 源码：[MIT](LICENSE)。
+- 第三方组件：各自许可证见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，应用内「我的 → 关于 → 鸣谢名单」同步列出。
+- 平台图标与商标归各平台所有者所有，本项目不主张任何权利。
+
+## 给个 Star 吧
+
+ฅ^•ﻌ•^ฅ 如果它帮到你了，就去仓库点个 Star 吧，星星越多主人更新越有劲喵~
+
+发现 Bug 或想加功能，欢迎提 [Issue](https://github.com/cysakiovo/saki-videocut/issues)。

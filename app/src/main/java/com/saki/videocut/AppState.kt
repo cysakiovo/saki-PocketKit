@@ -9,6 +9,7 @@ import com.saki.videocut.model.PlayResult
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.ui.BgPalette
 import com.saki.videocut.update.UpdateInfo
+import com.saki.videocut.update.UpdateSource
 import java.io.File
 
 enum class FileKind { VIDEO, AUDIO, IMAGE }
@@ -177,5 +178,11 @@ data class UpdateState(
     val apk: File? = null,
     val error: String? = null,
     /** 需要先到系统设置里允许「安装未知应用」 */
-    val needPermission: Boolean = false
+    val needPermission: Boolean = false,
+    /** 用户选的首选更新源（默认国内镜像） */
+    val source: UpdateSource = UpdateSource.MIRROR,
+    /** 本次实际成功的源（回落时可能与 [source] 不同） */
+    val usedSource: UpdateSource? = null,
+    /** 断点续传起点字节；0 表示从头下载 */
+    val resumedFrom: Long = 0L
 )

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.saki.videocut.MainActivity
 
@@ -31,12 +32,29 @@ class EnhanceService : Service() {
         // startForegroundService 之后必须在 5 秒内调用 startForeground，否则系统会直接杀掉进程
         val progress = intent?.getIntExtra(EXTRA_PROGRESS, -1) ?: -1
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: DEFAULT_TEXT
-        val notification = build(this, progress, text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            // Android 15 起才有 mediaProcessing 类型；更早的系统按清单声明的类型处理
-            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
-        } else {
-            startForeground(NOTIF_ID, notification)
+        try {
+            val notification = build(this, progress, text)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // Android 15 起才有 mediaProcessing 类型；更早的系统按清单声明的类型处理
+                startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING)
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (t: Throwable) {
+            // 后台启动前台服务会抛 IllegalStateException；targetSdk 35 下类型不匹配抛 SecurityException。
+            // 这两种都是直接崩进程的异常，所以这里降级：记日志 + 发一条普通通知 + 立刻 stopSelf
+            // （满足 startForegroundService 的 5 秒契约），管线本身跑在 ViewModel 协程里，不依赖本服务。
+            Log.w(TAG, "startForeground 失败，降级为后台任务：" + (t.message ?: t.javaClass.simpleName), t)
+            try {
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NOTIF_ID, build(this, progress, text))
+            } catch (ignored: Throwable) {
+                // 通知也发不出去就算了，不能再崩一次
+            }
+            try {
+                stopSelf()
+            } catch (ignored: Throwable) {
+            }
         }
         // 进程被杀后不自动重启：管线在 ViewModel 里，进程没了任务也就没了
         return START_NOT_STICKY
@@ -50,6 +68,7 @@ class EnhanceService : Service() {
     }
 
     companion object {
+        private const val TAG = "EnhanceService"
         private const val CHANNEL_ID = "enhance"
         private const val NOTIF_ID = 17742
         private const val EXTRA_PROGRESS = "progress"

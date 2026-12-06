@@ -1,7 +1,10 @@
 package com.saki.videocut.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -48,10 +54,14 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.BuildConfig
 import com.saki.videocut.UiState
+import com.saki.videocut.update.UpdateSource
 import kotlinx.coroutines.delay
 
 /** Bug 反馈 / 交流群 QQ 群号 */
 private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
+
+/** 开源仓库地址 */
+private const val REPO_URL = "https://github.com/cysakiovo/saki-videocut"
 
 private data class ThanksItem(
     val name: String,
@@ -130,7 +140,7 @@ private val Thanks: List<ThanksItem> = listOf(
     ThanksItem(
         "ncnn",
         "Tencent",
-        "补帧 / 超分推理后端（Vulkan 与 CPU）",
+        "补帧 / 超分推理后端（当前构建为 CPU 推理）",
         "BSD 3-Clause"
     ),
     ThanksItem(
@@ -172,7 +182,20 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     val hintStyle = MaterialTheme.typography.bodySmall
 
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val listState = rememberLazyListState()
+
+    // 打开仓库主页：系统里没有浏览器时给出提示，不崩
+    val openRepo: () -> Unit = {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.onFailure {
+            vm.notify("没找到能打开链接的浏览器，请复制链接后手动打开")
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -269,16 +292,22 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             }
 
             item {
-                SectionCard("关于") {
+                SectionCard("应用版本") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "saki-VideoCut " + BuildConfig.VERSION_NAME,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "当前版本 " + BuildConfig.VERSION_NAME,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = "版本号 " + BuildConfig.VERSION_CODE,
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
                         Button(
                             onClick = { vm.checkUpdate(manual = true) },
                             enabled = !state.update.checking
@@ -287,6 +316,42 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
+                    Text("更新源", style = MaterialTheme.typography.titleSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UpdateSource.entries.forEach { src ->
+                            FilterChip(
+                                selected = state.update.source == src,
+                                onClick = { vm.setUpdateSource(src) },
+                                label = { Text(src.label) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "有梯子使用直连，没梯子使用镜像；镜像失败会自动换 OSS 兜底。",
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    val updateError = state.update.error
+                    if (!updateError.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "更新出错：" + updateError,
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            item {
+                SectionCard("关于") {
                     var copied by remember { mutableStateOf(false) }
                     LaunchedEffect(copied) {
                         if (copied) {
@@ -329,6 +394,38 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             "软件完全免费，不收集、不上传任何个人信息，你填写的内容只保存在本机。\n" +
                             "解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。\n" +
                             "遇到解析失效或 Bug，欢迎进群反馈，我会在业余时间处理。",
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("开源地址", style = MaterialTheme.typography.titleSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { openRepo() },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = REPO_URL,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 6.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(REPO_URL))
+                                vm.notify("已复制仓库地址")
+                            }
+                        ) {
+                            Text("复制链接")
+                        }
+                    }
+                    Text(
+                        text = "ฅ^•ﻌ•^ฅ 如果它帮到你了，就去仓库点个 Star 吧，星星越多主人更新越有劲喵~",
                         style = hintStyle,
                         color = hintColor
                     )

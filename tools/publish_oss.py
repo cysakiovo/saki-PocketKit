@@ -164,6 +164,7 @@ def main():
     size = len(data)
     vc, vn = read_version(apk, aapt2)
     name = os.path.basename(apk)
+    # 默认 .zip：阿里云 OSS 禁止用默认公网域名分发 .apk（实测 400 ApkDownloadForbidden），见 DECISIONS.md D-16
     suffix = (os.environ.get("OSS_APK_SUFFIX", ".zip").strip() or ".zip")
     remote = name[:-4] + suffix if name.lower().endswith(".apk") else name
     ctype = "application/zip" if remote.lower().endswith(".zip") else APK_CTYPE

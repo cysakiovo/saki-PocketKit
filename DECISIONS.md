@@ -53,10 +53,10 @@
 ## D-08 真机验证依赖无线调试
 
 - 决定：阶段 0 的真机单帧耗时 / 内存 / 发热实测，通过 tailnet 无线调试完成（adb 37.0.3 + `/usr/local/bin/adbw`）；云端不搭模拟器。
-- 原因：云端无 /dev/kvm、2 vCPU / 7.3 GiB，Android Emulator 不可行；手机 oppo-a58-5g（100.94.14.32）在 tailnet 上 ping 通，但未开无线调试（`adb connect 100.94.14.32:5555` → Connection refused）。
+- 原因：云端无 /dev/kvm、2 vCPU / 7.3 GiB，Android Emulator 不可行；手机 oppo-a58-5g（<手机 tailnet IP>）在 tailnet 上 ping 通，但未开无线调试（`adb connect <手机 tailnet IP>:5555` → Connection refused）。
 - 待办：需要主人在手机上开「开发者选项 → 无线调试 → 使用配对码配对设备」并提供 IP:端口 + 6 位配对码。
 - 回退：先按「编译通过 + 主机 CPU 侧算法验证」交付，真机实测后补。
-- 2026-12-05 状态：无线调试配对失败（`adbw pair 100.94.14.32:46237 828634` → `protocol fault`，`adb connect ...:5555` → Connection refused），主人表示 WiFi 不稳定、暂不使用 adb；真机验证挂起，等网络稳定后再配对。
+- 2026-12-05 状态：无线调试配对失败（`adbw pair <手机 tailnet IP>:46237 828634` → `protocol fault`，`adb connect ...:5555` → Connection refused），主人表示 WiFi 不稳定、暂不使用 adb；真机验证挂起，等网络稳定后再配对。
 
 ## D-09 不显式链接 libvulkan.so
 
@@ -129,3 +129,37 @@
 - 原因：2026-12 起 api.tv.sohu.com/v4/video/info/{vid}.json 不带 site 一律 10501；site=2 的 url_*_mp4 / download_url 全指向同一个 468026 字节截断小文件，不能用。
 - 实测：https://www.sohu.com/a/1110126472_121333745 → bid=762973697 site=2，三档 sizeBytes 3670174/5949288/9850984，m3u8 分段 206；tv.sohu.com 两条回归 OK。
 - 回退：删掉 site 候选即退回旧行为（旧行为对新视频已失效）。
+
+## D-20 更新通道改三源：GitHub 仓库为主力，镜像加速，OSS 兜底（2026-12-06）
+- 决定：新增 `UpdateSource`（MIRROR 国内镜像 / DIRECT GitHub 直连 / OSS 阿里云 OSS），默认首选 MIRROR（`https://ghfast.top/` + GitHub Release 资产地址），回落链 MIRROR→[MIRROR, OSS, DIRECT]；设置页「我的 → 应用版本」可切换。
+- 原因：OSS 试用有读取次数限制，仓库为主力可长期用；国内直连 GitHub Release 实测只有约 14.9 KB/s，ghfast.top 约 1.05 MB/s。
+- 实测：ghfast.top / gh-proxy.com / 直连三者带 `Range: bytes=1000000-1000999` 均返回 206 / 1000 B；ghproxy.net 302；hub.gitmirror.com、gh.llkk.cc、github.moeyy.xyz 不可达。
+- 文件名：GitHub / 镜像用 `.apk`，OSS 仍用 `.zip`（D-16 的 ApkDownloadForbidden 限制没变），`apkUrl` 按源分别拼。
+- 回退：把 `UpdateConfig.chainFor` 的 MIRROR 链改成 [OSS]，或换 `MIRROR_PREFIX`。
+
+## D-21 更新下载支持断点续传（2026-12-06）
+- 决定：下载写 `cacheDir/update/saki-VideoCut-<versionName>.apk` 的 `.part`，请求带 `Range`；206 追加、200 截断、416 视为已下完；换源保留 `.part` 继续；完成后 SHA-256 校验，不符删文件报错。
+- 原因：46 MB 的包在移动网络上经常中断，重下代价大；三源都实测支持 Range。
+- 跨会话：`cleanupOldApks` 启动时保留最近一个 `.part`（其余 apk / 更老的 .part 照旧清掉），所以杀进程后重开仍能续传；远端换版本后旧 .part 会在下次启动被清掉，最多残留 1 个文件。
+- 回退：把 `download` 的 Range 头去掉即退回整包下载。
+
+## D-22 nginx 旧更新通道自 1.0.0 起退役（2026-12-06）
+- 决定：1.0.0 只发 GitHub Release + 阿里云 OSS，不再发 <更新服务器> 的 nginx；旧站点保留只读，供 0.0.6 及更早的 App 升级到 0.0.7/0.0.8。
+- 原因：0.0.7+ 的 App 已指向 OSS，nginx 通道只剩历史作用；减少一处要维护的公网入口。
+- 回退：`tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk '<说明>'` 仍可用（需 `tools/publish.local.env`）。
+
+## D-23 隐私政策放在仓库 PRIVACY.md，安全声明补非商用与提取限制（2026-12-06）
+- 决定：仓库根新增 `PRIVACY.md`（不收集任何个人信息；SESSDATA / 解析历史 / 外观 / 媒体文件只存本机；卸载即删），安全声明里加「隐私协议」跳转链接、非商用声明、敏感内容与可能提取失败的提示。
+- 原因：主人要求隐私说明可点开查看，且明确非必要不允许商用。
+- 回退：删掉 `PRIVACY.md` 与 `Dialogs.kt` 里那一行链接即可。
+
+
+## D-24 原生层用 try/catch 必须先摘掉 ncnn 的 -fno-exceptions（2026-12-06）
+- 决定：app/src/main/cpp/CMakeLists.txt 里 get_target_property(_ncnn_iface_opts ncnn INTERFACE_COMPILE_OPTIONS) -> list(REMOVE_ITEM _ncnn_iface_opts "-fno-exceptions") -> set_target_properties(ncnn PROPERTIES INTERFACE_COMPILE_OPTIONS ...)。
+- 原因：ncnn 预编译 imported target（third_party/ncnn/arm64-v8a/lib/cmake/ncnn/ncnn.cmake:62）带 INTERFACE_COMPILE_OPTIONS "-fno-rtti;-fno-exceptions"，enhance_core.cpp 用 try/catch 时报 error: cannot use try with exceptions disabled（:374、:430）。target_compile_options(enhance_core PRIVATE -fexceptions) 无效，因为依赖项接口选项排在目标自身选项之后（实测命令行 -fexceptions -fno-rtti -fno-exceptions）。
+- 回退：删掉这段 CMake 即退回不能用 try/catch（会重新编译失败）。
+- 实测：1.0.0 构建 BUILD SUCCESSFUL，libenhance.so 正常打进 APK。
+
+## D-25 仓库 LICENSE（MIT）与应用内「非必要不允许商用」声明并存（2026-12-06，待主人决定）
+- 现状：仓库根 LICENSE 是 MIT（主人在 GitHub 网页创建），而应用内安全声明与 PRIVACY.md 写「非必要不允许商用」。
+- 处理：两处都保留，不擅自改 LICENSE；是否统一由主人决定。

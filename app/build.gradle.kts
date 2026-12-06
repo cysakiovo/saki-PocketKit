@@ -70,8 +70,8 @@ android {
         applicationId = "com.saki.videocut"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.0.9"
+        versionCode = 10
+        versionName = "1.0.0"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
@@ -133,7 +133,8 @@ android {
             "-opt-in=androidx.media3.common.util.UnstableApi",
             "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
             "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
-            "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
+            "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi",
+            "-opt-in=androidx.compose.animation.ExperimentalAnimationApi"
         )
     }
     buildFeatures {

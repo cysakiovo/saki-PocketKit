@@ -4,7 +4,9 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaCodecList
 import android.media.MediaMuxer
+import android.os.Build
 import java.io.Closeable
 import java.io.File
 import java.nio.ByteBuffer
@@ -72,22 +74,37 @@ class VideoEncoder(
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
         format.setInteger(MediaFormat.KEY_FRAME_RATE, Math.round(fps).coerceAtLeast(1))
 
-        val encoder = try {
-            MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-        } catch (e: Exception) {
-            throw EnhanceException("找不到 H.264 编码器")
-        }
-        try {
-            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            encoder.start()
-        } catch (e: Exception) {
-            try {
-                encoder.release()
-            } catch (_: Exception) {
+        // 硬件编码器在高分辨率 / 高码率下 configure 很容易抛 CodecException / IllegalArgumentException，
+        // 这里按「硬件优先、软件 avc 兜底」逐个尝试，全部失败才报中文错误，避免直接崩。
+        var chosen: MediaCodec? = null
+        var lastError: Throwable? = null
+        for (name in candidateEncoderNames()) {
+            val c = try {
+                if (name == null) {
+                    MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                } else {
+                    MediaCodec.createByCodecName(name)
+                }
+            } catch (t: Throwable) {
+                lastError = t
+                continue
             }
-            throw EnhanceException("编码器初始化失败：" + (e.message ?: "未知错误"))
+            try {
+                c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                c.start()
+                chosen = c
+                break
+            } catch (t: Throwable) {
+                lastError = t
+                try {
+                    c.release()
+                } catch (_: Throwable) {
+                }
+            }
         }
-        codec = encoder
+        codec = chosen ?: throw EnhanceException(
+            "编码器初始化失败：" + (lastError?.message ?: "找不到可用的 H.264 编码器")
+        )
 
         muxer = try {
             MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -107,9 +124,66 @@ class VideoEncoder(
         setupAudio()
     }
 
+    /**
+     * 候选编码器名单：先支持 NV12 的，再其它；同桶里硬件在前、软件（OMX.google / c2.android）在后。
+     * 名单为空时返回 [null]，退化成系统的 createEncoderByType 默认挑选。
+     */
+    private fun candidateEncoderNames(): List<String?> {
+        val preferred = ArrayList<String>()
+        val fallback = ArrayList<String>()
+        try {
+            val infos = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+            for (info in infos) {
+                if (!info.isEncoder) continue
+                val supportsAvc = try {
+                    info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) }
+                } catch (_: Throwable) {
+                    false
+                }
+                if (!supportsAvc) continue
+                val software = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        info.isSoftwareOnly
+                    } else {
+                        info.name.startsWith("OMX.google.") || info.name.startsWith("c2.android.")
+                    }
+                } catch (_: Throwable) {
+                    false
+                }
+                val supportsNv12 = try {
+                    val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                    caps.colorFormats.any {
+                        it == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar
+                    }
+                } catch (_: Throwable) {
+                    false
+                }
+                val bucket = if (supportsNv12) preferred else fallback
+                if (software) bucket.add(info.name) else bucket.add(0, info.name)
+            }
+        } catch (_: Throwable) {
+        }
+        val out = ArrayList<String?>(preferred.size + fallback.size + 1)
+        out.addAll(preferred)
+        out.addAll(fallback)
+        if (out.isEmpty()) out.add(null)
+        return out
+    }
+
     /** 写入一帧；ptsUs 为相对起始时间的时间戳（微秒） */
     fun writeFrame(rgb: ByteBuffer, ptsUs: Long) {
         if (released) throw EnhanceException("编码器已释放")
+        try {
+            writeFrameInternal(rgb, ptsUs)
+        } catch (e: EnhanceException) {
+            throw e
+        } catch (t: Throwable) {
+            // MediaCodec 的 IllegalStateException / CodecException / IllegalArgumentException 统一转中文
+            throw EnhanceException("编码写入失败：" + (t.message ?: t.javaClass.simpleName))
+        }
+    }
+
+    private fun writeFrameInternal(rgb: ByteBuffer, ptsUs: Long) {
         prepareLayout()
         writeAudioUpTo(ptsUs)
 
@@ -134,6 +208,16 @@ class VideoEncoder(
     fun finish() {
         if (released) return
         released = true
+        try {
+            finishInternal()
+        } catch (e: EnhanceException) {
+            throw e
+        } catch (t: Throwable) {
+            throw EnhanceException("编码收尾失败：" + (t.message ?: t.javaClass.simpleName))
+        }
+    }
+
+    private fun finishInternal() {
         try {
             if (!muxerStarted) throw EnhanceException("没有编码任何帧，输出无效")
             writeAudioUpTo(Long.MAX_VALUE)

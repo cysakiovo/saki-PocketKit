@@ -8,7 +8,9 @@
 
 #include <cmath>
 #include <cstring>
+#include <exception>
 #include <memory>
+#include <new>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -38,6 +40,12 @@ const int kTileOverlap = 16;
 // rife-v4 系列内部把宽高 pad 到 32 的倍数
 const int kRifePad = 32;
 const int kUpscaleFactor = 4;
+
+// 原生侧尺寸硬上限（防止 JNI 传入超大尺寸导致 int 溢出 / 中间缓冲 OOM 直接崩进程）：
+// - 超分 4x 中间缓冲边长上限 8192，即输入边长 <= 2048（1080p 输入 -> 7680x4320x3 ≈ 99.5MB 放行）
+// - 补帧输入边长上限 4096
+const int kMaxUpscaleSide = 8192;
+const int kMaxInterpolateSide = 4096;
 
 std::unique_ptr<RIFE> g_rife;
 int g_rife_backend = BACKEND_NONE;
@@ -335,6 +343,12 @@ bool interpolate(const uint8_t* a, const uint8_t* b, float t, uint8_t* out, int 
         return false;
     }
 
+    if (w > kMaxInterpolateSide || h > kMaxInterpolateSide)
+    {
+        ENHANCE_LOGE("interpolate: input too large %dx%d (limit %d)", w, h, kMaxInterpolateSide);
+        return false;
+    }
+
     const size_t bytes = (size_t)w * h * 3;
 
     // 与上游一致：t<=0 输出 a，t>=1 输出 b（不需要模型）
@@ -356,7 +370,21 @@ bool interpolate(const uint8_t* a, const uint8_t* b, float t, uint8_t* out, int 
         return false;
     }
 
-    return rifeRun(g_rife.get(), g_rife_backend == BACKEND_VULKAN, a, b, t, out, w, h);
+    // std::bad_alloc 等 C++ 异常不能穿过 JNI（会直接 terminate 崩进程），这里全部吃掉并返回 false
+    try
+    {
+        return rifeRun(g_rife.get(), g_rife_backend == BACKEND_VULKAN, a, b, t, out, w, h);
+    }
+    catch (const std::bad_alloc&)
+    {
+        ENHANCE_LOGE("interpolate: out of memory %dx%d", w, h);
+        return false;
+    }
+    catch (const std::exception& e)
+    {
+        ENHANCE_LOGE("interpolate: exception %s", e.what());
+        return false;
+    }
 }
 
 bool upscale(const uint8_t* src, int w, int h, float scale, uint8_t* out)
@@ -380,6 +408,13 @@ bool upscale(const uint8_t* src, int w, int h, float scale, uint8_t* out)
         return false;
     }
 
+    const int maxInSide = kMaxUpscaleSide / kUpscaleFactor;
+    if (w > maxInSide || h > maxInSide)
+    {
+        ENHANCE_LOGE("upscale: input too large %dx%d (limit %d)", w, h, maxInSide);
+        return false;
+    }
+
     const int w4 = w * kUpscaleFactor;
     const int h4 = h * kUpscaleFactor;
 
@@ -390,22 +425,37 @@ bool upscale(const uint8_t* src, int w, int h, float scale, uint8_t* out)
         return false;
     }
 
-    std::vector<uint8_t> big((size_t)w4 * h4 * 3, 0);
-    const int ret = g_esr->process(src, w, h, big.data(), g_tile, kTileOverlap);
-    if (ret != 0)
+    // 4x 中间缓冲 big 在本函数作用域内分配、每帧结束即释放（不跨帧常驻）；
+    // std::bad_alloc 等 C++ 异常不能穿过 JNI（会直接 terminate 崩进程），这里全部吃掉并返回 false
+    try
     {
-        ENHANCE_LOGE("upscale: realesrgan failed ret=%d", ret);
-        return false;
-    }
+        std::vector<uint8_t> big((size_t)w4 * h4 * 3, 0);
+        const int ret = g_esr->process(src, w, h, big.data(), g_tile, kTileOverlap);
+        if (ret != 0)
+        {
+            ENHANCE_LOGE("upscale: realesrgan failed ret=%d", ret);
+            return false;
+        }
 
-    if (ow == w4 && oh == h4)
-    {
-        std::memcpy(out, big.data(), big.size());
+        if (ow == w4 && oh == h4)
+        {
+            std::memcpy(out, big.data(), big.size());
+            return true;
+        }
+
+        resizeBilinear(big.data(), w4, h4, out, ow, oh);
         return true;
     }
-
-    resizeBilinear(big.data(), w4, h4, out, ow, oh);
-    return true;
+    catch (const std::bad_alloc&)
+    {
+        ENHANCE_LOGE("upscale: out of memory for %dx%d (4x buffer %dx%d)", w, h, w4, h4);
+        return false;
+    }
+    catch (const std::exception& e)
+    {
+        ENHANCE_LOGE("upscale: exception %s", e.what());
+        return false;
+    }
 }
 
 void release(int kind)

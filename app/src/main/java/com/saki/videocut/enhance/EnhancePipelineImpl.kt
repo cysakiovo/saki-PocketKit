@@ -35,14 +35,48 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
     }
 
     override suspend fun probe(input: File): SourceInfo = withContext(Dispatchers.Default) {
-        VideoDecoder.probe(input)
+        try {
+            VideoDecoder.probe(input)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: EnhanceException) {
+            throw e
+        } catch (t: Throwable) {
+            throw EnhanceException("视频信息读取失败：" + (t.message ?: t.javaClass.simpleName))
+        }
     }
 
     override suspend fun benchmark(input: File, job: EnhanceJob, frames: Int): BenchmarkResult =
-        withContext(Dispatchers.Default) { benchmarkInternal(input, job, frames) }
+        withContext(Dispatchers.Default) {
+            try {
+                benchmarkInternal(input, job, frames)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                // UnsatisfiedLinkError / OutOfMemoryError 这类 Error 也必须转成中文结果，不能逃到主线程
+                BenchmarkResult(
+                    false,
+                    0f,
+                    EnhanceNative.BACKEND_NONE,
+                    "基准测试失败：" + (t.message ?: t.javaClass.simpleName)
+                )
+            }
+        }
 
     override suspend fun run(job: EnhanceJob, onProgress: (Float) -> Unit): File =
-        withContext(Dispatchers.Default) { runInternal(job, onProgress) }
+        withContext(Dispatchers.Default) {
+            try {
+                runInternal(job, onProgress)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: EnhanceException) {
+                throw e
+            } catch (t: Throwable) {
+                // MediaCodec 的 IllegalStateException / CodecException、UnsatisfiedLinkError、
+                // OutOfMemoryError 全部在这里收口成中文错误，绝不让异常逃到主线程。
+                throw EnhanceException("增强处理失败：" + (t.message ?: t.javaClass.simpleName))
+            }
+        }
 
     // ------------------------------------------------------------------ 基准测试
 
@@ -112,15 +146,15 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                 val upH = upDim(srcH, scale)
                 val upA = newFrame(upW * upH * 3)
                 val upB = newFrame(upW * upH * 3)
-                if (!EnhanceNative.upscale(srcA, srcW, srcH, scale, upA)) {
+                if (!EnhanceNative.upscaleSafe(srcA, srcW, srcH, scale, upA)) {
                     return failBenchmark("超分推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                 }
-                if (!EnhanceNative.upscale(srcB, srcW, srcH, scale, upB)) {
+                if (!EnhanceNative.upscaleSafe(srcB, srcW, srcH, scale, upB)) {
                     return failBenchmark("超分推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                 }
                 val t0 = System.nanoTime()
                 for (i in 0 until count) {
-                    if (!EnhanceNative.upscale(srcA, srcW, srcH, scale, upA)) {
+                    if (!EnhanceNative.upscaleSafe(srcA, srcW, srcH, scale, upA)) {
                         return failBenchmark("超分推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                     }
                 }
@@ -143,12 +177,12 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                     bufB = workB
                 }
                 val out = newFrame(workW * workH * 3)
-                if (!EnhanceNative.interpolate(bufA, bufB, 0.5f, out, workW, workH)) {
+                if (!EnhanceNative.interpolateSafe(bufA, bufB, 0.5f, out, workW, workH)) {
                     return failBenchmark("补帧推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                 }
                 val t0 = System.nanoTime()
                 for (i in 0 until count) {
-                    if (!EnhanceNative.interpolate(bufA, bufB, 0.5f, out, workW, workH)) {
+                    if (!EnhanceNative.interpolateSafe(bufA, bufB, 0.5f, out, workW, workH)) {
                         return failBenchmark("补帧推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                     }
                 }
@@ -184,11 +218,11 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
 
     /** 任一所需模型没跑在 Vulkan 上就报 CPU */
     private fun combinedBackend(needRife: Boolean, needUpscale: Boolean): Int {
-        if (needRife && EnhanceNative.backend(EnhanceNative.KIND_RIFE) != EnhanceNative.BACKEND_VULKAN) {
+        if (needRife && EnhanceNative.backendSafe(EnhanceNative.KIND_RIFE) != EnhanceNative.BACKEND_VULKAN) {
             return EnhanceNative.BACKEND_CPU
         }
         if (needUpscale &&
-            EnhanceNative.backend(EnhanceNative.KIND_UPSCALE) != EnhanceNative.BACKEND_VULKAN
+            EnhanceNative.backendSafe(EnhanceNative.KIND_UPSCALE) != EnhanceNative.BACKEND_VULKAN
         ) {
             return EnhanceNative.BACKEND_CPU
         }
@@ -200,23 +234,14 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
      * 兼容原生侧把 modelDir 当根目录或当模型目录的两种约定。
      */
     private fun loadModel(kind: Int, modelRoot: File, subdir: String): Boolean {
-        try {
-            EnhanceNative.release(kind)
-        } catch (_: Throwable) {
-        }
-        val dirs = arrayOf(modelRoot.absolutePath, File(modelRoot, subdir).absolutePath)
-        for (dir in dirs) {
-            if (EnhanceNative.loadModel(kind, dir, true)) return true
-            try {
-                EnhanceNative.release(kind)
-            } catch (_: Throwable) {
-            }
-            if (EnhanceNative.loadModel(kind, dir, false)) return true
-            try {
-                EnhanceNative.release(kind)
-            } catch (_: Throwable) {
-            }
-        }
+        EnhanceNative.releaseSafe(kind)
+        // 先校验模型文件成对存在且非空：缺文件时 ncnn 侧会返回错误码，旧版本甚至直接崩。
+        val dir = ModelInstaller.resolveModelDir(modelRoot, subdir)
+            ?: throw EnhanceException("模型文件缺失或为空：" + subdir + "，请重新安装模型")
+        if (EnhanceNative.loadModelSafe(kind, dir.absolutePath, true)) return true
+        EnhanceNative.releaseSafe(kind)
+        if (EnhanceNative.loadModelSafe(kind, dir.absolutePath, false)) return true
+        EnhanceNative.releaseSafe(kind)
         return false
     }
 
@@ -254,6 +279,20 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
         val workH = work.second
         if (workW > MAX_OUT_WIDTH || workH > MAX_OUT_HEIGHT) {
             throw EnhanceException("输出分辨率超过 4K 上限：" + workW + "x" + workH)
+        }
+        // 原生内存预算守卫：超分会额外分配 4x 的整图 u8 中间缓冲（1080p 约 99.5MB）外加 ncnn blob，
+        // 补帧会分配三张 padded 帧；超预算时在 native 层 std::bad_alloc / SIGSEGV，Kotlin catch 不住，
+        // 所以必须在分配之前拒绝。
+        if (scale > 0f && !fitsUpscaleBudget(rotW, rotH, scale, ENHANCE_DEFAULT_BUDGET_BYTES)) {
+            throw EnhanceException(
+                "视频分辨率过高，建议先降到 720P 再增强（" + rotW + "x" + rotH +
+                    " × " + scale + "x 超出内存预算）"
+            )
+        }
+        if (interpolate && !fitsInterpolateBudget(rotW, rotH, ENHANCE_DEFAULT_BUDGET_BYTES)) {
+            throw EnhanceException(
+                "视频分辨率过高，建议先降到 720P 再补帧（" + rotW + "x" + rotH + " 超出内存预算）"
+            )
         }
 
         val endMs = effectiveEndMs(job)
@@ -295,28 +334,54 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
             ) {
                 throw EnhanceException("超分模型加载失败，请确认模型文件完整")
             }
+            // 显式设置推理分块：原生默认 256，但只有显式设置才能让上面的预算模型成立。
+            if (scale > 0f) {
+                EnhanceNative.setTileSizeSafe(
+                    suggestTileSize(rotW, rotH, scale, ENHANCE_DEFAULT_BUDGET_BYTES)
+                )
+            }
 
             val videoDecoder = VideoDecoder(input, job.startMs, endMs)
-            videoDecoder.start()
             decoder = videoDecoder
+            try {
+                videoDecoder.start()
+            } catch (e: EnhanceException) {
+                throw e
+            } catch (t: Throwable) {
+                throw EnhanceException("解码器启动失败：" + (t.message ?: t.javaClass.simpleName))
+            }
             if (videoDecoder.outWidth != rotW || videoDecoder.outHeight != rotH) {
                 throw EnhanceException("解码尺寸与探测结果不一致")
             }
-            val videoEncoder = VideoEncoder(
-                tempFile,
-                workW,
-                workH,
-                outFps,
-                bitrate,
-                videoDecoder.matrix,
-                audioSource = if (info.hasAudio) input else null,
-                audioStartMs = job.startMs,
-                audioEndMs = endMs
-            )
+            val videoEncoder = try {
+                VideoEncoder(
+                    tempFile,
+                    workW,
+                    workH,
+                    outFps,
+                    bitrate,
+                    videoDecoder.matrix,
+                    audioSource = if (info.hasAudio) input else null,
+                    audioStartMs = job.startMs,
+                    audioEndMs = endMs
+                )
+            } catch (e: EnhanceException) {
+                throw e
+            } catch (t: Throwable) {
+                throw EnhanceException("编码器初始化失败：" + (t.message ?: t.javaClass.simpleName))
+            }
             encoder = videoEncoder
 
             val totalOut = max(1, estimate.totalOutFrames)
-            val frames = SourceFrames(rotW, rotH, workW, workH, scale, PixelConvert.Scratch())
+            val frames = try {
+                SourceFrames(rotW, rotH, workW, workH, scale, PixelConvert.Scratch())
+            } catch (e: EnhanceException) {
+                throw e
+            } catch (t: Throwable) {
+                throw EnhanceException(
+                    "内存不足，无法分配帧缓冲（" + rotW + "x" + rotH + "），建议先降到 720P 再增强"
+                )
+            }
             val scene = SceneDetector()
             val tailLimitUs = if (endMs > job.startMs) {
                 (endMs - job.startMs) * 1000L
@@ -333,7 +398,13 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                     videoDecoder, videoEncoder, frames, job.denoise, scene, totalOut, onProgress
                 )
             }
-            videoEncoder.finish()
+            try {
+                videoEncoder.finish()
+            } catch (e: EnhanceException) {
+                throw e
+            } catch (t: Throwable) {
+                throw EnhanceException("编码收尾失败：" + (t.message ?: t.javaClass.simpleName))
+            }
             moveTo(tempFile, finalFile)
             succeeded = true
             onProgress(1f)
@@ -348,7 +419,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
             } catch (_: Exception) {
             }
             try {
-                EnhanceNative.release(0)
+                EnhanceNative.releaseSafe(0)
             } catch (_: Throwable) {
             }
             if (!succeeded) {
@@ -412,7 +483,7 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                         a
                     }
                 } else {
-                    if (!EnhanceNative.interpolate(a, b, t, out, frames.workW, frames.workH)) {
+                    if (!EnhanceNative.interpolateSafe(a, b, t, out, frames.workW, frames.workH)) {
                         throw EnhanceException("补帧推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
                     }
                     out
@@ -757,7 +828,7 @@ private class SourceFrames(
     private fun convert(slot: Int) {
         val upArr = upBufs
         if (upArr != null) {
-            if (!EnhanceNative.upscale(srcBufs[slot], srcW, srcH, scale, upArr[slot])) {
+            if (!EnhanceNative.upscaleSafe(srcBufs[slot], srcW, srcH, scale, upArr[slot])) {
                 throw EnhanceException("超分推理失败：" + (EnhanceNative.lastError() ?: "未知原因"))
             }
             val workArr = workBufs

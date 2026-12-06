@@ -121,13 +121,25 @@ class VideoDecoder(
      */
     fun readFrame(dst: ByteBuffer): Long {
         if (!started) throw EnhanceException("解码器尚未启动")
-        val codec = this.codec ?: throw EnhanceException("解码器已关闭")
+        if (this.codec == null) throw EnhanceException("解码器已关闭")
         if (outputDone) return -1L
         if (dst.capacity() < frameBytes) {
             throw EnhanceException(
                 "帧缓冲区容量不足：需要 " + frameBytes + " 字节，实际 " + dst.capacity() + " 字节"
             )
         }
+        try {
+            return readFrameInternal(dst)
+        } catch (e: EnhanceException) {
+            throw e
+        } catch (t: Throwable) {
+            // MediaCodec 的 IllegalStateException / CodecException / IllegalArgumentException 统一转中文
+            throw EnhanceException("解码失败：" + (t.message ?: t.javaClass.simpleName))
+        }
+    }
+
+    private fun readFrameInternal(dst: ByteBuffer): Long {
+        val codec = this.codec ?: throw EnhanceException("解码器已关闭")
         while (true) {
             feedInput(codec)
             val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
@@ -190,6 +202,16 @@ class VideoDecoder(
     /** 喂入一个压缩样本；读到结尾或越过结束点时补一个 EOS 标志 */
     private fun feedInput(codec: MediaCodec) {
         if (inputDone) return
+        try {
+            feedInputInternal(codec)
+        } catch (e: EnhanceException) {
+            throw e
+        } catch (t: Throwable) {
+            throw EnhanceException("解码输入失败：" + (t.message ?: t.javaClass.simpleName))
+        }
+    }
+
+    private fun feedInputInternal(codec: MediaCodec) {
         val index = codec.dequeueInputBuffer(TIMEOUT_US)
         if (index < 0) return
         val buffer = codec.getInputBuffer(index)

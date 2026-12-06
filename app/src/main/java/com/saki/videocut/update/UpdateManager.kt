@@ -11,6 +11,7 @@ import com.saki.videocut.BuildConfig
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -52,13 +53,35 @@ object UpdateManager {
             .build()
     }
 
+    // ---------- 首选源（持久化） ----------
+
+    /** 读用户选的首选更新源；没记录或记录非法都回落国内镜像 */
+    fun preferredSource(context: Context): UpdateSource =
+        UpdateSource.fromId(cooldownPrefs(context).getString(KEY_SOURCE, UpdateSource.MIRROR.id))
+
+    /** 写首选更新源；commit() 立即落盘 */
+    fun setPreferredSource(context: Context, source: UpdateSource) {
+        cooldownPrefs(context).edit().putString(KEY_SOURCE, source.id).commit()
+    }
+
     // ---------- 版本信息 ----------
 
-    /** GET [UpdateConfig.versionUrl] 并解析；HTTP 非 2xx / JSON 缺字段 / 字段非法都抛 [UpdateException] */
-    suspend fun fetchVersion(): UpdateInfo = withContext(Dispatchers.IO) {
+    /**
+     * GET 指定源的 version.json 并解析；
+     * HTTP 非 2xx / JSON 缺字段 / 字段非法都抛 [UpdateException]。
+     * OSS 未配置时直接抛「更新服务未配置」。
+     */
+    suspend fun fetchVersionFrom(source: UpdateSource): UpdateInfo = withContext(Dispatchers.IO) {
         val scope = this
-        if (!UpdateConfig.isConfigured) throw UpdateException("更新服务未配置")
-        val request = Request.Builder().url(UpdateConfig.versionUrl).get().build()
+        if (source == UpdateSource.OSS && !UpdateConfig.isConfigured) {
+            throw UpdateException("更新服务未配置：未填写 update.host")
+        }
+        val url = UpdateConfig.versionUrlOf(source)
+        val request = try {
+            Request.Builder().url(url).get().build()
+        } catch (e: IllegalArgumentException) {
+            throw UpdateException("更新地址非法：" + url)
+        }
         val json = try {
             executeCancellable(request) { response ->
                 if (!response.isSuccessful) {
@@ -73,11 +96,39 @@ object UpdateManager {
         } catch (e: IOException) {
             scope.ensureActive()
             throw UpdateException("检查更新失败：" + (e.message ?: e.javaClass.simpleName))
-        } catch (e: IllegalArgumentException) {
-            throw UpdateException("更新地址非法：" + (e.message ?: e.javaClass.simpleName))
         }
         parseVersionJson(json)
     }
+
+    /**
+     * 按 [UpdateConfig.chainFor] 逐源尝试 version.json，成功即返回 (版本信息, 实际成功的源)。
+     * 全部失败抛 [UpdateException]，消息里列出试过的源与各自的错误。
+     */
+    suspend fun fetchVersionAuto(preferred: UpdateSource): Pair<UpdateInfo, UpdateSource> {
+        val chain = UpdateConfig.chainFor(preferred)
+        if (chain.isEmpty()) throw UpdateException("检查更新失败：没有可用的更新源")
+        val errors = ArrayList<String>()
+        for (source in chain) {
+            try {
+                return fetchVersionFrom(source) to source
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+            }
+        }
+        throw UpdateException(
+            "检查更新失败：已尝试 " + chain.joinToString("、") { it.label } +
+                "；" + errors.joinToString("；")
+        )
+    }
+
+    /** 兼容旧调用：按默认首选源（国内镜像）自动回落 */
+    suspend fun fetchVersion(): UpdateInfo = fetchVersionAuto(UpdateSource.MIRROR).first
+
+    /** 兼容旧调用：按持久化的首选源自动回落 */
+    suspend fun fetchVersion(context: Context): UpdateInfo =
+        fetchVersionAuto(preferredSource(context)).first
 
     /** 解析 version.json；缺字段、类型不对、versionCode <= 0、apkUrl 不以 http 开头都抛 [UpdateException] */
     internal fun parseVersionJson(json: String): UpdateInfo {
@@ -119,15 +170,67 @@ object UpdateManager {
 
     // ---------- 下载 ----------
 
+    /** 断点续传决策：已有 .part 长度 + 响应码 -> 怎么写 */
+    internal enum class ResumeAction {
+        /** 206：服务端支持 Range，保留已有字节追加写 */
+        APPEND,
+
+        /** 200：服务端不支持 Range，截断重写 */
+        TRUNCATE,
+
+        /** 416 且长度已等于期望总长：视为已下完 */
+        COMPLETE,
+
+        /** 416 但长度对不上：删掉 .part 从头重来 */
+        RESTART
+    }
+
+    internal data class ResumePlan(val action: ResumeAction, val startAt: Long)
+
     /**
-     * 下载 [UpdateInfo.apkUrl] 到 cacheDir/update/saki-VideoCut-<versionName>.apk（先写 .part 再改名）。
-     * 每 64KB 回调一次 (已下载, 总长)；总长优先用 [UpdateInfo.size]，响应带 Content-Length 就用它。
-     * 下载完校验 SHA-256，不一致删文件并抛 [UpdateException]；协程取消时删除 .part。
+     * 纯函数：已有 .part 长度 + 响应码 + 期望总长 -> 续传方案。
+     * existing <= 0 一律整包写（截断）；206 追加；200 截断重写；
+     * 416 时长度等于期望总长视为已下完，否则删 .part 重来。
+     */
+    internal fun resumePlan(existing: Long, code: Int, expected: Long): ResumePlan = when {
+        existing <= 0L -> ResumePlan(ResumeAction.TRUNCATE, 0L)
+        code == 206 -> ResumePlan(ResumeAction.APPEND, existing)
+        code == 200 -> ResumePlan(ResumeAction.TRUNCATE, 0L)
+        code == 416 && expected > 0L && existing == expected -> ResumePlan(ResumeAction.COMPLETE, existing)
+        else -> ResumePlan(ResumeAction.RESTART, 0L)
+    }
+
+    private enum class AttemptResult {
+        /** .part 已写完 */
+        DONE,
+
+        /** 416 长度对不上：删 .part 后不带 Range 重来 */
+        RETRY_FRESH
+    }
+
+    /**
+     * 下载安装包到 cacheDir/update/saki-VideoCut-<versionName>.apk（先写 .part，校验通过再改名）。
+     *
+     * 地址按源拼：每个源都用 [UpdateConfig.apkUrlOf]（仓库是 .apk，OSS 是 .zip，见 DECISIONS.md D-16），
+     * 不沿用 version.json 里那条 apkUrl。
+     *
+     * 断点续传：.part 已有内容时带 `Range: bytes=<len>-`；206 追加、200 截断重写、
+     * 416 判定是否已下完；某个源失败（IOException / 超时 / 4xx / 5xx）自动换 [UpdateConfig.chainFor]
+     * 里下一个源继续，保留 .part 续传；全部失败抛 [UpdateException]（消息里列出试过的源）。
+     * 取消（协程取消）同样保留 .part，下次可续传。
+     * 写完做 SHA-256 校验；若这次续传过（可能跨源、字节对不上）而校验不符，会删 .part 从头再下一次。
+     *
+     * @param onProgress (已下载, 总长)；总长优先用 Content-Length + 已有长度，否则用 [UpdateInfo.size]
+     * @param onResume 回调续传起点（已下载字节数，0 表示从头）
+     * @param onSource 每换到一个源回调一次，用于 UI 显示实际使用的源
      */
     suspend fun download(
         context: Context,
         info: UpdateInfo,
-        onProgress: (Long, Long) -> Unit
+        preferred: UpdateSource,
+        onProgress: (Long, Long) -> Unit,
+        onResume: (Long) -> Unit = {},
+        onSource: (UpdateSource) -> Unit = {}
     ): File = withContext(Dispatchers.IO) {
         val scope = this
         val dir = File(context.cacheDir, UPDATE_DIR)
@@ -137,64 +240,73 @@ object UpdateManager {
         val target = File(dir, APK_PREFIX + safeVersionName(info.versionName) + APK_SUFFIX)
         val part = File(dir, target.name + PART_SUFFIX)
         if (target.exists()) target.delete()
-        if (part.exists()) part.delete()
 
-        val request = Request.Builder().url(info.apkUrl).get().build()
-        var downloaded = 0L
-        var total = info.size
-        try {
-            executeCancellable(request) { response ->
-                if (!response.isSuccessful) {
-                    throw UpdateException("下载失败：HTTP " + response.code, response.code)
-                }
-                val body = response.body ?: throw UpdateException("下载失败：响应为空")
-                val contentLength = body.contentLength()
-                if (contentLength > 0L) total = contentLength
-                body.byteStream().use { input ->
-                    FileOutputStream(part).use { output ->
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        var pending = 0L
-                        while (true) {
-                            scope.ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            pending += read
-                            if (pending >= BUFFER_SIZE) {
-                                pending = 0L
-                                onProgress(downloaded, total)
-                            }
-                        }
-                        output.flush()
-                    }
-                }
-            }
-            onProgress(downloaded, if (total > 0L) total else downloaded)
-            if (downloaded <= 0L) throw UpdateException("下载失败：文件为空")
-        } catch (e: CancellationException) {
-            part.delete()
-            throw e
-        } catch (e: UpdateException) {
-            part.delete()
-            throw e
-        } catch (e: IOException) {
-            part.delete()
-            scope.ensureActive()
-            throw UpdateException("下载失败：" + (e.message ?: e.javaClass.simpleName))
-        }
+        val chain = UpdateConfig.chainFor(preferred)
+        if (chain.isEmpty()) throw UpdateException("下载失败：没有可用的更新源")
 
         val expected = info.sha256.trim()
         if (expected.isEmpty()) {
             part.delete()
             throw UpdateException("校验失败：版本信息缺少 sha256")
         }
-        val actual = sha256OfFile(part)
-        if (!actual.equals(expected, ignoreCase = true)) {
+
+        var resumedAny = false
+        var freshRetry = false
+        while (true) {
+            val failures = ArrayList<String>()
+            var done = false
+            for (source in chain) {
+                if (done) break
+                // 每个源用自己的地址重拼：仓库 .apk / OSS .zip
+                val url = UpdateConfig.apkUrlOf(source, info.versionName)
+                onSource(source)
+                var allowRange = true
+                var attempt = 0
+                while (!done && attempt < 2) {
+                    attempt++
+                    if (part.isFile && part.length() > 0L) resumedAny = true
+                    try {
+                        when (downloadAttempt(scope, url, part, info.size, allowRange, onProgress, onResume)) {
+                            AttemptResult.DONE -> done = true
+                            AttemptResult.RETRY_FRESH -> allowRange = false
+                        }
+                    } catch (e: CancellationException) {
+                        // 保留 .part，下次可以续传
+                        throw e
+                    } catch (e: UpdateException) {
+                        failures.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+                        break
+                    } catch (e: IOException) {
+                        scope.ensureActive()
+                        failures.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+                        break
+                    } catch (e: IllegalArgumentException) {
+                        failures.add(source.label + "：地址非法")
+                        break
+                    }
+                }
+            }
+            if (!done) {
+                throw UpdateException(
+                    "下载失败：已尝试 " + chain.joinToString("、") { it.label } +
+                        "；" + failures.joinToString("；")
+                )
+            }
+
+            val actual = sha256OfFile(part)
+            if (actual.equals(expected, ignoreCase = true)) break
+            // 续传过的 .part 可能来自另一个源（仓库 .apk 与 OSS .zip 字节不同），删掉从头再来一次
+            if (resumedAny && !freshRetry) {
+                freshRetry = true
+                resumedAny = false
+                part.delete()
+                continue
+            }
             part.delete()
             target.delete()
             throw UpdateException("校验失败：期望 " + expected + "，实际 " + actual)
         }
+
         if (target.exists() && !target.delete()) {
             part.delete()
             throw UpdateException("无法替换旧更新包：" + target.absolutePath)
@@ -206,19 +318,102 @@ object UpdateManager {
         target
     }
 
+    /** 单个源的一次请求；按 [resumePlan] 决定追加 / 截断 / 已下完 / 重来 */
+    private suspend fun downloadAttempt(
+        scope: CoroutineScope,
+        url: String,
+        part: File,
+        expectedSize: Long,
+        allowRange: Boolean,
+        onProgress: (Long, Long) -> Unit,
+        onResume: (Long) -> Unit
+    ): AttemptResult {
+        val existing = if (part.isFile) part.length() else 0L
+        val builder = Request.Builder().url(url)
+        if (allowRange && existing > 0L) builder.header("Range", "bytes=" + existing + "-")
+        return executeCancellable(builder.get().build()) { response ->
+            val code = response.code
+            if (code != 200 && code != 206 && code != 416) {
+                throw UpdateException("下载失败：HTTP " + code, code)
+            }
+            when (resumePlan(existing, code, expectedSize).action) {
+                ResumeAction.COMPLETE -> {
+                    onResume(existing)
+                    onProgress(existing, existing)
+                    AttemptResult.DONE
+                }
+                ResumeAction.RESTART -> {
+                    part.delete()
+                    AttemptResult.RETRY_FRESH
+                }
+                ResumeAction.APPEND -> {
+                    onResume(existing)
+                    writeBody(scope, response, part, true, existing, expectedSize, onProgress)
+                    AttemptResult.DONE
+                }
+                ResumeAction.TRUNCATE -> {
+                    onResume(0L)
+                    writeBody(scope, response, part, false, 0L, expectedSize, onProgress)
+                    AttemptResult.DONE
+                }
+            }
+        }
+    }
+
+    /** 把响应体写进 .part；[append] 为 true 时在 [startAt] 处追加 */
+    private fun writeBody(
+        scope: CoroutineScope,
+        response: Response,
+        part: File,
+        append: Boolean,
+        startAt: Long,
+        expectedSize: Long,
+        onProgress: (Long, Long) -> Unit
+    ) {
+        val body = response.body ?: throw UpdateException("下载失败：响应为空")
+        val contentLength = body.contentLength()
+        val total = if (contentLength > 0L) startAt + contentLength else expectedSize
+        var downloaded = startAt
+        body.byteStream().use { input ->
+            FileOutputStream(part, append).use { output ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                var pending = 0L
+                while (true) {
+                    scope.ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    downloaded += read
+                    pending += read
+                    if (pending >= BUFFER_SIZE) {
+                        pending = 0L
+                        onProgress(downloaded, total)
+                    }
+                }
+                output.flush()
+            }
+        }
+        onProgress(downloaded, if (total > 0L) total else downloaded)
+        if (downloaded <= 0L) throw UpdateException("下载失败：文件为空")
+    }
+
     /** 删除 cacheDir/update 下所有 .apk / .part（启动时调用） */
     fun cleanupOldApks(context: Context) {
         val dir = File(context.cacheDir, UPDATE_DIR)
         if (!dir.isDirectory) return
         val files = dir.listFiles() ?: return
+        // 断点续传要跨会话生效：只保留最近一次未下完的 .part，其余（完整 apk 与更老的 .part）全清
+        val newestPart = files
+            .filter { it.isFile && it.name.endsWith(PART_SUFFIX, ignoreCase = true) }
+            .maxByOrNull { it.lastModified() }
         for (file in files) {
             if (!file.isFile) continue
             val name = file.name
-            if (name.endsWith(APK_SUFFIX, ignoreCase = true) ||
-                name.endsWith(PART_SUFFIX, ignoreCase = true)
-            ) {
-                file.delete()
-            }
+            val isApk = name.endsWith(APK_SUFFIX, ignoreCase = true)
+            val isPart = name.endsWith(PART_SUFFIX, ignoreCase = true)
+            if (!isApk && !isPart) continue
+            if (isPart && file == newestPart) continue
+            file.delete()
         }
     }
 
@@ -362,6 +557,7 @@ object UpdateManager {
 }
 
 private const val COOLDOWN_PREFS = "saki_update"
+private const val KEY_SOURCE = "source"
 private const val KEY_CHECKED_VERSION = "checked_version_code"
 private const val KEY_CHECKED_AT = "checked_at"
 

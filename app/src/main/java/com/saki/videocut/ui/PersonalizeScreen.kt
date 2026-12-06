@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,9 +50,15 @@ import com.saki.videocut.UiState
 /**
  * 个性化页：外观 + 背景 + 顶栏 / 底栏不透明度。
  * 从「我的」页的入口进入，整页自带顶栏与返回按钮。
+ *
+ * warm 由 AppShell 提前创建（滚动状态预创建），不传时自己建一份。
  */
 @Composable
-fun PersonalizeScreen(state: UiState, vm: AppViewModel) {
+fun PersonalizeScreen(
+    state: UiState,
+    vm: AppViewModel,
+    warm: PersonalizeWarmState = rememberPersonalizeWarmState()
+) {
     val a = state.appearance
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -93,7 +97,7 @@ fun PersonalizeScreen(state: UiState, vm: AppViewModel) {
             }
         }
     ) { inner ->
-        val listState = rememberLazyListState()
+        val listState = warm.listState
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -145,7 +149,7 @@ fun PersonalizeScreen(state: UiState, vm: AppViewModel) {
                     Text("主题色", style = MaterialTheme.typography.labelLarge)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.horizontalScroll(warm.accentScroll),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AccentPresets.forEachIndexed { i, p ->
@@ -259,7 +263,7 @@ fun PersonalizeScreen(state: UiState, vm: AppViewModel) {
                     Spacer(modifier = Modifier.height(6.dp))
                     // 取色预览：提示色 / 导航条底色 / 条上文字
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.horizontalScroll(warm.previewScroll),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -350,7 +354,7 @@ fun PersonalizeScreen(state: UiState, vm: AppViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                     if (a.bgMode == 1) {
                         Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.horizontalScroll(warm.gradientScroll),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             GradientPresets.forEachIndexed { i, p ->

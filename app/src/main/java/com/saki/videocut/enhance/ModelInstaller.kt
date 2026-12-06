@@ -18,7 +18,7 @@ object ModelInstaller {
     private const val ASSET_ROOT = "enhance"
     private const val STAMP = ".installed_v1"
 
-    private val MODELS: List<Pair<String, List<String>>> = listOf(
+    private val MODELS: Map<String, List<String>> = mapOf(
         EnhanceNative.RIFE_SUBDIR to listOf("flownet.param", "flownet.bin"),
         EnhanceNative.UPSCALE_SUBDIR to listOf("model.param", "model.bin")
     )
@@ -81,8 +81,47 @@ object ModelInstaller {
                 if (!tmp.renameTo(finalFile)) {
                     throw IOException("无法写入 " + finalFile.absolutePath)
                 }
+                if (!finalFile.isFile || finalFile.length() <= 0L) {
+                    throw IOException("模型文件为空：" + finalFile.absolutePath)
+                }
             }
         }
-        File(root, STAMP).writeText("1")
+        try {
+            File(root, STAMP).writeText("1")
+        } catch (t: Throwable) {
+            // 磁盘满 / 只读目录时 writeText 会抛裸异常，这里统一成中文错误，并且不能留下「装好了」的假象
+            try {
+                File(root, STAMP).delete()
+            } catch (ignored: Throwable) {
+            }
+            throw IOException("无法写入模型安装标记：" + File(root, STAMP).absolutePath, t)
+        }
+    }
+
+    /**
+     * 某个模型子目录的 param/bin 是否成对存在且非空。
+     * 原生 loadModel 之前必须过这一关：缺文件时 ncnn 会直接返回错误码甚至在旧版本里崩。
+     */
+    fun modelFilesReady(root: File, subdir: String): Boolean {
+        val names = MODELS[subdir] ?: return false
+        val dir = File(root, subdir)
+        for (name in names) {
+            val f = File(dir, name)
+            if (!f.isFile || f.length() <= 0L) return false
+        }
+        return true
+    }
+
+    /**
+     * 返回真正装着模型的目录：先看 root/subdir，再看 root 本身（历史布局），都没有返回 null。
+     */
+    fun resolveModelDir(root: File, subdir: String): File? {
+        if (modelFilesReady(root, subdir)) return File(root, subdir)
+        val names = MODELS[subdir] ?: return null
+        for (name in names) {
+            val f = File(root, name)
+            if (!f.isFile || f.length() <= 0L) return null
+        }
+        return root
     }
 }

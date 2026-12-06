@@ -43,6 +43,10 @@ object ImageCache {
 
     fun peek(url: String): Bitmap? = mem.get(url)
 
+    private val localMem = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
     private fun diskFile(context: Context, url: String): File {
         val md5 = MessageDigest.getInstance("MD5").digest(url.toByteArray())
             .joinToString("") { "%02x".format(it) }
@@ -82,13 +86,17 @@ object ImageCache {
             bmp
         }
 
-    /** 本地图片（背景用），按 maxWidth 降采样，避免大图 OOM。 */
+    /** 本地图片（背景用），按 maxWidth 降采样，避免大图 OOM；同一 uri + 尺寸只解码一次。 */
     suspend fun loadLocal(context: Context, uri: String, maxWidth: Int = 1440): Bitmap? =
         withContext(Dispatchers.IO) {
-            runCatching {
+            val key = "local|" + uri + "|" + maxWidth
+            localMem.get(key)?.let { return@withContext it }
+            val bmp = runCatching {
                 val open = { context.contentResolver.openInputStream(android.net.Uri.parse(uri)) }
                 decodeSampled(open, maxWidth)
             }.getOrNull()
+            if (bmp != null) localMem.put(key, bmp)
+            bmp
         }
 }
 

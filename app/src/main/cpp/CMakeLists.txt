@@ -84,6 +84,17 @@ target_link_libraries(enhance_core PUBLIC ncnn)
 target_compile_definitions(enhance_core PRIVATE
     ENHANCE_ENABLE_VULKAN=$<BOOL:${ENHANCE_ENABLE_VULKAN}>)
 
+# ncnn 的 imported target 通过 INTERFACE_COMPILE_OPTIONS 传了 -fno-rtti -fno-exceptions，
+# 且依赖项的接口选项排在目标自身选项之后（实测命令行为 -fexceptions -fno-rtti -fno-exceptions），
+# 所以 target_compile_options(-fexceptions) 会被 -fno-exceptions 覆盖。这里直接把 -fno-exceptions
+# 从 ncnn 的接口选项里摘掉：enhance_core.cpp 需要 try/catch 拦 std::bad_alloc，
+# 否则异常穿过 JNI 会直接 terminate 崩进程。
+get_target_property(_ncnn_iface_opts ncnn INTERFACE_COMPILE_OPTIONS)
+if(_ncnn_iface_opts)
+    list(REMOVE_ITEM _ncnn_iface_opts "-fno-exceptions")
+    set_target_properties(ncnn PROPERTIES INTERFACE_COMPILE_OPTIONS "${_ncnn_iface_opts}")
+endif()
+
 # ncnn 20261020 预编译的 glslang 引用了 NDK 26 libc++ 未导出的 std::__ndk1::__hash_memory
 # （只影响运行时 SPIR-V 编译 / Vulkan 路径），这里补一份弱定义让链接通过。
 if(ANDROID)
