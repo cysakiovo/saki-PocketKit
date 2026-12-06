@@ -251,9 +251,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         var info = st.info ?: throw ExtractException("没有视频信息")
         var page = info.pages.getOrNull(st.pageIndex) ?: info.pages.firstOrNull()
             ?: throw ExtractException("该视频没有可用的分P")
-        val token = st.sessdata.ifBlank { null }
         val play = try {
-            r.extractor.fetchPlay(r.ref, page, 0, token)
+            // SESSDATA 只交给 B 站解析器；其它平台一律 null（见 sessionTokenFor）
+            r.extractor.fetchPlay(r.ref, page, 0, sessionTokenFor(r.extractor.platform, st.sessdata))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -269,7 +269,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             page = info.pages.getOrNull(idx) ?: info.pages.firstOrNull()
                 ?: throw ExtractException("该视频没有可用的分P")
             upd { it.copy(info = info, pageIndex = idx, cover = null) }
-            r.extractor.fetchPlay(p.ref, page, 0, token)
+            // 换了解析器：token 必须按新解析器的平台重新判定，不能复用上面那份
+            r.extractor.fetchPlay(p.ref, page, 0, sessionTokenFor(p.extractor.platform, st.sessdata))
         }
         val qn = play.streamFor(0)?.qualityId ?: play.currentQuality
         upd { it.copy(play = play, selectedQn = qn) }
@@ -1374,3 +1375,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             .onFailure { e -> notify("无法打开设置：" + (e.message ?: "")) }
     }
 }
+
+/**
+ * SESSDATA 只交给 B 站解析器；其它平台（腾讯 / 抖音 / 西瓜 / 小红书 / 快手 / WebView 兜底）一律拿 null。
+ * 纯函数，便于单测。
+ */
+internal fun sessionTokenFor(platform: Platform, sessdata: String): String? =
+    if (platform == Platform.BILI) sessdata.ifBlank { null } else null

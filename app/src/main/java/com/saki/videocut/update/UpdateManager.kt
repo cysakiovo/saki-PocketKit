@@ -2,6 +2,9 @@ package com.saki.videocut.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -27,8 +30,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 /**
- * 应用内更新：拉版本信息 -> 下载 APK -> 校验 SHA-256 -> 生成安装 Intent。
+ * 应用内更新：拉版本信息 -> 下载 APK -> 校验 SHA-256 -> 校验签名一致性 -> 生成安装 Intent。
  * 只做数据与文件层，不做任何 UI、不弹 Toast、不读 BuildConfig 以外的项目配置。
+ *
+ * 如实说明：SHA-256 摘要与安装包来自同一个更新源，只能防传输损坏与下载截断，
+ * 挡不住「更新源本身被替换」的篡改；真正的防篡改依赖安装前的签名一致性自检
+ * （[signatureVerdict]）与系统安装时的签名校验。
  */
 object UpdateManager {
 
@@ -307,6 +314,22 @@ object UpdateManager {
             throw UpdateException("校验失败：期望 " + expected + "，实际 " + actual)
         }
 
+        // 安装前签名一致性自检：SHA-256 与安装包同源，只能防传输损坏；
+        // 新包签名与已安装应用不一致（或读不到签名）时一律拒绝安装，不给系统安装器弹窗的机会。
+        when (signatureVerdict(installedSignatureDigests(context), archiveSignatureDigests(context, part))) {
+            SignatureVerdict.MATCH -> Unit
+            SignatureVerdict.MISMATCH -> {
+                part.delete()
+                target.delete()
+                throw UpdateException("签名不同，需卸载后重装")
+            }
+            SignatureVerdict.UNKNOWN -> {
+                part.delete()
+                target.delete()
+                throw UpdateException("无法读取更新包签名，已取消安装")
+            }
+        }
+
         if (target.exists() && !target.delete()) {
             part.delete()
             throw UpdateException("无法替换旧更新包：" + target.absolutePath)
@@ -450,6 +473,66 @@ object UpdateManager {
     }
 
     fun isNewer(remoteCode: Int, localCode: Int): Boolean = remoteCode > localCode
+
+    // ---------- 安装前签名一致性自检 ----------
+
+    /** 签名比对结论：一致 / 不一致（拒绝安装） / 读不到签名（保守起见同样拒绝） */
+    internal enum class SignatureVerdict { MATCH, MISMATCH, UNKNOWN }
+
+    /**
+     * 纯函数：把「已安装应用」与「下载到的新包」的签名证书摘要（SHA-256 十六进制）比一遍。
+     * 大小写、顺序、重复项都不影响结论；任一侧为空表示读不到签名，返回 [SignatureVerdict.UNKNOWN]。
+     */
+    internal fun signatureVerdict(installed: List<String>, candidate: List<String>): SignatureVerdict {
+        if (installed.isEmpty() || candidate.isEmpty()) return SignatureVerdict.UNKNOWN
+        val a = installed.map { it.lowercase() }.distinct().sorted()
+        val b = candidate.map { it.lowercase() }.distinct().sorted()
+        return if (a == b) SignatureVerdict.MATCH else SignatureVerdict.MISMATCH
+    }
+
+    /** 下载到的新包的签名证书摘要；读不到（包解析失败 / 无权限）返回空列表 */
+    private fun archiveSignatureDigests(context: Context, apk: File): List<String> = try {
+        val pm = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNATURES)
+        }
+        if (info == null) emptyList() else digestsOf(info)
+    } catch (t: Throwable) {
+        emptyList()
+    }
+
+    /** 当前已安装应用的签名证书摘要；读不到返回空列表 */
+    private fun installedSignatureDigests(context: Context): List<String> = try {
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES)
+        }
+        digestsOf(info)
+    } catch (t: Throwable) {
+        emptyList()
+    }
+
+    private fun digestsOf(info: PackageInfo): List<String> {
+        val signatures: Array<Signature>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = info.signingInfo
+            when {
+                signingInfo == null -> null
+                signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners
+                else -> signingInfo.signingCertificateHistory
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        }
+        return signatures?.map { sha256Hex(it.toByteArray()) } ?: emptyList()
+    }
 
     // ---------- 内部实现 ----------
 

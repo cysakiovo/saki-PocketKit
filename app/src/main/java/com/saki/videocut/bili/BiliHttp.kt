@@ -42,11 +42,15 @@ object BiliHttp {
     private object SessionCookieInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
-            val extra = request.tag(SessionCookie::class.java)?.value
-            if (extra.isNullOrBlank()) return chain.proceed(request)
             val existing = request.header("Cookie")
-            val merged = if (existing.isNullOrBlank()) extra else "$existing; $extra"
-            return chain.proceed(request.newBuilder().header("Cookie", merged).build())
+            val extra = request.tag(SessionCookie::class.java)?.value
+            // network interceptor：每次真实网络请求（含重定向后的请求）都会重跑，
+            // 所以按「当前请求的 host」判定，落到非 B 站域就不带 SESSDATA。
+            val merged = sessionCookieHeader(request.url.host, existing, extra)
+            if (merged == existing) return chain.proceed(request)
+            val builder = request.newBuilder()
+            if (merged == null) builder.removeHeader("Cookie") else builder.header("Cookie", merged)
+            return chain.proceed(builder.build())
         }
     }
 
@@ -217,4 +221,52 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
             cont.resumeWith(Result.success(response))
         }
     })
+}
+
+/** SESSDATA 允许发往的域（自身 + 任意子域）。 */
+private val BILI_SESSION_HOST_SUFFIXES = listOf("bilibili.com", "hdslb.com")
+
+/**
+ * 判定某个 host 能不能收到 B 站登录态 SESSDATA。纯函数，无网络、无 Android 依赖。
+ *
+ * 白名单依据（核对自现有调用点）：
+ *  - bilibili.com 及子域：BiliApi / SubtitleApi 的全部带 SESSDATA 请求都打 BiliHttp.API_BASE（api.bilibili.com）。
+ *  - hdslb.com 及子域：B 站自有静态 / CDN 域。SubtitleApi.fetchCues 会把 SESSDATA tag 到字幕文件地址，
+ *    而 subtitle_url 常是 aisubtitle.hdslb.com / i0.hdslb.com（见 SubtitleApi 顶部注释）。
+ *
+ * 其它 host 一律拒绝：evil.com、bilibili.com.evil.com、xbilibili.com 这类后缀 / 前缀仿冒都进不来。
+ */
+internal fun isBiliSessionHost(host: String?): Boolean {
+    val h = host?.trim()?.trimEnd('.')?.lowercase() ?: return false
+    if (h.isEmpty()) return false
+    // 只接受裸主机名：带端口、路径、userinfo 的写法一律拒绝。
+    if (h.any { it == ':' || it == '/' || it == '@' || it == '?' || it == '#' || it == ' ' }) return false
+    return BILI_SESSION_HOST_SUFFIXES.any { h == it || h.endsWith(".$it") }
+}
+
+/** 从 Cookie 头里摘掉 SESSDATA 这一对，其余原样保留；本来就没有则返回 null。 */
+internal fun stripSessionCookie(cookieHeader: String?): String? {
+    if (cookieHeader.isNullOrBlank()) return null
+    val kept = cookieHeader.split(';')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.substringBefore('=').trim().equals("SESSDATA", ignoreCase = true) }
+    return if (kept.isEmpty()) null else kept.joinToString("; ")
+}
+
+/**
+ * 计算实际要发出的 Cookie 头。
+ * host 不在白名单（[isBiliSessionHost]）时：tag 里的 SESSDATA 不附加，请求头里自带的 SESSDATA 也摘掉。
+ * 返回 null 表示不带 Cookie 头。
+ */
+internal fun sessionCookieHeader(host: String?, existing: String?, extra: String?): String? {
+    val allowed = isBiliSessionHost(host)
+    val add = if (allowed) extra?.trim()?.takeIf { it.isNotEmpty() } else null
+    val base = when {
+        !allowed -> stripSessionCookie(existing)
+        add == null -> existing?.takeIf { it.isNotBlank() }
+        // 已有 SESSDATA 时先摘掉再追加，避免 BiliApi 里 apiHeaders(sessdata) 与 tag 撞出两份
+        else -> stripSessionCookie(existing)
+    }
+    if (add == null) return base
+    return if (base.isNullOrBlank()) add else "$base; $add"
 }

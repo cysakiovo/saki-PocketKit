@@ -116,7 +116,9 @@ android {
     buildTypes {
         debug { isMinifyEnabled = false }
         release {
-            isMinifyEnabled = false
+            // A4：发布包开启代码混淆与资源压缩（只配置，不切换签名）
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val sc = signingConfigs.getByName("release")
             if (sc.storeFile != null) signingConfig = sc

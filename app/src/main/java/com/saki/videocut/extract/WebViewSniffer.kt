@@ -50,7 +50,7 @@ import kotlin.coroutines.resume
  * 线程：WebView 的创建 / loadUrl / evaluateJavascript / destroy 全部在主线程（withContext(Main)），
  * 协程取消时也在主线程 destroy（NonCancellable + Main）。
  *
- * 缓存：单条内存缓存，key = 页面 URL（+ cookie 摘要）+ 时间戳，60 秒内有效，
+ * 缓存：单条内存缓存，key = 页面 URL + 时间戳，60 秒内有效，
  * fetchInfo / fetchPlay 复用同一次页面加载；整段加载用 Mutex 串行化。
  *
  * ── JSON 抽链正则自检（/tmp/verify_json_regex.py，与下方实现逐条对应，实测结果）──
@@ -138,22 +138,22 @@ object WebViewSniffer {
     }
 
     /**
-     * 嗅探一个页面。60 秒内同一页面（同一 cookie）直接复用上次结果，不重复加载。
+     * 嗅探一个页面。60 秒内同一页面直接复用上次结果，不重复加载。
+     * 不接受任何登录凭据：WebView 会加载任意站点页面，B 站登录态绝不能进这条路径。
      * 整个加载过程用 Mutex 串行化，避免并发时同时开两个 WebView。
      */
     suspend fun sniff(
         context: Context,
         pageUrl: String,
-        cookie: String? = null,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS
     ): SniffResult {
-        val key = pageUrl + "|" + (cookie?.hashCode() ?: 0)
+        val key = pageUrl
         return cacheMutex.withLock {
             val hit = cache
             if (hit != null && hit.key == key && System.currentTimeMillis() - hit.at < CACHE_TTL_MS) {
                 return@withLock hit.result
             }
-            val fresh = load(context.applicationContext, pageUrl, cookie, timeoutMs)
+            val fresh = load(context.applicationContext, pageUrl, timeoutMs)
             cache = CacheEntry(key, System.currentTimeMillis(), fresh)
             fresh
         }
@@ -161,16 +161,15 @@ object WebViewSniffer {
 
     // ───────────────────────── 页面加载 ─────────────────────────
 
-    private suspend fun load(context: Context, pageUrl: String, cookie: String?, timeoutMs: Long): SniffResult {
+    private suspend fun load(context: Context, pageUrl: String, timeoutMs: Long): SniffResult {
         val state = SniffState(ExtractHttp.MOBILE_UA)
         var webView: WebView? = null
         try {
             webView = withContext(Dispatchers.Main) {
                 val wv = WebView(context)
-                configure(wv, state, pageUrl, cookie)
+                configure(wv, state, pageUrl)
                 val headers = LinkedHashMap<String, String>()
                 headers["User-Agent"] = ExtractHttp.MOBILE_UA
-                if (!cookie.isNullOrBlank()) headers["Cookie"] = cookie
                 wv.loadUrl(pageUrl, headers)
                 wv
             }
@@ -192,7 +191,7 @@ object WebViewSniffer {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun configure(webView: WebView, state: SniffState, pageUrl: String, cookie: String?) {
+    private fun configure(webView: WebView, state: SniffState, pageUrl: String) {
         val settings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -211,7 +210,6 @@ object WebViewSniffer {
         webView.setWebViewClient(SniffWebViewClient(state))
         runCatching {
             CookieManager.getInstance()?.setAcceptThirdPartyCookies(webView, true)
-            if (!cookie.isNullOrBlank()) CookieManager.getInstance()?.setCookie(pageUrl, cookie)
         }
     }
 

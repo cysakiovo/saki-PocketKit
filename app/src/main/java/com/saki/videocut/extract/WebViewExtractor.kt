@@ -28,10 +28,6 @@ object WebViewExtractor : Extractor {
     @Volatile
     private var appContext: Context? = null
 
-    /** 最近一次 fetchPlay 传进来的 token（cookie），让随后的 fetchInfo 复用同一份登录态与缓存 */
-    @Volatile
-    private var lastToken: String? = null
-
     /** 保存 applicationContext；在 AppViewModel.init 里调用一次。 */
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -124,7 +120,7 @@ object WebViewExtractor : Extractor {
 
     override suspend fun fetchInfo(ref: SourceRef): VideoInfo {
         val context = requireContext()
-        val result = WebViewSniffer.sniff(context, pageUrlOf(ref), lastToken)
+        val result = WebViewSniffer.sniff(context, pageUrlOf(ref))
         val rawTitle = result.ogTitle.ifBlank { result.title }
         val title = cleanTitle(rawTitle).ifBlank { ref.platform.label + "视频" }
         val durationSec = (result.durationMs / 1000L).toInt()
@@ -153,8 +149,8 @@ object WebViewExtractor : Extractor {
 
     override suspend fun fetchPlay(ref: SourceRef, page: VideoPage, quality: Int, token: String?): PlayResult {
         val context = requireContext()
-        if (!token.isNullOrBlank()) lastToken = token
-        val result = WebViewSniffer.sniff(context, pageUrlOf(ref), token)
+        // token 是 B 站登录凭据；WebView 兜底会加载任意站点页面，绝不能带进去，这里直接丢弃。
+        val result = WebViewSniffer.sniff(context, pageUrlOf(ref))
         val streams = WebViewSniffer.buildStreams(result)
         if (streams.isEmpty()) {
             throw ExtractException("没能从页面里嗅探到可下载的视频地址，可能需要登录或该页面不支持")

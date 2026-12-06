@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-files-path name="ext_files" path="." />
-    <files-path name="files" path="." />
-    <cache-path name="cache" path="." />
+    <!-- 只暴露应用内更新用的安装包目录 cacheDir/update/（UpdateManager.installIntent 走 FileProvider 分享） -->
+    <cache-path name="update" path="update/" />
 </paths>

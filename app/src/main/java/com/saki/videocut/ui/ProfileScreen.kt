@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.BuildConfig
 import com.saki.videocut.UiState
+import com.saki.videocut.data.SessdataIssue
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.update.UpdateSource
 import kotlinx.coroutines.delay
@@ -207,6 +208,9 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     val settingsStore = remember(context) { SettingsStore(context) }
     var privacyExpanded by remember { mutableStateOf(settingsStore.credentialPrivacyExpanded) }
 
+    // SESSDATA 加密读写状态：Keystore 不可用 / 解密失败时按未登录处理，并提示用户重填
+    var credentialIssue by remember { mutableStateOf(settingsStore.sessdataStatus()) }
+
     // 打开仓库主页：系统里没有浏览器时给出提示，不崩
     val openRepo: () -> Unit = {
         runCatching {
@@ -232,7 +236,10 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                 SectionCard("账号") {
                     OutlinedTextField(
                         value = state.sessdata,
-                        onValueChange = { vm.setSessdata(it) },
+                        onValueChange = {
+                            vm.setSessdata(it)
+                            credentialIssue = settingsStore.sessdataStatus()
+                        },
                         label = { Text("SESSDATA（可选，仅 B 站高清用）") },
                         placeholder = { Text("粘进来就好，不填也行") },
                         singleLine = true,
@@ -256,6 +263,18 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (credentialIssue != SessdataIssue.NONE) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (credentialIssue == SessdataIssue.READ_FAILED) {
+                                "本机安全存储不可用，或已保存的 SESSDATA 解密失败，当前按未登录处理，请重新填写 SESSDATA。"
+                            } else {
+                                "本机安全存储不可用，SESSDATA 没能加密保存，请重新填写。"
+                            },
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "只有 B 站高清才需要它：浏览器登录 bilibili.com，按 F12 → Application → Cookies，" +
@@ -304,7 +323,10 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，我们也不收集、不统计；" +
-                                    "它只在你解析 B 站高清时，随请求发给 B 站官方接口。卸载应用或清除应用数据即可彻底删除。",
+                                    "它只在你解析 B 站高清时，随请求发给 B 站官方接口。" +
+                                    "本机保存时用 Android 密钥库（AndroidKeyStore）做 AES/GCM 加密存储，密钥不出本机；" +
+                                    "应用已关闭系统备份（allowBackup=false），SESSDATA 不参与任何备份与迁移。" +
+                                    "卸载应用或清除应用数据即可彻底删除。",
                                 style = hintStyle,
                                 color = hintColor
                             )
