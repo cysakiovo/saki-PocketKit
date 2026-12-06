@@ -25,14 +25,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
+      - name: 定位预装 Android SDK 的 sdkmanager
+        run: |
+          # runner 镜像已自带 SDK 与 cmdline-tools；android-actions/setup-android@v3 会去装
+          # 早已下架的 tools 包并直接报错，这里改用预装的 sdkmanager。
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          test -x "$SDKMANAGER"
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --version
 
-      - name: 接受 SDK 许可
-        run: yes | sdkmanager --licenses > /dev/null
+      - name: 接受 SDK 许可并安装平台组件
+        run: |
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
 
       - name: 安装 NDK 26.1.10909125 与 CMake 3.22.1
-        run: sdkmanager --install "ndk;26.1.10909125" "cmake;3.22.1"
+        run: '"$sdkmanager" --install "ndk;26.1.10909125" "cmake;3.22.1"'
 
       - name: 缓存 Gradle
         uses: actions/cache@v4
