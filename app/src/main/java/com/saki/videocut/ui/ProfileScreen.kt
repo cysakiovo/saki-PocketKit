@@ -62,7 +62,7 @@ import kotlinx.coroutines.delay
 /** Bug 反馈 / 交流群 QQ 群号 */
 private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
 
-/** 开源仓库地址 */
+/** 源码仓库地址 */
 private const val REPO_URL = "https://github.com/cysakiovo/saki-videocut"
 
 private data class ThanksItem(
@@ -481,7 +481,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         color = hintColor
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("开源地址", style = MaterialTheme.typography.titleSmall)
+                    Text("源码仓库", style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier

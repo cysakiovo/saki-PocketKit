@@ -2,7 +2,9 @@
 
 粘贴一个视频链接，就能在手机上完成解析、在线预览、下载、剪辑、补帧与画质增强——文件与设置全部只存本机。
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+源码公开，仅限非商业用途；商用需另行获得作者书面授权。
+
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/开发与构建.md)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/开发与构建.md)
 [![Release](https://img.shields.io/badge/Release-v1.0.0-ff69b4.svg)](https://github.com/cysakiovo/saki-videocut/releases)
@@ -153,7 +155,7 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 - **只存本机**：SESSDATA、解析历史、外观设置、下载与导出的媒体文件全部保存在手机本机，不上传、不统计。完整说明见 [PRIVACY.md](PRIVACY.md)，应用内「我的 → 关于 → 隐私协议」可跳转查看。
 - **安全声明**：首次启动会弹出安全声明，同意后不再提示。
 - **可用性**：解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。
-- **性质**：本应用是个人开发作品，仅供学习交流使用，非必要不允许商用。
+- **性质**：本应用是个人开发作品，源码公开，仅供学习交流使用，仅限非商业用途；商用需另行获得作者书面授权。
 - **平台图标**：界面里的平台徽标用的是各平台 App 的真实图标，仅用于标识链接来源，版权与商标归各平台所有者所有，本项目不主张任何权利。
 
 ## 从源码构建
@@ -217,12 +219,14 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ### 1.0.0（2026-12-06）
 
-- 三源更新（国内镜像 / GitHub 直连 / 阿里云 OSS 兜底）+ 断点续传 + SHA-256 校验；补帧 / 增强闪退修复；个性化页预加载与共享轴转场；开源说明书与使用教程。
+- 三源更新（国内镜像 / GitHub 直连 / 阿里云 OSS 兜底）+ 断点续传 + SHA-256 校验；补帧 / 增强闪退修复；个性化页预加载与共享轴转场；源码公开说明书与使用教程。
 ## 许可证
 
-- 源码：[MIT](LICENSE)。
-- 第三方组件：各自许可证见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，应用内「我的 → 关于 → 鸣谢名单」同步列出。
-- 平台图标与商标归各平台所有者所有，本项目不主张任何权利。
+- 本项目自有源码：PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），自 1.0.2 起适用，全文见 [LICENSE](LICENSE)。
+- 第三方组件：各自适用其许可，见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，应用内「我的 → 关于 → 鸣谢名单」同步列出。
+- 历史版本：1.0.1 及更早版本仍按 MIT 使用，许可变更不追溯。
+- 平台图标与商标归各平台所有者所有，不在本项目授权范围内（见 D-11），本项目不主张任何权利。
+- 商用授权：沿用现有 QQ 群（1139161107）与 GitHub Issue 渠道，需作者书面授权。
 
 ## 给个 Star 吧
 

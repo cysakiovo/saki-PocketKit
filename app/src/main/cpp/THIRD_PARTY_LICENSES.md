@@ -7,8 +7,8 @@
 | 组件 | 形态 | 许可 | 用途 | 出处 |
 | --- | --- | --- | --- | --- |
 | ncnn 20261020 | arm64-v8a 静态库 + 头文件（`third_party/ncnn/arm64-v8a`） | BSD-3-Clause | 推理框架（CPU / Vulkan） | https://github.com/Tencent/ncnn ，二进制包 `ncnn-20261020-android-vulkan.zip` |
-| glslang | 随 ncnn 包附带的静态库（`libglslang.a` / `libMachineIndependent.a` / `libGenericCodeGen.a` / `libOSDependent.a` / `libglslang-default-resource-limits.a`） | BSD-3-Clause | 运行时把 `.comp` 编译成 SPIR-V（仅 Vulkan 路径） | https://github.com/KhronosGroup/glslang |
-| SPIRV-Tools | 随 ncnn 包附带的静态库（`libSPIRV.a`） | Apache-2.0 | SPIR-V 校验 / 优化 | https://github.com/KhronosGroup/SPIRV-Tools |
+| glslang | `libglslang.a`（41 个目标文件）+ `libglslang-default-resource-limits.a` + `include/glslang` 头文件；同包的 `libMachineIndependent.a` / `libGenericCodeGen.a` / `libOSDependent.a` 只是占位桩（各仅 stub.cpp.o） | BSD-3-Clause（主体）/ BSD-2-Clause / MIT / Apache-2.0 混合 | 运行时把 `.comp` 编译成 SPIR-V（仅 Vulkan 路径） | https://github.com/KhronosGroup/glslang |
+| SPIRV-Tools | 占位静态库 `libSPIRV.a`（仅 stub.cpp.o，不含 SPIRV-Tools 实现代码） | Apache-2.0 | 无（实现代码未随包分发） | https://github.com/KhronosGroup/SPIRV-Tools |
 | rife-ncnn-vulkan | 源码副本 `third_party/rife-ncnn-vulkan`（`rife.cpp` / `rife.h` / `rife_ops.h` / `warp.cpp` / `*.comp` / `generate_shader_comp_header.cmake`） | MIT | RIFE v4 补帧推理 | https://github.com/nihui/rife-ncnn-vulkan |
 | Practical-RIFE | rife-v4.6 权重 `flownet.param` / `flownet.bin` | MIT | 补帧模型权重 | https://github.com/hzwer/Practical-RIFE |
 | Real-ESRGAN | realesr-general-x4v3 权重 `model.param` / `model.bin` | BSD-3-Clause | 超分模型权重 | https://github.com/xinntao/Real-ESRGAN |
@@ -241,7 +241,12 @@ SOFTWARE.
 
 ## 6. glslang / SPIRV-Tools
 
-这两个组件以静态库形式随 ncnn 官方二进制包一起分发，其完整许可文本未随包附带，请以上游仓库为准：
+按随包实物核对（`third_party/ncnn/arm64-v8a/lib/`）：
 
-- glslang — BSD-3-Clause — https://github.com/KhronosGroup/glslang/blob/main/LICENSE.txt
-- SPIRV-Tools — Apache-2.0 — https://github.com/KhronosGroup/SPIRV-Tools/blob/main/LICENSE
+- glslang：`libglslang.a`（6,551,502 字节，41 个目标文件，glslang 真实实现）、`libglslang-default-resource-limits.a`（52,654 字节，2 个目标文件）与 `include/glslang` 头文件（`Include` / `MachineIndependent` / `Public` / `SPIRV` 与 `build_info.h`）随包分发。同包的 `libMachineIndependent.a` / `libGenericCodeGen.a` / `libOSDependent.a` 各 1,348 字节，只含一个 `stub.cpp.o`（只导出 `stub_library_function()`），是 ncnn 安卓包里的占位桩，不含 glslang 实现代码。
+- SPIRV-Tools：`libSPIRV.a`（1,348 字节）同样只含 `stub.cpp.o`，不含 SPIRV-Tools 实现代码，因此本工程没有随包分发 SPIRV-Tools 的实现。
+
+glslang 上游 `LICENSE.txt` 是多许可文件（3-Clause BSD 主体 / 2-Clause BSD / MIT / Apache License 2.0），已逐字复制到 `third_party/glslang-LICENSE.txt`，许可全文见该文件。上游出处：
+
+- glslang — BSD-3-Clause（主体）/ BSD-2-Clause / MIT / Apache-2.0 — https://github.com/KhronosGroup/glslang/blob/main/LICENSE.txt
+- SPIRV-Tools — Apache-2.0（实现代码未随包分发）— https://github.com/KhronosGroup/SPIRV-Tools/blob/main/LICENSE

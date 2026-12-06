@@ -5,7 +5,7 @@
 
 ## 1. 我们是谁
 
-saki-VideoCut 是个人开发者的非盈利开源作品，源码公开在
+saki-VideoCut 是个人开发者的非盈利、源码公开的个人作品，源码公开在
 https://github.com/cysakiovo/saki-videocut 。本政策说明这个应用会碰你的哪些数据、怎么碰。
 
 ## 2. 我们不收集什么
@@ -49,7 +49,7 @@ AndroidX Media3、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose、ncnn、
 ## 8. 使用提醒
 
 解析依赖各平台公开接口，可能因平台改版、风控或网络原因失败；涉及版权、敏感或受保护内容请勿提取。
-本应用非必要不允许商用。
+本应用及源码仅限非商业用途，商用需获得作者书面授权。
 
 ## 9. 政策变更
 

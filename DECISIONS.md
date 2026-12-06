@@ -160,9 +160,10 @@
 - 回退：删掉这段 CMake 即退回不能用 try/catch（会重新编译失败）。
 - 实测：1.0.0 构建 BUILD SUCCESSFUL，libenhance.so 正常打进 APK。
 
-## D-25 仓库 LICENSE（MIT）与应用内「非必要不允许商用」声明并存（2026-12-06，待主人决定）
+## D-25 仓库 LICENSE（MIT）与应用内「非必要不允许商用」声明并存（2026-12-06，已决（见 D-29））
 - 现状：仓库根 LICENSE 是 MIT（主人在 GitHub 网页创建），而应用内安全声明与 PRIVACY.md 写「非必要不允许商用」。
 - 处理：两处都保留，不擅自改 LICENSE；是否统一由主人决定。
+- 结论：已决（见 D-29）——仓库 LICENSE 自 1.0.2 起改为 PolyForm Noncommercial License 1.0.0，应用内安全声明与 PRIVACY.md 统一为「仅限非商业用途，商用需获得作者书面授权」。
 
 ## D-26 传给 native 的 modelDir 是模型根目录（2026-12-06）
 - 决定：Kotlin 侧把模型根目录（<filesDir>/enhance_models）传给 native loadModel，由 native 自己拼 rife-v4.6 / realesrgan 子目录；ModelInstaller.nativeModelDirCandidates 只在子目录模型齐全时才追加 root/<subdir> 作为旧原生兼容项。
@@ -181,3 +182,8 @@
 - 原因：主人要求（OSS 试用有读取次数限制，仓库路线希望随时能查）。
 - 回退：checkUpdate 改回无条件 cooldownRemainingMs(ctx)，markChecked 不传 source（残留的 checked_source 无害）。
 - 实测：UpdateCooldownSourceTest 6 例 + UpdateCooldownTest 6 例全绿；未真机验证。
+
+## D-29 仓库许可改为 PolyForm Noncommercial License 1.0.0（2026-12-06）
+- 决定：仓库根 LICENSE 自 1.0.2 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/Dialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
+- 原因：① 选型——PolyForm Noncommercial 是专为软件写的非商用许可，条款完整（含专利授权与终止条款），比「MIT + 应用内声明」更贴合「个人作品、不允许商用」的诉求；它属于源码公开（source-available）而非 OSI 意义上的开源许可，因此文案一律改用「源码公开」口径。② 审计结论——GPL 审计未发现任何文件照搬 GPL-3.0 项目，唯一与 GPL 仓库的实质共同片段是 `bili/Wbi.kt` 的 `mixinKeyEncTab` 64 项数值表，属 B 站 wbi 协议常量（事实数据），不是独创表达；`extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 与 `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）；贡献者审计显示全历史只有作者本人与已声明的自动化身份 saki-repo-manager[bot]，另有 1 个与作者同名但邮箱为 QQ 邮箱的身份（Initial commit）待作者确认是否本人；第三方组件许可均为宽松许可，已补齐缺失的许可全文（Apache-2.0、glslang、ncnn、rife-ncnn-vulkan）。审计报告保存在仓库外的工作笔记。
+- 回退：还原 LICENSE 为 MIT，并恢复 README.md、PRIVACY.md、ui/Dialogs.kt、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 的原措辞，即 revert 本阶段提交。
