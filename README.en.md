@@ -58,10 +58,10 @@ Editing, interpolation and upscaling always export to a new file; the original v
 | ![Local files](docs/screenshots/05-files.jpg) | ![History](docs/screenshots/10-history.jpg) |
 | Profile | About |
 | ![Profile](docs/screenshots/11-profile.jpg) | ![About](docs/screenshots/17-about-dev-note.jpg) |
-| Personalization | Settings |
-| ![Personalization](docs/screenshots/12-personalize.jpg) | ![Settings](docs/screenshots/18-settings.jpg) |
-| Settings · background tasks and diagnostics |  |
-| ![Settings · background tasks and diagnostics](docs/screenshots/19-settings-tasks.jpg) |  |
+| Personalization | Personalization · Background |
+| ![Personalization](docs/screenshots/12-personalize.jpg) | ![Personalization · Background](docs/screenshots/13-personalize-bg.jpg) |
+| Settings | Settings · background tasks and diagnostics |
+| ![Settings](docs/screenshots/18-settings.jpg) | ![Settings · background tasks and diagnostics](docs/screenshots/19-settings-tasks.jpg) |
 | Custom image background · Home | Custom image background · Local files |
 | ![Custom image background · Home](docs/screenshots/20-home-custom-bg.jpg) | ![Custom image background · Local files](docs/screenshots/21-files-custom-bg.jpg) |
 

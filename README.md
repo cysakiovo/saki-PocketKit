@@ -55,10 +55,10 @@
 | ![本地文件](docs/screenshots/05-files.jpg) | ![解析历史](docs/screenshots/10-history.jpg) |
 | 我的 | 关于 |
 | ![我的](docs/screenshots/11-profile.jpg) | ![关于](docs/screenshots/17-about-dev-note.jpg) |
-| 个性化 | 设置 |
-| ![个性化](docs/screenshots/12-personalize.jpg) | ![设置](docs/screenshots/18-settings.jpg) |
-| 设置 · 后台任务与诊断 |  |
-| ![设置 · 后台任务与诊断](docs/screenshots/19-settings-tasks.jpg) |  |
+| 个性化 | 个性化 · 背景 |
+| ![个性化](docs/screenshots/12-personalize.jpg) | ![个性化 · 背景](docs/screenshots/13-personalize-bg.jpg) |
+| 设置 | 设置 · 后台任务与诊断 |
+| ![设置](docs/screenshots/18-settings.jpg) | ![设置 · 后台任务与诊断](docs/screenshots/19-settings-tasks.jpg) |
 | 自定义图片背景 · 首页 | 自定义图片背景 · 本地文件 |
 | ![自定义图片背景 · 首页](docs/screenshots/20-home-custom-bg.jpg) | ![自定义图片背景 · 本地文件](docs/screenshots/21-files-custom-bg.jpg) |
 

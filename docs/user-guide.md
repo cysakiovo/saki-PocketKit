@@ -121,6 +121,10 @@
 
 ![个性化](screenshots/12-personalize.jpg)
 
+「背景」区块的完整选项（自定义图片、模糊 / 遮罩、卡片与播放页卡片透明度、恢复默认外观、顶栏 / 底栏不透明度）：
+
+![个性化 · 背景](screenshots/13-personalize-bg.jpg)
+
 换用「自定义图片」背景后的效果（首页与本地文件页）：
 
 ![自定义图片背景 · 首页](screenshots/20-home-custom-bg.jpg)
