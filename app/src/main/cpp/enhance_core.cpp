@@ -84,6 +84,8 @@ int g_threads_manual = 0;
 int g_tile = 256;
 // C3：CPU fp16（实验性），默认 false；只在超分（RealESRGAN）CPU 路径生效。
 bool g_fp16 = false;
+// 主机黄金帧测试用：是否允许 ncnn winograd 卷积（默认 true，App 行为不变）。
+bool g_winograd = true;
 // 最近一次 loadModel 是否因 fp16 与 fp32 误差超阈值而自动回退（UI 据此提示）。
 bool g_fp16_fallback = false;
 
@@ -458,7 +460,7 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
             std::unique_ptr<RealESRGAN> ref;
             if (wantFp16)
             {
-                ref.reset(new RealESRGAN(gpuid, threads, false));
+                ref.reset(new RealESRGAN(gpuid, threads, false, g_winograd));
                 if (ref->load(dir) != 0 || !selfCheckEsr(ref.get()))
                 {
                     // fp32 都起不来，说明模型文件本身有问题：本次按失败处理，不置「回退」标记。
@@ -471,7 +473,7 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
             bool ok = false;
             if (wantFp16 && ref)
             {
-                esr.reset(new RealESRGAN(gpuid, threads, true));
+                esr.reset(new RealESRGAN(gpuid, threads, true, g_winograd));
                 ok = esr->load(dir) == 0 && selfCheckEsr(esr.get());
                 if (!ok)
                 {
@@ -492,7 +494,7 @@ static bool loadModelLocked(int kind, const std::string& modelDir, bool useVulka
             }
             else if (!wantFp16)
             {
-                esr.reset(new RealESRGAN(gpuid, threads, false));
+                esr.reset(new RealESRGAN(gpuid, threads, false, g_winograd));
                 ok = esr->load(dir) == 0 && selfCheckEsr(esr.get());
             }
             // else：wantFp16 但 fp32 参考模型不可用 -> 保持 ok=false，走下面的失败收尾
@@ -621,6 +623,11 @@ void clearFp16Fallback()
 {
     std::lock_guard<std::mutex> lock(g_mutex);
     g_fp16_fallback = false;
+}
+
+void setWinograd(bool on)
+{
+    g_winograd = on;
 }
 
 void setTileSize(int px)

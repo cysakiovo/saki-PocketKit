@@ -142,10 +142,19 @@ bool runInference(const std::string& modelDir, std::vector<uint8_t>& out)
     out.assign((size_t)kOutW * kOutH * 3, 0);
 
     check(enhance::init(), "init()");
-    // 线程数在 loadModel 时固化：固定 1 线程 + 不分块 + 关 fp16，保证同一次构建下输出可复现
-    enhance::setThreads(1);
-    enhance::setTileSize(0);
+    // 线程数在 loadModel 时固化：默认固定 1 线程 + 不分块 + 关 fp16 + 开 winograd，保证同一次构建下输出可复现。
+    // 诊断用环境变量（CI 变体矩阵）：ENHANCE_TEST_THREADS / ENHANCE_TEST_TILE / ENHANCE_TEST_WINOGRAD。
+    const char* envThreads = std::getenv("ENHANCE_TEST_THREADS");
+    const char* envTile = std::getenv("ENHANCE_TEST_TILE");
+    const char* envWinograd = std::getenv("ENHANCE_TEST_WINOGRAD");
+    const int threads = envThreads ? std::atoi(envThreads) : 1;
+    const int tile = envTile ? std::atoi(envTile) : 0;
+    const bool winograd = envWinograd ? std::atoi(envWinograd) != 0 : true;
+    std::fprintf(stdout, "golden: config threads=%d tile=%d winograd=%d\n", threads, tile, winograd ? 1 : 0);
+    enhance::setThreads(threads);
+    enhance::setTileSize(tile);
     enhance::setFp16(false);
+    enhance::setWinograd(winograd);
     check(enhance::loadModel(enhance::KIND_UPSCALE, modelDir, false), "loadModel(UPSCALE, useVulkan=false)");
     check(enhance::backend(enhance::KIND_UPSCALE) == enhance::BACKEND_CPU, "backend == CPU");
     check(enhance::upscale(in.data(), kInW, kInH, kScale, out.data()), "upscale(32x32, 4.0)");

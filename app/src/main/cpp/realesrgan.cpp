@@ -16,7 +16,7 @@ const int kUpscaleFactor = 4;
 
 } // namespace
 
-RealESRGAN::RealESRGAN(int gpuid, int _num_threads, bool fp16)
+RealESRGAN::RealESRGAN(int gpuid, int _num_threads, bool fp16, bool winograd)
     : vkdev(0), num_threads(_num_threads)
 {
     vkdev = gpuid == -1 ? 0 : ncnn::get_gpu_device(gpuid);
@@ -26,6 +26,7 @@ RealESRGAN::RealESRGAN(int gpuid, int _num_threads, bool fp16)
     const bool cpuFp16 = fp16 && !vkdev;
 
     net.opt.num_threads = num_threads;
+    net.opt.use_winograd_convolution = winograd;
     net.opt.use_vulkan_compute = vkdev ? true : false;
     net.opt.use_fp16_packed = (vkdev || cpuFp16) ? true : false;
     net.opt.use_fp16_storage = (vkdev || cpuFp16) ? true : false;

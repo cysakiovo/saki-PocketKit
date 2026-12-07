@@ -90,6 +90,10 @@ bool fp16Supported();
 // 下一次 loadModel 生效；loadModel 里若 fp16 输出超阈值会自动回退并置 g_fp16=false。
 void setFp16(bool on);
 
+// 主机黄金帧测试用：是否允许 ncnn 的 winograd 卷积（默认 true，与 App 现有行为完全一致）。
+// false 时下一次 loadModel 构造 RealESRGAN 会把 net.opt.use_winograd_convolution 关掉。
+void setWinograd(bool on);
+
 // 当前 fp16 是否生效（请求开启 && CPU 支持 && 未被自动回退）。
 bool fp16Enabled();
 

@@ -5,6 +5,11 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      diag:
+        description: '诊断：额外跑黄金帧变体矩阵（winograd / 线程 / 分块 / 栈大小）'
+        type: boolean
+        default: false
 
 concurrency:
   group: native-host-${{ github.workflow }}-${{ github.ref }}
@@ -120,6 +125,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: 诊断：黄金帧变体矩阵
+        if: inputs.diag == true
+        run: |
+          set +e
+          sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+          BIN="$(find "${{ runner.temp }}" -maxdepth 5 -name enhance_golden_test -type f | head -n 1)"
+          MODEL="app/src/main/assets/enhance"
+          GOLDEN="app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm"
+          echo "BIN=$BIN"
+          lscpu | grep -E "Model name" | head -n 2
+          run() {
+            tag="$1"; shift
+            echo "===== VARIANT $tag ====="
+            env "$@" timeout 300 "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 5
+            echo "VARIANT $tag EXIT=${PIPESTATUS[0]}"
+          }
+          run plain ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
+          run nowinograd ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=0
+          run threads2 ENHANCE_TEST_THREADS=2 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
+          run threads4 ENHANCE_TEST_THREADS=4 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
+          run tile32 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=32 ENHANCE_TEST_WINOGRAD=1
+          run tile64 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=64 ENHANCE_TEST_WINOGRAD=1
+          run nowinograd_threads2 ENHANCE_TEST_THREADS=2 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=0
+          run ompstack64m ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1 OMP_STACKSIZE=64M
+          run ompnum1 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1 OMP_NUM_THREADS=1
+          echo "===== VARIANT ulimit_unlimited ====="
+          ( ulimit -s unlimited; timeout 300 "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 5; echo "VARIANT ulimit EXIT=${PIPESTATUS[0]}" )
+          echo "===== gdb：故障地址 / 当前指令 / 线程 ====="
+          gdb -batch -ex run -ex 'p $_siginfo._sifields._sigfault.si_addr' -ex 'x/8i $pc' -ex 'info threads' -ex 'bt 6' --args "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 45
+          exit 0
       - name: 判定结果
         run: |
           code="${{ steps.golden.outputs.exit_code }}"
