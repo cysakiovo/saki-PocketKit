@@ -274,3 +274,27 @@
 - 原因：原始 CI 基线为 108 条 `UnsafeOptInUsageError` + 4 条 `NewApi`；本轮中间态误用 Kotlin `@file:OptIn(...)` 时实测 111 条 `UnsafeOptInUsageError`（含 3 条文件注解行自身），`@OptIn` 对 Java 标记无效。`MediaStore.Downloads` 自 API 29 才可用，`java.util.Base64` 在 Android 需 API 26；`androidx.annotation.OptIn` 的 `markerClass` 直接接收 Java 注解类，可文件级生效且保持 URL-safe / 无 padding / 无换行的编码语义，不改变功能行为。
 - 回退：删除三处文件注解、`MediaStoreSaver` 的 SDK 分支与权限校验、`MainActivity` 的权限请求，并把 `MgtvExtractor` 的 `android.util.Base64` 改回 `java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(...)` 即可回到修复前（会恢复原 lint 错误）。
 - 实测：`./gradlew --no-daemon lintDebug` EXIT=0（本地报告 Error=0、Warning=17、Information=9，Warning 均为原有非阻塞项）；`testDebugUnitTest` EXIT=0（36 suite / 346 用例 / 0 失败 / 0 错误 / 0 跳过，编译期 2 条非阻塞 warning 未处理）；`assembleDebug` EXIT=0（`app/build/outputs/apk/debug/app-debug.apk` 46,743,877 字节）。`minSdk=24`、`targetSdk=35`、`versionCode=12`、`versionName=1.1.0` 未变。GitHub Actions 新 run、真机 MGTv 解析与 API 24–28 保存路径未验证，待作者实测。
+
+## D-40 主机侧 ncnn 与 enhance 强制纯 SSE2 指令集基线（ymm/zmm 兜底校验）
+
+日期：2026-12-07
+
+### 现象
+CI「Native Host Test」在 GitHub runner（ubuntu-24.04 / gcc 15.2 / cmake 4.5.1）上每次 push 都失败：enhance_golden_test 进程 SIGSEGV，gdb 显示崩在 ncnn::gemm_transB_packed_tile（winograd conv3x3s1）的 vmovaps %ymm12,(%rax)，si_addr=0x0。同一份代码本地（Intel Xeon / gcc 11.4）逐字节一致通过，ASan、UBSan、valgrind 全 0 报告。
+
+### 根因
+ncnn 的内存对齐是**每个编译单元按宏**决定的：src/allocator.h:26-30 的 NCNN_MALLOC_ALIGN（64 / 32 / 16）与 src/mat.h:14/127 的 #if __AVX__ / #if __AVX512F__。只要不同 TU 的 __AVX__ 不一致，就会出现「AVX 代码往 16 字节对齐的缓冲区写 vmovaps ymm」→ SIGSEGV。
+取证（run 47737088757）：NCNN_AVX*=OFF、flags.make 里没有 -mavx / -march、环境无 CXXFLAGS，但缓存库与 FORCE=1 全新重编的库 ymm 数都是 92649（排除缓存污染）；加 CXXFLAGS="-mno-avx -mno-avx2 -mno-fma -mno-f16c -mno-avx512f" 重编后 ymm=0，主机测试 + 黄金帧全绿（mean_abs 0.0000 / max_abs 1 / diff 2 字节）。「谁注入的 AVX」未能在日志里定位到具体来源（gcc 15.2 默认行为或源文件级选项均无留痕）。
+
+### 决策
+主机侧（仅 CI 的 x86 主机测试，不影响 ARM/NEON 真机路径）一律钉死纯 SSE2 基线：
+- tools/native-host/build_ncnn.sh：NCNN_OPTS 追加 -DCMAKE_CXX_FLAGS="-march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-f16c -mno-avx512f"；安装后用 tools/native-host/check_isa.sh 的 isa_check 校验 lib/*.a 的 ymm/zmm 必须为 0，不通过就不写 stamp（下次重编）。
+- tools/native-host/run_host_test.sh：enhance 侧 configure 加同样的 -DCMAKE_CXX_FLAGS；构建后同样 isa_check 校验 *.a / enhance_host_test / enhance_golden_test，不通过直接失败。
+- .github/workflows/native-host.yml：ncnn 缓存 key 追加 -isa-baseline（旧的非纯 SSE2 库不再命中）。
+
+### 怎么回退
+删掉 build_ncnn.sh / run_host_test.sh 里新增的 ISA_BASELINE_FLAGS 与两处 isa_check 调用、tools/native-host/check_isa.sh 与缓存 key 后缀即可；ncnn 自身配置（NCNN_SSE2=ON、其余 AVX*=OFF）未改。
+
+### 实测依据
+本地：isa_check 全部库 ymm/zmm=0；run_host_test.sh 全量 PASS: 0 项失败 / HOST TEST OK，golden fnv1a64=0x05c86acaa7934a8b、mean_abs=0.0000、max_abs=0、diff_bytes=0/49152。
+runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f136b、mean_abs=0.0000 (tol 1.00)、max_abs=1 (tol 8)、diff_bytes=2/49152。

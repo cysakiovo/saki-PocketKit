@@ -18,6 +18,7 @@
 #   AUTO_BUILD_NCNN       缺主机版 ncnn 时是否自动调用 build_ncnn.sh，默认 1
 # 退出码：0 通过；1 失败；2 黄金帧文件缺失（CI 据此生成并上传 artifact）；
 #       3 黄金帧测试进程被信号终止（崩溃，不是像素差异）。
+# 构建后会校验指令集基线（纯 SSE2，ymm/zmm 必须为 0），不满足直接失败。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -29,6 +30,11 @@ MODEL_DIR="${ENHANCE_MODEL_DIR:-$ROOT/app/src/main/assets/enhance}"
 GOLDEN="${ENHANCE_GOLDEN:-$CPP_DIR/testdata/golden/upscale_32x32_x4.ppm}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
 NCNN_CMAKE_DIR="$PREFIX/lib/cmake/ncnn"
+
+# 与 build_ncnn.sh 一致的 x86 指令集基线（纯 SSE2，不生成 AVX/AVX512）。
+# ncnn::Mat 的对齐按 __AVX__/__AVX512F__ 逐 TU 决定，两侧指令集必须一致，否则推理时 vmovaps SIGSEGV。
+ISA_BASELINE_FLAGS="${ISA_BASELINE_FLAGS:--march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-f16c -mno-avx512f}"
+source "$ROOT/tools/native-host/check_isa.sh"
 
 MODE="all"
 DUMP=""
@@ -61,12 +67,20 @@ fi
 echo "==> configure enhance（主机，ncnn_DIR=$NCNN_CMAKE_DIR）"
 cmake -S "$CPP_DIR" -B "$BUILD" \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_FLAGS="$ISA_BASELINE_FLAGS" \
   -Dncnn_DIR="$NCNN_CMAKE_DIR" \
   -DENHANCE_ENABLE_VULKAN=OFF \
   -DENHANCE_HOST_TEST_SRC="$CPP_DIR/enhance_host_test.cpp" \
   -DENHANCE_GOLDEN_TEST_SRC="$CPP_DIR/enhance_golden_test.cpp" || exit 1
 echo "==> build（-j$JOBS）"
 cmake --build "$BUILD" --parallel "$JOBS" || exit 1
+
+# 兜底校验：enhance 侧目标文件与测试二进制同样必须是纯 SSE2（不得出现 ymm/zmm）。
+echo "==> 校验指令集基线（不得出现 ymm/zmm）"
+if ! isa_check "$BUILD"/*.a "$BUILD"/enhance_host_test "$BUILD"/enhance_golden_test; then
+  isa_explain
+  exit 1
+fi
 
 if [ "$MODE" = "build-only" ]; then
   exit 0

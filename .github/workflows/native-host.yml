@@ -43,7 +43,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/native-host/ncnn-install
           # key 里带 ncnn 版本、CMake 版本与编译器版本：任一项变了就重新构建，不吃旧库
-          key: ${{ steps.toolchain.outputs.key }}
+          key: ${{ steps.toolchain.outputs.key }}-isa-baseline
 
       - name: 构建主机版 ncnn（命中缓存则跳过）
         run: bash tools/native-host/build_ncnn.sh

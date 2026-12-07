@@ -90,9 +90,24 @@ NCNN_OPTS=(
   "${SIMD_OPTS[@]}"
 )
 
+# x86 指令集基线：强制「纯 SSE2」，任何 TU 都不得生成 AVX / AVX512 指令。
+# 原因（2026-12-07 CI 实测）：GitHub runner（ubuntu-24.04 / gcc 15.2 / cmake 4.5.1）上，
+# 即使 NCNN_AVX*=OFF、flags.make 里没有 -mavx / -march，编出来的 libncnn.a 仍含 92649 条 ymm 指令。
+# ncnn 的内存对齐按 __AVX__ / __AVX512F__ 逐 TU 决定（src/allocator.h:26-30、src/mat.h:14/127），
+# 指令集与对齐不一致就会在推理时以 vmovaps 触发 SIGSEGV（si_addr=0x0）。
+# 实测：显式加下面这组基线后 ymm=0，主机测试 + 黄金帧全绿（mean_abs 0.0000 / max_abs 1 / diff 2 字节）。
+# 这些选项走 CMAKE_CXX_FLAGS（排在 target / source 级选项之前），若某个源文件被单独加了 -mavx，
+# 后者会覆盖这里；所以安装后还有一道 objdump 兜底校验。
+ISA_BASELINE_FLAGS="-march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-f16c -mno-avx512f"
+NCNN_OPTS+=("-DCMAKE_CXX_FLAGS=${ISA_BASELINE_FLAGS}")
+
 need() { command -v "$1" >/dev/null 2>&1 || { echo "缺少 $1" >&2; exit 1; }; }
 need git
 need cmake
+need objdump
+
+# 指令集基线校验（纯 SSE2，不得出现 ymm/zmm）：source 后用 isa_check / isa_explain
+source "$(dirname "${BASH_SOURCE[0]}")/check_isa.sh"
 
 CMAKE_VER="$(cmake --version | head -n1 | awk '{print $3}')"
 CXX_BIN="${CXX:-c++}"
@@ -124,5 +139,14 @@ echo "==> build ncnn（-j$JOBS）"
 cmake --build "$BUILD" --parallel "$JOBS" || exit 1
 echo "==> install ncnn -> $PREFIX"
 cmake --install "$BUILD" || exit 1
+
+# 兜底校验：装出来的静态库必须是纯 SSE2（不得出现 ymm / zmm）。
+# 校验不过就不写 stamp，下次会重新构建。
+echo "==> 校验指令集基线（不得出现 ymm/zmm）"
+if ! isa_check "$PREFIX"/lib/*.a; then
+  isa_explain
+  exit 1
+fi
+
 printf '%s' "$STAMP" > "$STAMP_FILE"
 echo "ncnn $VERSION 安装完成：$PREFIX"
