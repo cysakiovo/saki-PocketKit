@@ -83,20 +83,22 @@ import com.saki.videocut.Tab
 import com.saki.videocut.UiState
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 private data class NavItem(
     val tab: Tab,
     val selectedIcon: ImageVector,
     val icon: ImageVector,
-    val title: String
+    val titleRes: Int
 )
 
 private val navItems = listOf(
-    NavItem(Tab.HOME, Icons.Filled.Home, Icons.Outlined.Home, "saki-VideoCut"),
-    NavItem(Tab.FILES, Icons.Filled.Folder, Icons.Outlined.Folder, "本地文件"),
-    NavItem(Tab.TOOLS, Icons.Filled.Build, Icons.Outlined.Build, "工具"),
-    NavItem(Tab.HISTORY, Icons.Filled.History, Icons.Outlined.History, "解析历史"),
-    NavItem(Tab.ME, Icons.Filled.Person, Icons.Outlined.Person, "我的")
+    NavItem(Tab.HOME, Icons.Filled.Home, Icons.Outlined.Home, R.string.app_nav_title_home),
+    NavItem(Tab.FILES, Icons.Filled.Folder, Icons.Outlined.Folder, R.string.app_nav_title_files),
+    NavItem(Tab.TOOLS, Icons.Filled.Build, Icons.Outlined.Build, R.string.app_nav_title_tools),
+    NavItem(Tab.HISTORY, Icons.Filled.History, Icons.Outlined.History, R.string.app_nav_title_history),
+    NavItem(Tab.ME, Icons.Filled.Person, Icons.Outlined.Person, R.string.app_nav_title_me)
 )
 
 /**
@@ -186,6 +188,7 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                 }
             }
             // 三个全屏页共用一次交叉淡入淡出：原来硬切会让新页首帧直接顶掉旧页，观感生硬
+            is Screen.Settings -> SettingsScreen(state, vm)
             is Screen.Player, is Screen.Editor, is Screen.Enhance -> AnimatedContent(
                 targetState = s,
                 transitionSpec = {
@@ -241,7 +244,7 @@ private fun TabScaffold(
             if (showTopBar) {
                 Column {
                     TopAppBar(
-                        title = { Text(current.title, fontWeight = FontWeight.SemiBold) },
+                        title = { Text(stringResource(current.titleRes), fontWeight = FontWeight.SemiBold) },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = barSurfaceColor(state.appearance.barAlpha),
                             titleContentColor = LocalOnBar.current,
@@ -306,7 +309,7 @@ private fun TabScaffold(
                                         icon = {
                                             Icon(
                                                 imageVector = if (selected) n.selectedIcon else n.icon,
-                                                contentDescription = n.tab.label,
+                                                contentDescription = stringResource(n.tab.labelRes),
                                                 modifier = Modifier.onGloballyPositioned { coords ->
                                                     if (index == 0) {
                                                         val center = coords.positionInRoot().y +
@@ -316,7 +319,7 @@ private fun TabScaffold(
                                                 }
                                             )
                                         },
-                                        label = { Text(n.tab.label) },
+                                        label = { Text(stringResource(n.tab.labelRes)) },
                                         colors = NavigationBarItemDefaults.colors(
                                             indicatorColor = Color.Transparent,
                                             selectedIconColor = LocalHintColor.current,
@@ -453,13 +456,13 @@ private fun SideRail(
                 ) {
                     Icon(
                         imageVector = if (selected) n.selectedIcon else n.icon,
-                        contentDescription = n.tab.label,
+                        contentDescription = stringResource(n.tab.labelRes),
                         tint = fg,
                         modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
                     )
                     if (!collapsed) {
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text(text = n.tab.label, color = fg, style = MaterialTheme.typography.labelLarge)
+                        Text(text = stringResource(n.tab.labelRes), color = fg, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

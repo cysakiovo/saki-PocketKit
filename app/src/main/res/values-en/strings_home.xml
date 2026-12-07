@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Parse card -->
+    <string name="home_parse_hint_1">Drop a link here</string>
+    <string name="home_parse_hint_2">BV and av IDs work too</string>
+    <string name="home_parse_hint_3">Looks lonely in here, paste one</string>
+    <string name="home_parse_hint_4">Paste what you want to watch</string>
+    <string name="home_parse_hint_5">Where is the link? Still empty</string>
+    <string name="home_parse_hint_6">Copied it? Paste it here</string>
+    <string name="home_paste_link_title">Paste video link</string>
+    <string name="home_select_platform">Select platform</string>
+    <string name="home_clear">Clear</string>
+    <string name="home_platform_hint">Platform set: %1$s (tap the tile to switch back to auto-detect)</string>
+    <string name="home_paste">Paste</string>
+    <string name="home_parse">Parse</string>
+    <string name="home_bili_hint">B 站 also supports BV / av IDs, b23.tv short links and multi-part links</string>
+    <string name="home_overseas_hint">Parsing overseas videos needs your own proxy</string>
+    <!-- Platforms card -->
+    <string name="home_supported_platforms">Supported platforms</string>
+    <string name="home_collapse">Collapse</string>
+    <string name="home_expand_all">Expand all</string>
+    <string name="home_generic_fallback">Generic web parsing and a WebView fallback are also available</string>
+    <string name="home_auto_detect">Auto-detect</string>
+    <string name="home_selected">Selected</string>
+    <!-- Recent / empty state -->
+    <string name="home_recent">Recent</string>
+    <string name="home_all">All</string>
+    <string name="home_empty_hint">No videos parsed yet, paste a link to try</string>
+    <!-- Video detail -->
+    <string name="home_video_detail">Video details</string>
+    <string name="home_pages_count">%1$d parts</string>
+    <string name="home_preview_online">Preview</string>
+    <string name="home_download_mp4">Download MP4</string>
+    <string name="home_download_cover">Download cover</string>
+    <string name="home_extract_subtitles">Extract subtitles (B 站 only for now)</string>
+    <!-- Parts -->
+    <string name="home_pages_title">Parts</string>
+    <string name="home_deselect_all">Deselect all</string>
+    <string name="home_select_all">Select all</string>
+    <string name="home_download_selected">Download %1$d selected</string>
+    <string name="home_pages_hint">Tap a name to switch the current part (preview / single download); tick several to download them at once. After downloading you can switch parts in Local playback.</string>
+    <!-- Quality -->
+    <string name="home_quality_title">Quality</string>
+    <string name="home_quality_login_required">%1$s (login required)</string>
+    <string name="home_estimated_size">%1$s · approx. %2$s</string>
+    <string name="home_sessdata_hint">Higher quality on B 站 needs SESSDATA. Fill it in on the Profile tab (tap here for a guide)</string>
+
+    <!-- Local files -->
+    <string name="files_delete_title">Delete file</string>
+    <string name="files_delete_confirm">Delete "%1$s"? This cannot be undone.</string>
+    <string name="files_delete">Delete</string>
+    <string name="files_cancel">Cancel</string>
+    <string name="files_enhance_title">Frame interpolation / Enhance</string>
+    <string name="files_enhance_warning">This feature is demanding on your device:\n\n· It runs at full load for a long time, so the phone heats up and the battery drains very fast\n· Large or long videos use a lot of data, so connecting to Wi-Fi is strongly recommended\n· Plug in the charger and close background apps before starting\n\nContinue anyway?</string>
+    <string name="files_enhance_continue">Continue anyway</string>
+    <string name="files_local_files">Local files</string>
+    <string name="files_header_summary">%1$s files · %2$s in total</string>
+    <string name="files_refresh">Refresh</string>
+    <string name="files_import">Import</string>
+    <string name="files_filter_all">All</string>
+    <string name="files_filter_video">Video</string>
+    <string name="files_filter_audio">Audio</string>
+    <string name="files_filter_image">Images</string>
+    <string name="files_incomplete">File incomplete</string>
+    <string name="files_incomplete_hint">The file is incomplete. Playback will fail at the missing part, so re-downloading is recommended.</string>
+    <string name="files_play">Play</string>
+    <string name="files_edit">Edit</string>
+    <string name="files_save_album">Save to album</string>
+    <string name="files_enhance_entry">Interpolate/Enhance</string>
+    <string name="files_empty_none">No local files yet. Tap Import in the top right to add some.</string>
+    <string name="files_empty_video">No video files</string>
+    <string name="files_empty_audio">No audio files</string>
+    <string name="files_empty_image">No image files</string>
+
+    <!-- History -->
+    <string name="history_search_placeholder">Search title, BV ID, uploader or link</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_source_all">All</string>
+    <string name="history_sort_time">Time</string>
+    <string name="history_sort_duration">Duration</string>
+    <string name="history_sort_size">Video size</string>
+    <string name="history_total_count">%1$d items</string>
+    <string name="history_clear_history">Clear history</string>
+    <string name="history_empty">No parse history yet</string>
+    <string name="history_no_match">No matching history</string>
+    <string name="history_clear_title">Clear parse history?</string>
+    <string name="history_clear_confirm">%1$d items. This cannot be undone.</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_copy_link">Copy link</string>
+    <string name="history_preview_online">Preview</string>
+    <string name="history_delete">Delete</string>
+</resources>

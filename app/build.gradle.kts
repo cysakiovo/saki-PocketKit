@@ -22,12 +22,19 @@ val updateScheme: String = ((project.findProperty("update.scheme") as String?) ?
 
 /**
  * 生成 network_security_config.xml：
- * 基础配置保持明文放行（腾讯/搜狐/爱奇艺/优酷等解析接口仍是 http://），
- * 只给更新主机单独开一个 domain-config，改主机不用动 manifest。
+ * base-config 一律禁止明文（cleartextTrafficPermitted="false"），
+ * 只有 app/cleartext-hosts.txt 里列出的主机（腾讯/搜狐/爱奇艺/优酷的 http 解析接口）
+ * 和更新主机（gradle.properties 的 update.host）单独开 domain-config 放行 http。
+ * 增删明文主机只改 app/cleartext-hosts.txt，不用动 manifest。
  */
 abstract class GenerateNetworkSecurityConfig : DefaultTask() {
     @get:Input
     abstract val host: Property<String>
+
+    /** 明文白名单清单：app/cleartext-hosts.txt，一行一个主机，# 开头是注释。 */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val cleartextHostsFile: RegularFileProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -35,20 +42,28 @@ abstract class GenerateNetworkSecurityConfig : DefaultTask() {
     @TaskAction
     fun generate() {
         val h = host.get()
-        val domain = if (h.isEmpty() || h == "update.example.invalid") "" else
+        val cleartextHosts = cleartextHostsFile.get().asFile.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+        val domains = buildList {
+            if (h.isNotEmpty() && h != "update.example.invalid") add(h)
+            addAll(cleartextHosts)
+        }.distinct()
+        val domainConfigs = domains.joinToString("") { d ->
             "    <domain-config cleartextTrafficPermitted=\"true\">\n" +
-                "        <domain includeSubdomains=\"false\">$h</domain>\n" +
+                "        <domain includeSubdomains=\"false\">$d</domain>\n" +
                 "    </domain-config>\n"
+        }
         val xml = buildString {
             append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-            append("<!-- 由 app/build.gradle.kts 自动生成；更新主机来自 gradle.properties 的 update.host -->\n")
+            append("<!-- 由 app/build.gradle.kts 自动生成；明文白名单来自 app/cleartext-hosts.txt，更新主机来自 gradle.properties 的 update.host -->\n")
             append("<network-security-config>\n")
-            append("    <base-config cleartextTrafficPermitted=\"true\">\n")
+            append("    <base-config cleartextTrafficPermitted=\"false\">\n")
             append("        <trust-anchors>\n")
             append("            <certificates src=\"system\" />\n")
             append("        </trust-anchors>\n")
             append("    </base-config>\n")
-            append(domain)
+            append(domainConfigs)
             append("</network-security-config>\n")
         }
         val dir = outputDir.get().asFile.resolve("xml")
@@ -70,8 +85,8 @@ android {
         applicationId = "com.saki.videocut"
         minSdk = 24
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.2.0"
+        versionCode = 15
+        versionName = "1.4.0"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
@@ -153,6 +168,7 @@ androidComponents {
             "generate" + variant.name.replaceFirstChar { it.uppercase() } + "NetworkSecurityConfig"
         ) {
             host.set(updateHost)
+            cleartextHostsFile.set(layout.projectDirectory.file("cleartext-hosts.txt"))
             outputDir.set(layout.buildDirectory.dir("generated/res/nsc/" + variant.name))
         }
         variant.sources.res?.addGeneratedSourceDirectory(task, GenerateNetworkSecurityConfig::outputDir)

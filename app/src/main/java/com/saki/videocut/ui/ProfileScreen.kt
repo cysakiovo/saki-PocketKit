@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,7 +59,18 @@ import com.saki.videocut.UiState
 import com.saki.videocut.data.SessdataIssue
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.update.UpdateSource
+import com.saki.videocut.util.DiagnosticsInput
+import com.saki.videocut.util.ErrorRecord
+import com.saki.videocut.util.androidDiagnosticsCollector
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 /** Bug 反馈 / 交流群 QQ 群号 */
 private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
@@ -377,67 +389,38 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                     }
                 }
             }
-
             item {
-                SectionCard("应用版本") {
+                SectionCard("") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { vm.openSettings() }
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "当前版本 " + BuildConfig.VERSION_NAME,
+                                text = stringResource(R.string.settings_entry_title),
                                 style = MaterialTheme.typography.titleSmall
                             )
                             Text(
-                                text = "版本号 " + BuildConfig.VERSION_CODE,
+                                text = stringResource(R.string.settings_entry_desc),
                                 style = hintStyle,
                                 color = hintColor
                             )
                         }
-                        Button(
-                            onClick = { vm.checkUpdate(manual = true) },
-                            enabled = !state.update.checking
-                        ) {
-                            Text(if (state.update.checking) "检查中…" else "检查更新")
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text("更新源", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        UpdateSource.entries.forEach { src ->
-                            FilterChip(
-                                selected = state.update.source == src,
-                                onClick = { vm.setUpdateSource(src) },
-                                label = { Text(src.label) }
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "有梯子使用直连，没梯子使用镜像；镜像失败会自动换 OSS 兜底。",
-                        style = hintStyle,
-                        color = hintColor
-                    )
-                    val updateError = state.update.error
-                    if (!updateError.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "更新出错：" + updateError,
-                            style = hintStyle,
-                            color = MaterialTheme.colorScheme.error
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.settings_entry_title),
+                            tint = hintColor
                         )
                     }
                 }
             }
 
-            item {
+
+                        item {
                 SectionCard("关于") {
                     var copied by remember { mutableStateOf(false) }
                     LaunchedEffect(copied) {

@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.UiState
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 /**
  * 字幕提取对话框：字幕轨选择 + 正文预览 + 复制 / 下载 txt。目前仅支持 B 站。
@@ -40,9 +42,10 @@ import com.saki.videocut.UiState
 fun SubtitleDialog(state: UiState, vm: AppViewModel) {
     if (!state.subtitleOpen) return
     val context = LocalContext.current
+    val copiedMsg = stringResource(R.string.subtitle_copied)
     AlertDialog(
         onDismissRequest = { vm.closeSubtitles() },
-        title = { Text("字幕提取") },
+        title = { Text(stringResource(R.string.subtitle_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (state.subtitleLoading) {
@@ -53,7 +56,7 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "正在加载字幕",
+                            text = stringResource(R.string.subtitle_loading),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -84,7 +87,7 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                 } else if (!state.subtitleLoading) {
                     Text(
-                        text = "没有可用字幕（目前仅支持 B 站；B 站字幕可能需要先在「我的」页填 SESSDATA）",
+                        text = stringResource(R.string.subtitle_none),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -103,7 +106,7 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                         ) {
                             if (state.subtitleText.isBlank()) {
                                 Text(
-                                    text = "（暂无字幕内容）",
+                                    text = stringResource(R.string.subtitle_empty),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -119,7 +122,7 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "共 " + state.subtitleCues.size + " 条",
+                    text = stringResource(R.string.subtitle_cue_count, state.subtitleCues.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -134,16 +137,16 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("subtitle", state.subtitleText))
-                        vm.notify("字幕已复制")
+                        vm.notify(copiedMsg)
                     }
                 ) {
-                    Text("复制")
+                    Text(stringResource(R.string.subtitle_copy))
                 }
                 TextButton(onClick = { vm.saveSubtitleTxt() }) {
-                    Text("下载 txt")
+                    Text(stringResource(R.string.subtitle_download_txt))
                 }
                 TextButton(onClick = { vm.closeSubtitles() }) {
-                    Text("关闭")
+                    Text(stringResource(R.string.subtitle_close))
                 }
             }
         }

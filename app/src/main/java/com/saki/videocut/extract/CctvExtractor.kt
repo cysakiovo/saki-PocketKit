@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    专辑标题 / 台标 / 频道在 https://tv.cctv.com/v/vs2/{VIDA}.html 的
  *    video_album_title / video_album_logo / play_channel 里。
  * 3. 播放接口（无签名、无 Cookie）：
- *    http://vdn.apps.cntv.cn/api/getHttpVideoInfo.do?pid={guid}&url={URL 编码页面地址}&idl=32&idlr=32&modifyed=false
+ *    https://vdn.apps.cntv.cn/api/getHttpVideoInfo.do?pid={guid}&url={URL 编码页面地址}&idl=32&idlr=32&modifyed=false
  *    返回 ack="yes" / title / image / play_channel / video.totalLength（字符串秒）/
  *    manifest{hls_h5e_url, hls_enc_url, hls_enc2_url} / hls_url。
  *    注意：video.chapters* 与 lowChapters 里的 url 全是空字符串，mp4 直链方案不可用，只能走 HLS。
@@ -335,7 +335,7 @@ object CctvExtractor : Extractor {
     private suspend fun loadInfo(ref: SourceRef): JsonObject {
         cache[ref.id]?.let { return it }
         val pageUrl = ref.url.ifBlank { REFERER }
-        val api = "http://vdn.apps.cntv.cn/api/getHttpVideoInfo.do?pid=" + ref.id +
+        val api = "https://vdn.apps.cntv.cn/api/getHttpVideoInfo.do?pid=" + ref.id +
             "&url=" + URLEncoder.encode(pageUrl, "UTF-8") + "&idl=32&idlr=32&modifyed=false"
         val json = runCatching { ExtractHttp.getJson(api, ExtractHttp.headers(referer = REFERER)) }
             .getOrElse { throw ExtractException("央视频播放接口请求失败：" + (it.message ?: "网络错误")) }

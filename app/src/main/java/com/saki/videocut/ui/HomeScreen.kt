@@ -86,6 +86,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 @Composable
 fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
@@ -146,12 +148,12 @@ fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
 
 /** 空白输入框的占位文案：进入页面随机一条，清空后再换一条（不含 emoji）。 */
 private val ParseHints = listOf(
-    "把链接丢进来吧",
-    "BV 号、av 号也认",
-    "空着怪寂寞的，贴一个",
-    "想看什么，粘过来",
-    "链接呢，锅里还空着",
-    "复制好了就粘这里"
+    R.string.home_parse_hint_1,
+    R.string.home_parse_hint_2,
+    R.string.home_parse_hint_3,
+    R.string.home_parse_hint_4,
+    R.string.home_parse_hint_5,
+    R.string.home_parse_hint_6
 )
 
 @Composable
@@ -171,7 +173,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         hadInput = !empty
     }
     val hintPlatform = if (state.platformHint.isBlank()) null else Platform.fromId(state.platformHint)
-    SectionCard(title = "粘贴视频链接", modifier = modifier) {
+    SectionCard(title = stringResource(R.string.home_paste_link_title), modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +190,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                 if (hintPlatform == null) {
                     Icon(
                         imageVector = Icons.Outlined.Public,
-                        contentDescription = "选择平台",
+                        contentDescription = stringResource(R.string.home_select_platform),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
@@ -201,11 +203,11 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                 onValueChange = { vm.setInput(it) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
-                placeholder = { Text(ParseHints[hintIndex]) },
+                placeholder = { Text(stringResource(ParseHints[hintIndex])) },
                 trailingIcon = {
                     if (state.input.isNotEmpty()) {
                         IconButton(onClick = { vm.setInput("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "清空")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.home_clear))
                         }
                     }
                 },
@@ -226,7 +228,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         if (hintPlatform != null) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "已指定平台：" + hintPlatform.label + "（点方块可改回自动识别）",
+                text = stringResource(R.string.home_platform_hint, hintPlatform.label),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -248,7 +250,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("粘贴")
+                Text(stringResource(R.string.home_paste))
             }
             Button(
                 onClick = {
@@ -266,18 +268,18 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                 }
-                Text("解析")
+                Text(stringResource(R.string.home_parse))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "B 站另支持 BV 号 / av 号 / b23.tv 短链 / 分P 链接",
+            text = stringResource(R.string.home_bili_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "解析境外视频需自行准备梯子",
+            text = stringResource(R.string.home_overseas_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -344,13 +346,13 @@ private fun PlatformsCard(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "支持的平台",
+                text = stringResource(R.string.home_supported_platforms),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "收起" else "展开全部")
+                Text(stringResource(if (expanded) R.string.home_collapse else R.string.home_expand_all))
                 Spacer(modifier = Modifier.width(2.dp))
                 Icon(
                     imageVector = Icons.Default.ExpandMore,
@@ -387,7 +389,7 @@ private fun PlatformsCard(modifier: Modifier = Modifier) {
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "另有通用网页解析与 WebView 兜底",
+                    text = stringResource(R.string.home_generic_fallback),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -432,7 +434,7 @@ private fun PlatformPickerSheet(
         sheetState = rememberModalBottomSheetState()
     ) {
         Text(
-            text = "选择平台",
+            text = stringResource(R.string.home_select_platform),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -485,7 +487,7 @@ private fun PlatformPickerRow(platform: Platform?, selected: Boolean, onClick: (
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
-            text = platform?.label ?: "自动识别",
+            text = platform?.label ?: stringResource(R.string.home_auto_detect),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f)
@@ -493,7 +495,7 @@ private fun PlatformPickerRow(platform: Platform?, selected: Boolean, onClick: (
         if (selected) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "已选中",
+                contentDescription = stringResource(R.string.home_selected),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
@@ -511,12 +513,12 @@ private fun RecentCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mo
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "最近解析",
+                text = stringResource(R.string.home_recent),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { vm.setTab(Tab.HISTORY) }) { Text("全部") }
+            TextButton(onClick = { vm.setTab(Tab.HISTORY) }) { Text(stringResource(R.string.home_all)) }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Row(
@@ -575,7 +577,7 @@ private fun EmptyHint() {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "还没有解析过视频，粘贴一个链接试试",
+            text = stringResource(R.string.home_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -588,7 +590,7 @@ private fun EmptyHint() {
 @Composable
 private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
     val ready = state.play != null
-    SectionCard(title = "视频详情", modifier = Modifier.animateContentSize()) {
+    SectionCard(title = stringResource(R.string.home_video_detail), modifier = Modifier.animateContentSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -602,7 +604,7 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
             )
             if (info.pages.size > 1) {
                 CornerBadge(
-                    text = "共 " + info.pages.size + " P",
+                    text = stringResource(R.string.home_pages_count, info.pages.size),
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp)
@@ -647,7 +649,7 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("在线预览", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.home_preview_online), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             Button(
                 onClick = { vm.downloadCurrent() },
@@ -655,14 +657,14 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("下载 MP4", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.home_download_mp4), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             OutlinedButton(
                 onClick = { vm.downloadCover() },
                 contentPadding = PaddingValues(horizontal = 4.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("下载封面", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.home_download_cover), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -676,7 +678,7 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("提取字幕（目前仅支持 B 站）", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(stringResource(R.string.home_extract_subtitles), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
@@ -703,7 +705,7 @@ private fun CornerBadge(text: String, modifier: Modifier = Modifier) {
 private fun PagesCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
     val picked = remember(info) { mutableStateListOf<Int>() }
     val allPicked = info.pages.isNotEmpty() && picked.size == info.pages.size
-    SectionCard(title = "分P", modifier = Modifier.animateContentSize()) {
+    SectionCard(title = stringResource(R.string.home_pages_title), modifier = Modifier.animateContentSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -745,18 +747,18 @@ private fun PagesCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                 picked.clear()
                 if (!allPicked) info.pages.indices.forEach { picked.add(it) }
             }) {
-                Text(if (allPicked) "取消全选" else "全选")
+                Text(stringResource(if (allPicked) R.string.home_deselect_all else R.string.home_select_all))
             }
             Spacer(modifier = Modifier.weight(1f))
             Button(
                 onClick = { vm.downloadPages(picked.toList()) },
                 enabled = picked.isNotEmpty() && state.task == null
             ) {
-                Text("下载所选 " + picked.size + " 个")
+                Text(stringResource(R.string.home_download_selected, picked.size))
             }
         }
         Text(
-            text = "点名称切换当前分P（预览 / 单个下载），勾选后可一次性下载多个；下载后可在本地播放里切换分P",
+            text = stringResource(R.string.home_pages_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -770,7 +772,7 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
     val options = state.play?.qualityOptions.orEmpty()
     val hasLocked = options.any { it.needLogin && state.sessdata.isBlank() }
     var showGuide by remember { mutableStateOf(false) }
-    SectionCard(title = "清晰度", modifier = Modifier.animateContentSize()) {
+    SectionCard(title = stringResource(R.string.home_quality_title), modifier = Modifier.animateContentSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -789,7 +791,7 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                         enabled = !locked,
                         label = {
                             Text(
-                                text = if (locked) option.label + "（需登录）" else option.label,
+                                text = if (locked) stringResource(R.string.home_quality_login_required, option.label) else option.label,
                                 maxLines = 1
                             )
                         }
@@ -801,7 +803,7 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
         if (stream != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stream.label + " · 预计 " + formatBytes(stream.estimatedBytes(info.durationSec)),
+                text = stringResource(R.string.home_estimated_size, stream.label, formatBytes(stream.estimatedBytes(info.durationSec))),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -809,7 +811,7 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
         if (hasLocked) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "B 站更高清晰度需要 SESSDATA，去「我的」页填写（点这里看获取教程）",
+                text = stringResource(R.string.home_sessdata_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.clickable { showGuide = true }

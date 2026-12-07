@@ -264,7 +264,28 @@ class SettingsStore internal constructor(
             legacy.edit().putBoolean(KEY_ENHANCE_FP16, value).commit()
         }
 
-    fun shouldShowNoticeToday(): Boolean = noticeMutedDate != todayString()
+    /** 界面语言（BCP-47 标签）；空串 = 跟随系统。见 util/LocaleManager */
+    var language: String
+        get() = prefs.getString(KEY_LANGUAGE, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_LANGUAGE, value).commit()
+        }
+
+    /** 启动时是否静默检查更新；默认开 */
+    var autoCheckUpdate: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CHECK_UPDATE, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATE, value).commit()
+        }
+
+    /** 启动时是否弹每日公告；默认开。关掉后不再自动弹，仍可在设置页手动查看 */
+    var noticeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTICE_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_NOTICE_ENABLED, value).commit()
+        }
+
+    fun shouldShowNoticeToday(): Boolean = noticeEnabled && noticeMutedDate != todayString()
 
     fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
@@ -320,6 +341,9 @@ class SettingsStore internal constructor(
         private const val KEY_CREDENTIAL_PRIVACY = "credential_privacy_expanded"
         private const val KEY_ENHANCE_THREADS = "enhance_threads"
         private const val KEY_ENHANCE_FP16 = "enhance_fp16"
+        private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
+        private const val KEY_NOTICE_ENABLED = "notice_enabled"
 
         @Volatile
         private var lastIssue: SessdataIssue = SessdataIssue.NONE

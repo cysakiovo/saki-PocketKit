@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -65,6 +66,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saki.videocut.AppViewModel
+import com.saki.videocut.R
 import com.saki.videocut.FileKind
 import com.saki.videocut.UiState
 import com.saki.videocut.media.EditSpec
@@ -151,7 +153,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                 title = { Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = { vm.goHome() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.editor_back))
                     }
                 },
                 actions = {
@@ -164,18 +166,18 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                         ),
                         modifier = Modifier.padding(end = 4.dp)
                     ) {
-                        Text("导出视频", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.editor_export_video), maxLines = 1, softWrap = false)
                     }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "更多")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.editor_more))
                         }
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("导出并拼接", maxLines = 1) },
+                                text = { Text(stringResource(R.string.editor_export_concat), maxLines = 1) },
                                 enabled = !busy,
                                 onClick = {
                                     menuOpen = false
@@ -183,7 +185,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("截取当前帧", maxLines = 1) },
+                                text = { Text(stringResource(R.string.editor_capture_frame), maxLines = 1) },
                                 enabled = !busy,
                                 onClick = {
                                     menuOpen = false
@@ -191,7 +193,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("提取音频", maxLines = 1) },
+                                text = { Text(stringResource(R.string.editor_extract_audio), maxLines = 1) },
                                 enabled = !busy,
                                 onClick = {
                                     menuOpen = false
@@ -199,7 +201,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("全部重置", maxLines = 1) },
+                                text = { Text(stringResource(R.string.editor_reset_all), maxLines = 1) },
                                 onClick = {
                                     menuOpen = false
                                     spec = EditSpec()
@@ -272,7 +274,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "暂停" else "播放",
+                            contentDescription = if (isPlaying) stringResource(R.string.editor_pause) else stringResource(R.string.editor_play),
                             // 图标直接印在背景层上，颜色跟随背景明暗
                             tint = LocalOnBackground.current
                         )
@@ -306,14 +308,14 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "起点 " + formatDuration(startMs),
+                        text = stringResource(R.string.editor_start_time, formatDuration(startMs)),
                         style = MaterialTheme.typography.labelSmall,
                         // 文字直接印在背景层上，颜色跟随背景明暗
                         color = LocalOnBackground.current,
                         maxLines = 1
                     )
                     Text(
-                        text = "终点 " + formatDuration(endMs),
+                        text = stringResource(R.string.editor_end_time, formatDuration(endMs)),
                         style = MaterialTheme.typography.labelSmall,
                         // 文字直接印在背景层上，颜色跟随背景明暗
                         color = LocalOnBackground.current,
@@ -341,13 +343,13 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(onClick = { spec = spec.copy(startMs = positionMs) }) {
-                        Text("设为起点", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.editor_set_start), maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(onClick = { spec = spec.copy(endMs = positionMs) }) {
-                        Text("设为终点", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.editor_set_end), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = { spec = spec.copy(startMs = -1L, endMs = -1L) }) {
-                        Text("重置", maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.editor_reset), maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -365,9 +367,9 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                         .verticalScroll(panelScrollState)
                 ) {
                     when (tool) {
-                        EditorTool.CLIP -> SectionCard("剪辑") {
+                        EditorTool.CLIP -> SectionCard(stringResource(R.string.editor_section_clip)) {
                             LabeledSlider(
-                                label = "起点",
+                                label = stringResource(R.string.editor_label_start),
                                 value = startMs.toFloat(),
                                 range = 0f..maxMs.toFloat(),
                                 valueText = formatDuration(startMs),
@@ -377,7 +379,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 }
                             )
                             LabeledSlider(
-                                label = "终点",
+                                label = stringResource(R.string.editor_label_end),
                                 value = endMs.toFloat(),
                                 range = 0f..maxMs.toFloat(),
                                 valueText = formatDuration(endMs),
@@ -393,25 +395,25 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 OutlinedButton(onClick = { spec = spec.copy(startMs = positionMs) }) {
-                                    Text("设为起点", maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.editor_set_start), maxLines = 1, softWrap = false)
                                 }
                                 OutlinedButton(onClick = { spec = spec.copy(endMs = positionMs) }) {
-                                    Text("设为终点", maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.editor_set_end), maxLines = 1, softWrap = false)
                                 }
                                 TextButton(onClick = { spec = spec.copy(startMs = -1L, endMs = -1L) }) {
-                                    Text("重置", maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.editor_reset), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
 
-                        EditorTool.PICTURE -> SectionCard("画面") {
-                            Text("裁剪比例", style = MaterialTheme.typography.labelMedium)
+                        EditorTool.PICTURE -> SectionCard(stringResource(R.string.editor_section_picture)) {
+                            Text(stringResource(R.string.editor_crop_ratio), style = MaterialTheme.typography.labelMedium)
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 val ratios = listOf(
-                                    0f to "原始",
+                                    0f to stringResource(R.string.editor_original),
                                     16f / 9f to "16:9",
                                     9f / 16f to "9:16",
                                     1f to "1:1",
@@ -426,7 +428,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("旋转", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.editor_rotate), style = MaterialTheme.typography.labelMedium)
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -443,18 +445,18 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("水平镜像", maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.editor_mirror_horizontal), maxLines = 1, modifier = Modifier.weight(1f))
                                 Switch(
                                     checked = spec.flipHorizontal,
                                     onCheckedChange = { spec = spec.copy(flipHorizontal = it) }
                                 )
                             }
-                            Text("输出分辨率", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.editor_output_resolution), style = MaterialTheme.typography.labelMedium)
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                val heights = listOf(0 to "原始", 1080 to "1080p", 720 to "720p", 480 to "480p")
+                                val heights = listOf(0 to stringResource(R.string.editor_original), 1080 to "1080p", 720 to "720p", 480 to "480p")
                                 heights.forEach { pair ->
                                     FilterChip(
                                         selected = spec.targetHeight == pair.first,
@@ -465,23 +467,23 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                             }
                         }
 
-                        EditorTool.COLOR -> SectionCard("调色") {
+                        EditorTool.COLOR -> SectionCard(stringResource(R.string.editor_section_color)) {
                             LabeledSlider(
-                                label = "亮度",
+                                label = stringResource(R.string.editor_brightness),
                                 value = spec.brightness,
                                 range = -1f..1f,
                                 valueText = formatFloat(spec.brightness),
                                 onChange = { spec = spec.copy(brightness = it) }
                             )
                             LabeledSlider(
-                                label = "对比度",
+                                label = stringResource(R.string.editor_contrast),
                                 value = spec.contrast,
                                 range = 0f..2f,
                                 valueText = formatFloat(spec.contrast),
                                 onChange = { spec = spec.copy(contrast = it) }
                             )
                             LabeledSlider(
-                                label = "饱和度",
+                                label = stringResource(R.string.editor_saturation),
                                 value = spec.saturation,
                                 range = 0f..2f,
                                 valueText = formatFloat(spec.saturation),
@@ -489,16 +491,16 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                             )
                         }
 
-                        EditorTool.SPEED_AUDIO -> SectionCard("速度与音频") {
+                        EditorTool.SPEED_AUDIO -> SectionCard(stringResource(R.string.editor_section_speed_audio)) {
                             LabeledSlider(
-                                label = "播放速度",
+                                label = stringResource(R.string.editor_playback_speed),
                                 value = spec.speed,
                                 range = 0.25f..4f,
                                 valueText = formatFloat(spec.speed) + "x",
                                 onChange = { spec = spec.copy(speed = it) }
                             )
                             LabeledSlider(
-                                label = "音量",
+                                label = stringResource(R.string.editor_volume),
                                 value = spec.volume,
                                 range = 0f..2f,
                                 valueText = formatFloat(spec.volume),
@@ -508,7 +510,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("静音", maxLines = 1, modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.editor_mute), maxLines = 1, modifier = Modifier.weight(1f))
                                 Switch(
                                     checked = spec.mute,
                                     onCheckedChange = { spec = spec.copy(mute = it) }
@@ -516,20 +518,20 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                             }
                         }
 
-                        EditorTool.WATERMARK -> SectionCard("水印") {
+                        EditorTool.WATERMARK -> SectionCard(stringResource(R.string.editor_section_watermark)) {
                             OutlinedTextField(
                                 value = spec.watermarkText,
                                 onValueChange = { spec = spec.copy(watermarkText = it) },
-                                label = { Text("水印文字（留空则不加）", maxLines = 1) },
-                                placeholder = { Text("留空就不加，填了盖上去") },
+                                label = { Text(stringResource(R.string.editor_watermark_text), maxLines = 1) },
+                                placeholder = { Text(stringResource(R.string.editor_watermark_placeholder)) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
-                        EditorTool.CONCAT -> SectionCard("拼接（可选）") {
+                        EditorTool.CONCAT -> SectionCard(stringResource(R.string.editor_section_concat)) {
                             if (candidates.isEmpty()) {
-                                Text("没有其他本地视频可拼接", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.editor_no_concat_files), style = MaterialTheme.typography.bodySmall)
                             } else {
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -558,7 +560,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                             }
                             if (concat.isNotEmpty()) {
                                 Text(
-                                    text = "已选 " + concat.size + " 个，导出时接在当前视频之后",
+                                    text = stringResource(R.string.editor_concat_selected, concat.size),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }

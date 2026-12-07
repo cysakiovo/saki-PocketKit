@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tab_home">Home</string>
+    <string name="app_tab_files">Local</string>
+    <string name="app_tab_tools">Tools</string>
+    <string name="app_tab_history">History</string>
+    <string name="app_tab_me">Profile</string>
+    <string name="app_nav_title_home">saki-VideoCut</string>
+    <string name="app_nav_title_files">Local files</string>
+    <string name="app_nav_title_tools">Tools</string>
+    <string name="app_nav_title_history">Parse history</string>
+    <string name="app_nav_title_me">Profile</string>
+</resources>

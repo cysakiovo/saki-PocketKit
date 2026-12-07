@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tools page (ui/ToolsScreen.kt) strings, tools_ prefix -->
+
+    <!-- Header -->
+    <string name="tools_header_title">Recommended tools</string>
+    <string name="tools_header_intro">These are the tools the developer actually uses every day — take whatever is useful to you.</string>
+    <string name="tools_header_hint">"Open" launches the sign-up page in your system browser; you can also copy the link first.</string>
+
+    <!-- Footer -->
+    <string name="tools_footer_disclaimer">All of the above are third-party services with no affiliation to this app; decide for yourself whether to use them.</string>
+
+    <!-- Buttons and toasts -->
+    <string name="tools_action_open">Open</string>
+    <string name="tools_action_copy">Copy link</string>
+    <string name="tools_clip_label">Referral link</string>
+    <string name="tools_toast_open_failed">Could not open the browser</string>
+    <string name="tools_toast_copy_failed">Copy failed</string>
+    <string name="tools_toast_copied">Link copied</string>
+
+    <!-- Route chips -->
+    <string name="tools_chip_overseas">Overseas routes ✓</string>
+    <string name="tools_chip_mainland_only">Mainland routes only</string>
+
+    <!-- GINKA API (relay, has overseas routes) -->
+    <string name="tools_ginka_tagline">AI model relay · priced per group</string>
+    <string name="tools_ginka_desc">I run Claude Code and Codex through it myself. Group multipliers go as low as ×0.05, and once you have topped up 30 CNY in total you also share a large daily token pool.</string>
+    <string name="tools_ginka_chip_models">26 models / 7 providers</string>
+    <string name="tools_ginka_chip_rate">Multipliers from ×0.05</string>
+    <string name="tools_ginka_chip_pool">Daily token pool after 30 CNY</string>
+
+    <!-- Yaoyao Lingxian (mainland routes only) -->
+    <string name="tools_yyssr_tagline">Entry-level proxy · what I use to watch overseas video</string>
+    <string name="tools_yyssr_desc">From my own use, 9.9 CNY gets you 380 GB per month, and it runs on PC, Android, iOS and HarmonyOS with one-tap subscription import. The IPs are not very clean, though: fine for streaming overseas video, but logging into accounts often trips risk control.</string>
+    <string name="tools_yyssr_chip_price">9.9 CNY / 380 GB per month</string>
+    <string name="tools_yyssr_chip_devices">PC · Android · iOS · HarmonyOS</string>
+    <string name="tools_yyssr_chip_usage">Good for overseas video</string>
+
+    <!-- Yuzu Rabbit Network (has overseas routes) -->
+    <string name="tools_yzt_tagline">Advanced proxy · multi-protocol + global nodes</string>
+    <string name="tools_yzt_desc">From my own use it mixes dedicated lines with residential nodes, so the IPs are clean; 16 CNY for 100 GB is enough for everyday use, and accounts such as Claude have never been banned while connected to it.</string>
+    <string name="tools_yzt_chip_price">16 CNY / 100 GB per month</string>
+    <string name="tools_yzt_chip_nodes">Residential nodes · clean IPs</string>
+    <string name="tools_yzt_chip_stable">Stable with Claude</string>
+</resources>

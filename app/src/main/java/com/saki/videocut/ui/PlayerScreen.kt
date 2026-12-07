@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,8 +74,14 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saki.videocut.AppViewModel
+import com.saki.videocut.R
 import com.saki.videocut.PlaySource
 import com.saki.videocut.UiState
+import com.saki.videocut.media.LocalFileInfo
+import com.saki.videocut.media.LocalMediaInfo
+import com.saki.videocut.media.LocalVideoInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
@@ -173,7 +180,7 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
                         title = { Text(source.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         navigationIcon = {
                             IconButton(onClick = { vm.goHome() }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.player_back))
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
@@ -216,6 +223,7 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
                         ) {
                             PageSwitchCard(source, state, vm)
                             PlayerInfo(source, state)
+                            LocalFileInfoCard(source, state)
                         }
                         VerticalScrollHint(infoScrollState, Modifier.align(Alignment.CenterEnd))
                     }
@@ -243,6 +251,7 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
                         )
                         PageSwitchCard(source, state, vm)
                         PlayerInfo(source, state)
+                        LocalFileInfoCard(source, state)
                     }
                     VerticalScrollHint(pageScrollState, Modifier.align(Alignment.CenterEnd))
                 }
@@ -271,7 +280,7 @@ private fun PageSwitchCard(source: PlaySource, state: UiState, vm: AppViewModel)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "分P",
+                text = stringResource(R.string.player_parts),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -339,7 +348,7 @@ private fun PlayerArea(
         ) {
             Icon(
                 imageVector = if (fullscreen) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
-                contentDescription = if (fullscreen) "退出全屏" else "全屏",
+                contentDescription = if (fullscreen) stringResource(R.string.player_exit_fullscreen) else stringResource(R.string.player_fullscreen),
                 tint = Color.White
             )
         }
@@ -375,7 +384,7 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
                 color = onBg
             )
             Text(
-                "本地文件",
+                stringResource(R.string.player_local_file),
                 style = MaterialTheme.typography.bodySmall,
                 color = onBgDim
             )
@@ -404,7 +413,7 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
             val pub = formatDateTime(info.pubTime)
             if (pub.isNotEmpty()) {
                 Text(
-                    "发布时间 " + pub,
+                    stringResource(R.string.player_publish_time, pub),
                     style = MaterialTheme.typography.bodyMedium,
                     color = onBgDim
                 )
@@ -413,13 +422,13 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
             val stats = info.stats
             if (!stats.isEmpty) {
                 val items = listOf(
-                    "播放量" to stats.views,
-                    "弹幕" to stats.danmaku,
-                    "点赞" to stats.likes,
-                    "投币" to stats.coins,
-                    "收藏" to stats.favorites,
-                    "评论" to stats.replies,
-                    "转发" to stats.shares
+                    stringResource(R.string.player_stat_views) to stats.views,
+                    stringResource(R.string.player_stat_danmaku) to stats.danmaku,
+                    stringResource(R.string.player_stat_likes) to stats.likes,
+                    stringResource(R.string.player_stat_coins) to stats.coins,
+                    stringResource(R.string.player_stat_favorites) to stats.favorites,
+                    stringResource(R.string.player_stat_replies) to stats.replies,
+                    stringResource(R.string.player_stat_shares) to stats.shares
                 ).filter { it.second > 0L }
                 if (items.isNotEmpty()) {
                     Row(
@@ -437,7 +446,7 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
             val quality = stream?.label.orEmpty()
             if (quality.isNotBlank()) {
                 Text(
-                    "当前清晰度 " + quality,
+                    stringResource(R.string.player_current_quality, quality),
                     style = MaterialTheme.typography.bodyMedium,
                     color = onBgDim
                 )
@@ -454,12 +463,12 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
                 )
                 if (info.desc.length > 60) {
                     TextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) "收起" else "展开全部")
+                        Text(if (expanded) stringResource(R.string.player_collapse) else stringResource(R.string.player_expand_all))
                     }
                 }
             } else {
                 Text(
-                    "这个平台没有提供简介",
+                    stringResource(R.string.player_no_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = onBgDim
                 )
@@ -477,6 +486,94 @@ private fun applySystemBars(activity: Activity?, hide: Boolean) {
         ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     } else {
         ctl.show(WindowInsetsCompat.Type.systemBars())
+    }
+}
+
+/** 本地文件信息块：跟在信息栏下方的空白处，只在本地文件来源时出现，不挡视频与控制条 */
+@Composable
+private fun LocalFileInfoCard(source: PlaySource, state: UiState) {
+    val file = source.localFile ?: return
+    var fileInfo by remember(file) { mutableStateOf<LocalFileInfo?>(null) }
+    var mediaInfo by remember(file) { mutableStateOf<LocalMediaInfo?>(null) }
+    var fileLoaded by remember(file) { mutableStateOf(false) }
+    LaunchedEffect(file) {
+        // 文件层面信息先出；媒体元数据慢一步再补，不挡首屏
+        val info = withContext(Dispatchers.IO) { LocalVideoInfo.readFile(file) }
+        fileInfo = info
+        fileLoaded = true
+        if (info != null) {
+            mediaInfo = withContext(Dispatchers.IO) { LocalVideoInfo.readMedia(file) }
+        }
+    }
+    // 与上面的信息栏同一套卡片样式：垫一层纯色，文字用卡片上的 onSurface
+    val onBg = MaterialTheme.colorScheme.onSurface
+    val onBgDim = onBg.copy(alpha = 0.7f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                MaterialTheme.colorScheme.surface.copy(
+                    alpha = state.appearance.playerInfoAlpha.coerceIn(0f, 1f)
+                )
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.player_local_file_info),
+            style = MaterialTheme.typography.labelLarge,
+            color = onBg
+        )
+        val info = fileInfo
+        if (info == null) {
+            // 读不到（文件被删 / 无权限）只显示这句，不崩
+            Text(
+                text = if (fileLoaded) LocalVideoInfo.UNREADABLE else stringResource(R.string.player_reading),
+                style = MaterialTheme.typography.bodySmall,
+                color = onBgDim
+            )
+        } else {
+            LocalInfoRow(stringResource(R.string.player_info_location), info.path)
+            LocalInfoRow(stringResource(R.string.player_info_file_size), LocalVideoInfo.formatSize(info.sizeBytes))
+            LocalInfoRow(stringResource(R.string.player_info_last_modified), LocalVideoInfo.formatLastModified(info.lastModifiedMs))
+            val media = mediaInfo
+            if (media != null) {
+                // 媒体元数据拿不到就不显示这几行
+                if (media.durationMs > 0L) {
+                    LocalInfoRow(stringResource(R.string.player_info_duration), formatDuration(media.durationMs))
+                }
+                if (media.width > 0 && media.height > 0) {
+                    LocalInfoRow(stringResource(R.string.player_info_resolution), LocalVideoInfo.formatResolution(media.width, media.height))
+                }
+                if (media.mimeType.isNotBlank()) {
+                    LocalInfoRow(stringResource(R.string.player_info_codec), LocalVideoInfo.formatCodec(media.mimeType))
+                }
+            }
+        }
+    }
+}
+
+/** 信息块里的一行：左边小字标签，右边可换行的值（路径很长时自己折行） */
+@Composable
+private fun LocalInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            modifier = Modifier.width(72.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

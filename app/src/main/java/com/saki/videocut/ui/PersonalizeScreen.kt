@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.Appearance
 import com.saki.videocut.UiState
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 /**
  * 个性化页：外观 + 背景 + 顶栏 / 底栏不透明度。
@@ -81,10 +83,10 @@ fun PersonalizeScreen(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("个性化") },
+                    title = { Text(stringResource(R.string.personalize_title)) },
                     navigationIcon = {
                         IconButton(onClick = { vm.goHome() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.personalize_back))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -111,13 +113,13 @@ fun PersonalizeScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
             item {
-                SectionCard("外观") {
+                SectionCard(stringResource(R.string.personalize_section_appearance)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "深色模式",
+                            text = stringResource(R.string.personalize_dark_mode),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -131,7 +133,7 @@ fun PersonalizeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "沉浸式全屏",
+                            text = stringResource(R.string.personalize_immersive),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -141,12 +143,12 @@ fun PersonalizeScreen(
                         )
                     }
                     Text(
-                        text = "隐藏状态栏和导航栏，内容铺满整屏；从屏幕边缘上滑可临时唤出系统栏。",
+                        text = stringResource(R.string.personalize_immersive_hint),
                         style = hintStyle,
                         color = hintColor
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("主题色", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.personalize_accent), style = MaterialTheme.typography.labelLarge)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(warm.accentScroll),
@@ -220,7 +222,7 @@ fun PersonalizeScreen(
                                     )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("自定义", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.personalize_custom), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     if (a.accentIndex !in AccentPresets.indices) {
@@ -238,10 +240,10 @@ fun PersonalizeScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("提示色", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.personalize_hint_color), style = MaterialTheme.typography.labelLarge)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "默认跟随背景取色；关闭后固定用主题色",
+                        text = stringResource(R.string.personalize_hint_color_desc),
                         style = hintStyle,
                         color = hintColor
                     )
@@ -250,7 +252,7 @@ fun PersonalizeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "跟随背景取色",
+                            text = stringResource(R.string.personalize_follow_bg),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -268,9 +270,9 @@ fun PersonalizeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         listOf(
-                            "提示色" to LocalHintColor.current,
-                            "导航条底色" to LocalBarColor.current,
-                            "条上文字" to LocalOnBar.current
+                            stringResource(R.string.personalize_hint_color) to LocalHintColor.current,
+                            stringResource(R.string.personalize_bar_color) to LocalBarColor.current,
+                            stringResource(R.string.personalize_on_bar) to LocalOnBar.current
                         ).forEach { (label, swatch) ->
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -299,33 +301,36 @@ fun PersonalizeScreen(
                                     .toString(16)
                                     .uppercase()
                                     .padStart(6, '0')
-                                "已从背景图片取色：主色 #" + hex +
-                                    "（亮度 " + (state.bgPalette.luminance * 100).toInt() + "%）"
+                                stringResource(
+                                    R.string.personalize_picked_from_bg,
+                                    hex,
+                                    (state.bgPalette.luminance * 100).toInt()
+                                )
                             } else {
-                                "背景图片还没取到色，先用主题色"
+                                stringResource(R.string.personalize_pick_failed)
                             },
                             style = hintStyle,
                             color = hintColor
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("导航样式", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.personalize_nav_style), style = MaterialTheme.typography.labelLarge)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = a.navStyle == 0,
                             onClick = { vm.setAppearance(a.copy(navStyle = 0)) },
-                            label = { Text("底部导航栏") }
+                            label = { Text(stringResource(R.string.personalize_nav_bottom)) }
                         )
                         FilterChip(
                             selected = a.navStyle == 1,
                             onClick = { vm.setAppearance(a.copy(navStyle = 1)) },
-                            label = { Text("侧边导航栏") }
+                            label = { Text(stringResource(R.string.personalize_nav_side)) }
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "侧边导航栏可点顶部的箭头收起成图标条；宽屏（平板 / 横屏）始终使用侧边栏。",
+                        text = stringResource(R.string.personalize_nav_side_hint),
                         style = hintStyle,
                         color = hintColor
                     )
@@ -333,22 +338,22 @@ fun PersonalizeScreen(
             }
 
             item {
-                SectionCard("背景") {
+                SectionCard(stringResource(R.string.personalize_section_background)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = a.bgMode == 0,
                             onClick = { vm.setAppearance(a.copy(bgMode = 0)) },
-                            label = { Text("纯色") }
+                            label = { Text(stringResource(R.string.personalize_bg_solid)) }
                         )
                         FilterChip(
                             selected = a.bgMode == 1,
                             onClick = { vm.setAppearance(a.copy(bgMode = 1)) },
-                            label = { Text("渐变") }
+                            label = { Text(stringResource(R.string.personalize_bg_gradient)) }
                         )
                         FilterChip(
                             selected = a.bgMode == 2,
                             onClick = { vm.setAppearance(a.copy(bgMode = 2)) },
-                            label = { Text("自定义图片") }
+                            label = { Text(stringResource(R.string.personalize_bg_image)) }
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -392,18 +397,18 @@ fun PersonalizeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text("选择图片") }
+                            Button(onClick = { picker.launch(arrayOf("image/*")) }) { Text(stringResource(R.string.personalize_choose_image)) }
                             if (a.imageUri.isNotBlank()) {
                                 TextButton(
                                     onClick = { vm.setAppearance(a.copy(bgMode = 0, imageUri = "")) }
-                                ) { Text("清除图片") }
+                                ) { Text(stringResource(R.string.personalize_clear_image)) }
                             }
                         }
                         if (a.imageUri.isBlank()) {
-                            Text("还没有选图片", style = hintStyle, color = hintColor)
+                            Text(stringResource(R.string.personalize_no_image), style = hintStyle, color = hintColor)
                         }
                         LabeledSlider(
-                            label = "模糊",
+                            label = stringResource(R.string.personalize_blur),
                             value = a.blur,
                             range = 0f..30f,
                             valueText = a.blur.toInt().toString() + " dp"
@@ -411,40 +416,40 @@ fun PersonalizeScreen(
                     }
                     if (a.bgMode != 0) {
                         LabeledSlider(
-                            label = "遮罩",
+                            label = stringResource(R.string.personalize_dim),
                             value = a.dim,
                             range = 0f..0.8f,
                             valueText = (a.dim * 100).toInt().toString() + "%"
                         ) { vm.setAppearance(a.copy(dim = it)) }
                     }
                     LabeledSlider(
-                        label = "卡片透明度",
+                        label = stringResource(R.string.personalize_card_alpha),
                         value = a.cardAlpha,
                         range = 0.4f..1f,
                         valueText = (a.cardAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(cardAlpha = it)) }
                     LabeledSlider(
-                        label = "播放页详情卡片不透明度",
+                        label = stringResource(R.string.personalize_player_info_alpha),
                         value = a.playerInfoAlpha,
                         range = 0.5f..1f,
                         valueText = (a.playerInfoAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(playerInfoAlpha = it)) }
                     Spacer(modifier = Modifier.height(4.dp))
-                    TextButton(onClick = { vm.setAppearance(Appearance()) }) { Text("恢复默认外观") }
+                    TextButton(onClick = { vm.setAppearance(Appearance()) }) { Text(stringResource(R.string.personalize_reset)) }
                 }
             }
 
             item {
-                SectionCard("顶栏 / 底栏") {
+                SectionCard(stringResource(R.string.personalize_section_bar)) {
                     LabeledSlider(
-                        label = "顶栏 / 底栏不透明度",
+                        label = stringResource(R.string.personalize_bar_alpha),
                         value = a.barAlpha,
                         range = 0f..1f,
                         valueText = (a.barAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(barAlpha = it)) }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "调低后自定义背景会从顶栏和底栏透出来，不再和页面割裂",
+                        text = stringResource(R.string.personalize_bar_alpha_hint),
                         style = hintStyle,
                         color = hintColor
                     )

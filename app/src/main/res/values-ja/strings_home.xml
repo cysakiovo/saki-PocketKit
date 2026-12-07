@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 解析カード -->
+    <string name="home_parse_hint_1">リンクを貼り付けてね</string>
+    <string name="home_parse_hint_2">BV番号・av番号も使えます</string>
+    <string name="home_parse_hint_3">空だと寂しいから、1つ貼って</string>
+    <string name="home_parse_hint_4">見たいものを貼り付けて</string>
+    <string name="home_parse_hint_5">リンクは？まだ空っぽです</string>
+    <string name="home_parse_hint_6">コピーしたらここに貼り付けて</string>
+    <string name="home_paste_link_title">動画リンクを貼り付け</string>
+    <string name="home_select_platform">プラットフォームを選択</string>
+    <string name="home_clear">クリア</string>
+    <string name="home_platform_hint">プラットフォーム指定：%1$s（タイルをタップで自動判別に戻せます）</string>
+    <string name="home_paste">貼り付け</string>
+    <string name="home_parse">解析</string>
+    <string name="home_bili_hint">B 站はBV番号 / av番号 / b23.tv短縮リンク / 複数パートリンクにも対応</string>
+    <string name="home_overseas_hint">海外動画の解析には各自でプロキシが必要です</string>
+    <!-- プラットフォームカード -->
+    <string name="home_supported_platforms">対応プラットフォーム</string>
+    <string name="home_collapse">折りたたむ</string>
+    <string name="home_expand_all">すべて展開</string>
+    <string name="home_generic_fallback">汎用Web解析とWebViewフォールバックもあります</string>
+    <string name="home_auto_detect">自動判別</string>
+    <string name="home_selected">選択済み</string>
+    <!-- 最近の解析 / 空状態 -->
+    <string name="home_recent">最近の解析</string>
+    <string name="home_all">すべて</string>
+    <string name="home_empty_hint">まだ解析した動画がありません。リンクを貼り付けて試してください</string>
+    <!-- 動画の詳細 -->
+    <string name="home_video_detail">動画の詳細</string>
+    <string name="home_pages_count">全%1$dパート</string>
+    <string name="home_preview_online">プレビュー</string>
+    <string name="home_download_mp4">MP4をダウンロード</string>
+    <string name="home_download_cover">サムネイルをダウンロード</string>
+    <string name="home_extract_subtitles">字幕を抽出（現在はB 站のみ対応）</string>
+    <!-- パート -->
+    <string name="home_pages_title">パート</string>
+    <string name="home_deselect_all">すべて解除</string>
+    <string name="home_select_all">すべて選択</string>
+    <string name="home_download_selected">選択した%1$d件をダウンロード</string>
+    <string name="home_pages_hint">名前をタップすると現在のパートを切り替えられます（プレビュー／個別ダウンロード）。複数選択するとまとめてダウンロードできます。ダウンロード後はローカル再生でパートを切り替えられます。</string>
+    <!-- 画質 -->
+    <string name="home_quality_title">画質</string>
+    <string name="home_quality_login_required">%1$s（ログインが必要）</string>
+    <string name="home_estimated_size">%1$s・約%2$s</string>
+    <string name="home_sessdata_hint">B 站の高画質にはSESSDATAが必要です。「マイ」ページで入力してください（ここをタップで取得方法）</string>
+
+    <!-- ローカルファイル -->
+    <string name="files_delete_title">ファイルを削除</string>
+    <string name="files_delete_confirm">「%1$s」を削除しますか？削除後は復元できません。</string>
+    <string name="files_delete">削除</string>
+    <string name="files_cancel">キャンセル</string>
+    <string name="files_enhance_title">フレーム補間 / 高画質化</string>
+    <string name="files_enhance_warning">この機能は端末の性能を多く必要とします：\n\n・処理中は長時間フル稼働するため、スマホが熱くなり電池の消耗が非常に早くなります\n・動画が大きい、または長い場合は通信量を大量に消費します。Wi-Fiへの接続を強くおすすめします\n・電源に接続し、バックグラウンドアプリを閉じてから開始してください\n\n続行しますか？</string>
+    <string name="files_enhance_continue">続行する</string>
+    <string name="files_local_files">ローカルファイル</string>
+    <string name="files_header_summary">%1$s件のファイル・合計%2$s</string>
+    <string name="files_refresh">更新</string>
+    <string name="files_import">インポート</string>
+    <string name="files_filter_all">すべて</string>
+    <string name="files_filter_video">動画</string>
+    <string name="files_filter_audio">音声</string>
+    <string name="files_filter_image">画像</string>
+    <string name="files_incomplete">ファイルが不完全</string>
+    <string name="files_incomplete_hint">ファイルが不完全です。欠落部分で再生エラーが出るので、再ダウンロードをおすすめします。</string>
+    <string name="files_play">再生</string>
+    <string name="files_edit">編集</string>
+    <string name="files_save_album">アルバムに保存</string>
+    <string name="files_enhance_entry">補間/高画質化</string>
+    <string name="files_empty_none">ローカルファイルがありません。右上の「インポート」から追加してください</string>
+    <string name="files_empty_video">動画ファイルがありません</string>
+    <string name="files_empty_audio">音声ファイルがありません</string>
+    <string name="files_empty_image">画像ファイルがありません</string>
+
+    <!-- 履歴 -->
+    <string name="history_search_placeholder">タイトル・BV番号・UP主・リンクで検索</string>
+    <string name="history_clear">クリア</string>
+    <string name="history_source_all">すべて</string>
+    <string name="history_sort_time">時間</string>
+    <string name="history_sort_duration">再生時間</string>
+    <string name="history_sort_size">動画サイズ</string>
+    <string name="history_total_count">全%1$d件</string>
+    <string name="history_clear_history">履歴をクリア</string>
+    <string name="history_empty">解析履歴がありません</string>
+    <string name="history_no_match">一致する履歴がありません</string>
+    <string name="history_clear_title">解析履歴をクリアしますか？</string>
+    <string name="history_clear_confirm">全%1$d件です。クリア後は復元できません。</string>
+    <string name="history_cancel">キャンセル</string>
+    <string name="history_copy_link">リンクをコピー</string>
+    <string name="history_preview_online">プレビュー</string>
+    <string name="history_delete">削除</string>
+</resources>

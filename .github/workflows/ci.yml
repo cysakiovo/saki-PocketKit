@@ -59,7 +59,7 @@ jobs:
       - name: Gradle 构建（仓库配置：阿里云镜像优先）
         id: build
         continue-on-error: true
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
 
       - name: 镜像不可用时改回官方源重试（init 脚本，不改仓库内配置）
         if: steps.build.outcome == 'failure'
@@ -78,8 +78,22 @@ jobs:
               }
           }
           EOF
-          ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon \
+          ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon \
             --init-script "$RUNNER_TEMP/official-repos.init.gradle"
+
+      # release 未配置签名（CI 没有 keystore），assembleRelease 只跑 R8 产出未签名 APK 与 mapping.txt
+      - name: 检查 R8 缺类报告
+        run: |
+          missing="app/build/outputs/mapping/release/missing_rules.txt"
+          if [ -s "$missing" ]; then
+            echo "R8 检测到缺类，建议按下列规则补 -dontwarn 或补依赖："
+            cat "$missing"
+            exit 1
+          fi
+          echo "R8 未报告缺类。"
+
+      - name: 检查 mapping：Gson 持久化字段未被混淆
+        run: python3 tools/check_mapping.py app/build/outputs/mapping/release/mapping.txt
 
       - name: 上传单测报告
         if: always()

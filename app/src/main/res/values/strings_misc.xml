@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PersonalizeScreen.kt -->
+    <string name="personalize_title">个性化</string>
+    <string name="personalize_back">返回</string>
+    <string name="personalize_section_appearance">外观</string>
+    <string name="personalize_dark_mode">深色模式</string>
+    <string name="personalize_immersive">沉浸式全屏</string>
+    <string name="personalize_immersive_hint">隐藏状态栏和导航栏，内容铺满整屏；从屏幕边缘上滑可临时唤出系统栏。</string>
+    <string name="personalize_accent">主题色</string>
+    <string name="personalize_custom">自定义</string>
+    <string name="personalize_hint_color">提示色</string>
+    <string name="personalize_hint_color_desc">默认跟随背景取色；关闭后固定用主题色</string>
+    <string name="personalize_follow_bg">跟随背景取色</string>
+    <string name="personalize_bar_color">导航条底色</string>
+    <string name="personalize_on_bar">条上文字</string>
+    <string name="personalize_picked_from_bg">已从背景图片取色：主色 #%1$s（亮度 %2$d%%）</string>
+    <string name="personalize_pick_failed">背景图片还没取到色，先用主题色</string>
+    <string name="personalize_nav_style">导航样式</string>
+    <string name="personalize_nav_bottom">底部导航栏</string>
+    <string name="personalize_nav_side">侧边导航栏</string>
+    <string name="personalize_nav_side_hint">侧边导航栏可点顶部的箭头收起成图标条；宽屏（平板 / 横屏）始终使用侧边栏。</string>
+    <string name="personalize_section_background">背景</string>
+    <string name="personalize_bg_solid">纯色</string>
+    <string name="personalize_bg_gradient">渐变</string>
+    <string name="personalize_bg_image">自定义图片</string>
+    <string name="personalize_choose_image">选择图片</string>
+    <string name="personalize_clear_image">清除图片</string>
+    <string name="personalize_no_image">还没有选图片</string>
+    <string name="personalize_blur">模糊</string>
+    <string name="personalize_dim">遮罩</string>
+    <string name="personalize_card_alpha">卡片透明度</string>
+    <string name="personalize_player_info_alpha">播放页详情卡片不透明度</string>
+    <string name="personalize_reset">恢复默认外观</string>
+    <string name="personalize_section_bar">顶栏 / 底栏</string>
+    <string name="personalize_bar_alpha">顶栏 / 底栏不透明度</string>
+    <string name="personalize_bar_alpha_hint">调低后自定义背景会从顶栏和底栏透出来，不再和页面割裂</string>
+
+    <!-- Dialogs.kt -->
+    <string name="dialog_privacy_link">隐私协议</string>
+    <string name="dialog_no_browser">没找到能打开链接的浏览器，请手动访问仓库里的 PRIVACY.md</string>
+    <string name="dialog_privacy_hint">点击「隐私协议」可跳转到浏览器查看完整说明。</string>
+    <string name="dialog_got_it">我知道了</string>
+    <string name="dialog_mute_today">今日不再提示</string>
+    <string name="dialog_update_new_version">发现新版本 %1$s</string>
+    <string name="dialog_update_version_compare">当前版本 %1$s（%2$d）→ 新版本 %3$s（%4$d）</string>
+    <string name="dialog_update_apk_size">安装包大小：%1$s</string>
+    <string name="dialog_update_source">更新源：%1$s</string>
+    <string name="dialog_update_source_auto">自动</string>
+    <string name="dialog_update_resumed">已从上次中断处续传（%1$s）</string>
+    <string name="dialog_update_changelog_title">更新说明</string>
+    <string name="dialog_update_no_changelog">（无更新说明）</string>
+    <string name="dialog_update_downloaded">已下载 %1$s / %2$s</string>
+    <string name="dialog_update_need_permission">系统还没允许本应用「安装未知应用」，请先到设置里打开，再回来点「已开启，重试」。</string>
+    <string name="dialog_update_failed">更新失败：%1$s</string>
+    <string name="dialog_cancel_download">取消下载</string>
+    <string name="dialog_go_settings">去设置</string>
+    <string name="dialog_retry_after_enabled">已开启，重试</string>
+    <string name="dialog_install">安装</string>
+    <string name="dialog_update_now">立即更新</string>
+    <string name="dialog_later">稍后</string>
+    <string name="dialog_go_fill">去填写</string>
+    <string name="dialog_error_detail">报错信息：%1$s</string>
+    <string name="dialog_copy_group">复制群号</string>
+
+    <!-- SubtitleDialog.kt -->
+    <string name="subtitle_title">字幕提取</string>
+    <string name="subtitle_loading">正在加载字幕</string>
+    <string name="subtitle_none">没有可用字幕（目前仅支持 B 站；B 站字幕可能需要先在「我的」页填 SESSDATA）</string>
+    <string name="subtitle_empty">（暂无字幕内容）</string>
+    <string name="subtitle_cue_count">共 %1$d 条</string>
+    <string name="subtitle_copied">字幕已复制</string>
+    <string name="subtitle_copy">复制</string>
+    <string name="subtitle_download_txt">下载 txt</string>
+    <string name="subtitle_close">关闭</string>
+
+    <!-- Common.kt -->
+    <string name="common_cancel">取消</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">設定</string>
+    <string name="settings_back">戻る</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_system">システムに従う</string>
+    <string name="settings_language_hint">切り替えると画面はすぐに再作成されます。一部の通知やエラー詳細は中国語のままでです。</string>
+    <string name="settings_update">更新</string>
+    <string name="settings_current_version">現在のバージョン %1$s</string>
+    <string name="settings_version_code">ビルド番号 %1$d</string>
+    <string name="settings_check_update">更新を確認</string>
+    <string name="settings_checking">確認中…</string>
+    <string name="settings_auto_check_update">起動時に自動で更新を確認</string>
+    <string name="settings_auto_check_update_hint">オフにすると手動でのみ確認できます</string>
+    <string name="settings_update_source">更新ソース</string>
+    <string name="settings_update_source_hint">VPN を使う場合は直連、使わない場合はミラー、ミラーが失敗すると自動で OSS に切り替わります。</string>
+    <string name="settings_update_error">更新エラー：%1$s</string>
+    <string name="settings_source_mirror">国内ミラー</string>
+    <string name="settings_source_direct">GitHub 直連</string>
+    <string name="settings_source_oss">Alibaba Cloud OSS</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_personalize">パーソナライズ</string>
+    <string name="settings_personalize_desc">外観・背景・ナビ・没入モード</string>
+    <string name="settings_enhance">フレーム補間 / 高画質化</string>
+    <string name="settings_threads">推論スレッド数</string>
+    <string name="settings_threads_hint">自動 = 物理的な大コア数に応じて決定（1..8）。変更は次回のモデル読み込み時に反映されます</string>
+    <string name="settings_fp16">超解像 fp16（実験的）</string>
+    <string name="settings_fp16_hint">超解像モデルの CPU 推論にのみ適用されます。有効にすると fp32 の出力と比較し、誤差がしきい値を超えると自動で戻します</string>
+    <string name="settings_fp16_unsupported">この CPU は ARMv8.2 半精度（asimdhp）に非対応のため有効にできません</string>
+    <string name="settings_got_it">了解</string>
+    <string name="settings_notice_privacy">通知とプライバシー</string>
+    <string name="settings_notice_enabled">毎日の公告</string>
+    <string name="settings_notice_enabled_hint">オフにすると更新公告は表示されません</string>
+    <string name="settings_view_notice">公告を見る</string>
+    <string name="settings_view_notice_desc">最新の更新内容</string>
+    <string name="settings_view_security">セキュリティ声明</string>
+    <string name="settings_view_security_desc">認証情報とプライバシーについて</string>
+    <string name="settings_storage">ストレージ</string>
+    <string name="settings_cover_cache">カバーキャッシュ</string>
+    <string name="settings_cover_cache_size">使用量 %1$s</string>
+    <string name="settings_clear">削除</string>
+    <string name="settings_history">履歴</string>
+    <string name="settings_history_hint">消去すると復元できません</string>
+    <string name="settings_clear_history">履歴を消去</string>
+    <string name="settings_clear_history_confirm">すべての履歴を消去しますか？この操作は取り消せません。</string>
+    <string name="settings_confirm">OK</string>
+    <string name="settings_cancel">キャンセル</string>
+    <string name="settings_diagnostics">診断</string>
+    <string name="settings_diagnostics_hint">問題を報告する際、機種・スレッド・モデルバージョン・最近のログを添付できます</string>
+    <string name="settings_copy_diagnostics">診断情報をコピー</string>
+    <string name="settings_collecting">収集中…</string>
+    <string name="settings_diagnostics_copied">診断情報をコピーしました</string>
+    <string name="settings_diagnostics_failed">診断情報の収集に失敗しました：%1$s</string>
+    <string name="settings_entry_title">設定</string>
+    <string name="settings_entry_desc">言語・更新・外観・補間・ストレージ・診断</string>
+    <string name="settings_threads_auto">自動</string>
+</resources>

@@ -17,7 +17,10 @@ import com.saki.videocut.extract.ExtractorHub
 import com.saki.videocut.extract.SourceRef
 import com.saki.videocut.extract.WebViewExtractor
 import com.saki.videocut.extract.Resolved
+import com.saki.videocut.data.HistoryQuery
+import com.saki.videocut.data.HistorySortKey
 import com.saki.videocut.data.HistoryStore
+import com.saki.videocut.data.selectSortKey
 import com.saki.videocut.data.LocalStore
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.model.VideoInfo
@@ -26,7 +29,10 @@ import com.saki.videocut.media.EditSpec
 import com.saki.videocut.media.FrameGrabber
 import com.saki.videocut.media.HlsDownloader
 import com.saki.videocut.media.Muxer
+import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.media.VideoEditor
+import com.saki.videocut.util.CacheCleaner
+import com.saki.videocut.util.LocaleManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -102,10 +108,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // 目录扫描、SharedPreferences 读取与 Gson 解析都放到 IO 线程，别拖慢首帧
         viewModelScope.launch(Dispatchers.IO) {
             val history = historyStore.load()
+            // 排序方式跟着上次的选择走；来源筛选不持久化，免得来源删光后列表空着
+            val historyQuery = historyStore.loadSort() ?: HistoryQuery()
             val appearance = settingsStore.appearance
             val sessdata = settingsStore.sessdata
             val securityOpen = !settingsStore.securityAccepted
             val noticeOpen = settingsStore.shouldShowNoticeToday()
+            val language = LocaleManager.normalize(settingsStore.language)
+            val autoCheckUpdate = settingsStore.autoCheckUpdate
+            val noticeEnabled = settingsStore.noticeEnabled
             // 启动时清理旧的更新安装包（保留最近一个 .part 供断点续传）
             UpdateManager.cleanupOldApks(application)
             // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
@@ -113,16 +124,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             upd {
                 it.copy(
                     history = history,
+                    historyQuery = historyQuery,
                     appearance = appearance,
                     sessdata = sessdata,
                     securityOpen = securityOpen,
                     noticeOpen = noticeOpen,
+                    language = language,
+                    autoCheckUpdate = autoCheckUpdate,
+                    noticeEnabled = noticeEnabled,
                     update = it.update.copy(source = preferredSource)
                 )
             }
             refreshPalette(appearance)
-            // 静默检查更新（失败不打扰）
-            checkUpdate(manual = false)
+            // 静默检查更新（失败不打扰）；设置页关掉自动检查后启动不再查
+            if (autoCheckUpdate) checkUpdate(manual = false)
         }
     }
 
@@ -276,6 +291,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val qn = play.streamFor(0)?.qualityId ?: play.currentQuality
         upd { it.copy(play = play, selectedQn = qn) }
+        // 播放地址到手后回填刚写的那条历史的视频大小
+        backfillHistorySize(
+            info,
+            (play.streamFor(qn) ?: play.streamFor(0))?.estimatedBytes(info.durationSec) ?: 0L
+        )
     }
 
     fun selectPage(index: Int) {
@@ -683,6 +703,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 打开个性化配置页 */
     fun openPersonalize() = upd { it.copy(screen = Screen.Personalize) }
 
+    /** 进入设置页，并顺手刷新封面缓存占用 */
+    fun openSettings() {
+        upd { it.copy(screen = Screen.Settings) }
+        refreshImageCacheSize()
+    }
+
     /** 首页「最近解析」点一条：切到历史页并定位高亮那一条（不再重新解析） */
     fun openHistoryFromHome(entry: HistoryEntry) =
         upd { it.copy(tab = Tab.HISTORY, historyFocus = entry.timestamp) }
@@ -811,7 +837,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             pageCount = info.pages.size,
             timestamp = System.currentTimeMillis(),
             platform = info.platform.id,
-            url = info.sourceUrl
+            url = info.sourceUrl,
+            // 播放地址要等 loadPlay 才拿到，这里先记 0（未知），拿到后回填
+            sizeBytes = 0L
         )
         val list = (_state.value.history.filterNot { it.platform == entry.platform && it.bvid == entry.bvid } + entry)
             .sortedByDescending { it.timestamp }
@@ -841,6 +869,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun clearHistory() {
         historyStore.save(emptyList())
         upd { it.copy(history = emptyList()) }
+    }
+
+    /** 播放地址到手后把视频大小回填进历史里对应的最新一条（按 平台 + 标识 找） */
+    private fun backfillHistorySize(info: VideoInfo, bytes: Long) {
+        if (bytes <= 0L) return
+        val old = _state.value.history
+        val idx = old.indexOfFirst { it.platform == info.platform.id && it.bvid == info.displayId }
+        if (idx < 0 || old[idx].sizeBytes == bytes) return
+        val list = old.toMutableList().also { it[idx] = it[idx].copy(sizeBytes = bytes) }
+        historyStore.save(list)
+        upd { it.copy(history = list) }
+    }
+
+    /** 历史页：按来源筛选；空串表示「全部」 */
+    fun setHistorySource(source: String) {
+        upd { it.copy(historyQuery = it.historyQuery.copy(source = source.trim())) }
+    }
+
+    /** 历史页：点排序键——换键回到降序，再点一次当前键切换升 / 降序 */
+    fun setHistorySort(key: HistorySortKey) {
+        val next = _state.value.historyQuery.selectSortKey(key)
+        historyStore.saveSort(next.sortKey, next.ascending)
+        upd { it.copy(historyQuery = next) }
     }
 
     fun setAppearance(a: Appearance) {
@@ -1320,6 +1371,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         upd { it.copy(securityOpen = false) }
     }
 
+    /** 手动打开公告（设置页 / 「我的」页） */
+    fun showNotice() = upd { it.copy(noticeOpen = true) }
+
+    /** 手动打开安全声明 */
+    fun showSecurity() = upd { it.copy(securityOpen = true) }
+
+    /** 每日公告开关：关掉后启动不再自动弹，仍可手动查看 */
+    fun setNoticeEnabled(on: Boolean) {
+        upd { it.copy(noticeEnabled = on) }
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.noticeEnabled = on }
+    }
+
     /** 关闭公告；dontShowToday 为真时今天不再弹 */
     fun dismissNotice(dontShowToday: Boolean) {
         if (dontShowToday) settingsStore.noticeMutedDate = settingsStore.todayString()
@@ -1332,6 +1395,39 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun cooldownWaitText(ms: Long): String {
         val minutes = ((ms + 59_999L) / 60_000L).coerceAtLeast(1L)
         return (minutes / 60).toString() + " 小时 " + (minutes % 60).toString() + " 分钟"
+    }
+
+    /** 启动时静默检查更新开关（设置页） */
+    fun setAutoCheckUpdate(on: Boolean) {
+        upd { it.copy(autoCheckUpdate = on) }
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.autoCheckUpdate = on }
+    }
+
+    /** 切换界面语言：落盘后由界面 recreate() 重新加载资源 */
+    fun setLanguage(tag: String) {
+        val normalized = LocaleManager.normalize(tag)
+        upd { it.copy(language = normalized) }
+        viewModelScope.launch(Dispatchers.IO) { LocaleManager.save(ctx, normalized) }
+    }
+
+    /** 设置页：刷新封面缓存占用 */
+    fun refreshImageCacheSize() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val size = CacheCleaner.dirSize(File(ctx.cacheDir, "img"))
+            upd { it.copy(imageCacheBytes = size) }
+        }
+    }
+
+    /** 设置页：清掉封面图磁盘缓存 */
+    fun clearImageCache() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val freed = CacheCleaner.deleteContents(File(ctx.cacheDir, "img"))
+            upd { it.copy(imageCacheBytes = 0L) }
+            notify(
+                if (freed > 0L) "已清理封面缓存 " + LocalVideoInfo.formatSize(freed)
+                else "没有可清理的封面缓存"
+            )
+        }
     }
 
     /** manual=true 时把「已是最新 / 检查失败」用 Snackbar 告诉用户；启动静默检查失败不打扰 */

@@ -1,0 +1,11 @@
+# 允许明文（http）的域名清单 —— 由 app/build.gradle.kts 的 GenerateNetworkSecurityConfig 读取。
+# base-config 已是 cleartextTrafficPermitted="false"，只有列在这里的主机才放行 http。
+# 清单来源：DECISIONS.md D-12（腾讯 / 搜狐 / 爱奇艺 / 优酷的解析接口仍是 http 直链）。
+# 一行一个主机；# 开头是注释；不要写协议、端口、路径；不要写子域通配（includeSubdomains=false）。
+vv.video.qq.com
+data.vod.itc.cn
+hot.vrs.sohu.com
+cache.m.iqiyi.com
+mus.video.iqiyi.com
+www.youku.com
+vali-ugc.cp31.ott.cibntv.net

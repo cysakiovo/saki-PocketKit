@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 解析卡片 -->
+    <string name="home_parse_hint_1">把链接丢进来吧</string>
+    <string name="home_parse_hint_2">BV 号、av 号也认</string>
+    <string name="home_parse_hint_3">空着怪寂寞的，贴一个</string>
+    <string name="home_parse_hint_4">想看什么，粘过来</string>
+    <string name="home_parse_hint_5">链接呢，锅里还空着</string>
+    <string name="home_parse_hint_6">复制好了就粘这里</string>
+    <string name="home_paste_link_title">粘贴视频链接</string>
+    <string name="home_select_platform">选择平台</string>
+    <string name="home_clear">清空</string>
+    <string name="home_platform_hint">已指定平台：%1$s（点方块可改回自动识别）</string>
+    <string name="home_paste">粘贴</string>
+    <string name="home_parse">解析</string>
+    <string name="home_bili_hint">B 站另支持 BV 号 / av 号 / b23.tv 短链 / 分P 链接</string>
+    <string name="home_overseas_hint">解析境外视频需自行准备梯子</string>
+    <!-- 平台卡片 -->
+    <string name="home_supported_platforms">支持的平台</string>
+    <string name="home_collapse">收起</string>
+    <string name="home_expand_all">展开全部</string>
+    <string name="home_generic_fallback">另有通用网页解析与 WebView 兜底</string>
+    <string name="home_auto_detect">自动识别</string>
+    <string name="home_selected">已选中</string>
+    <!-- 最近解析 / 空状态 -->
+    <string name="home_recent">最近解析</string>
+    <string name="home_all">全部</string>
+    <string name="home_empty_hint">还没有解析过视频，粘贴一个链接试试</string>
+    <!-- 视频详情 -->
+    <string name="home_video_detail">视频详情</string>
+    <string name="home_pages_count">共 %1$d P</string>
+    <string name="home_preview_online">在线预览</string>
+    <string name="home_download_mp4">下载 MP4</string>
+    <string name="home_download_cover">下载封面</string>
+    <string name="home_extract_subtitles">提取字幕（目前仅支持 B 站）</string>
+    <!-- 分P -->
+    <string name="home_pages_title">分P</string>
+    <string name="home_deselect_all">取消全选</string>
+    <string name="home_select_all">全选</string>
+    <string name="home_download_selected">下载所选 %1$d 个</string>
+    <string name="home_pages_hint">点名称切换当前分P（预览 / 单个下载），勾选后可一次性下载多个；下载后可在本地播放里切换分P</string>
+    <!-- 清晰度 -->
+    <string name="home_quality_title">清晰度</string>
+    <string name="home_quality_login_required">%1$s（需登录）</string>
+    <string name="home_estimated_size">%1$s · 预计 %2$s</string>
+    <string name="home_sessdata_hint">B 站更高清晰度需要 SESSDATA，去「我的」页填写（点这里看获取教程）</string>
+
+    <!-- 本地文件 -->
+    <string name="files_delete_title">删除文件</string>
+    <string name="files_delete_confirm">确定删除「%1$s」吗？删除后无法恢复。</string>
+    <string name="files_delete">删除</string>
+    <string name="files_cancel">取消</string>
+    <string name="files_enhance_title">补帧 / 增强</string>
+    <string name="files_enhance_warning">此功能对设备性能要求较高：\n\n· 处理时会长时间满负荷运算，手机明显发热、耗电极快\n· 视频较大或时长较久时，会消耗大量流量，强烈建议连接 Wi-Fi\n· 建议接通电源、关闭后台应用后再开始\n\n确定要继续吗？</string>
+    <string name="files_enhance_continue">仍要继续</string>
+    <string name="files_local_files">本地文件</string>
+    <string name="files_header_summary">%1$s 个文件 · 共 %2$s</string>
+    <string name="files_refresh">刷新</string>
+    <string name="files_import">导入</string>
+    <string name="files_filter_all">全部</string>
+    <string name="files_filter_video">视频</string>
+    <string name="files_filter_audio">音频</string>
+    <string name="files_filter_image">图片</string>
+    <string name="files_incomplete">文件不完整</string>
+    <string name="files_incomplete_hint">文件不完整，播放到缺失片段时会报错，建议重新下载</string>
+    <string name="files_play">播放</string>
+    <string name="files_edit">编辑</string>
+    <string name="files_save_album">保存相册</string>
+    <string name="files_enhance_entry">补帧/增强</string>
+    <string name="files_empty_none">还没有本地文件，点右上角「导入」添加</string>
+    <string name="files_empty_video">没有视频文件</string>
+    <string name="files_empty_audio">没有音频文件</string>
+    <string name="files_empty_image">没有图片文件</string>
+
+    <!-- 历史 -->
+    <string name="history_search_placeholder">找找标题、BV 号、UP 主或链接</string>
+    <string name="history_clear">清空</string>
+    <string name="history_source_all">全部</string>
+    <string name="history_sort_time">时间</string>
+    <string name="history_sort_duration">时长</string>
+    <string name="history_sort_size">视频大小</string>
+    <string name="history_total_count">共 %1$d 条</string>
+    <string name="history_clear_history">清空历史</string>
+    <string name="history_empty">还没有解析记录</string>
+    <string name="history_no_match">没有匹配的历史</string>
+    <string name="history_clear_title">清空解析历史？</string>
+    <string name="history_clear_confirm">共 %1$d 条，清空后无法恢复。</string>
+    <string name="history_cancel">取消</string>
+    <string name="history_copy_link">复制链接</string>
+    <string name="history_preview_online">在线预览</string>
+    <string name="history_delete">删除</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.saki.videocut
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -25,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.saki.videocut.ui.AppShell
+import com.saki.videocut.util.LocaleManager
 import com.saki.videocut.ui.BackgroundLayer
 import com.saki.videocut.ui.SakiVideoCutTheme
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -32,6 +34,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.union
 
 class MainActivity : ComponentActivity() {
+
+    /** 按设置页里选的语言包装 Context，让 stringResource 取到对应语言。 */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleManager.wrap(newBase))
+    }
+
 
     private val vm: AppViewModel by viewModels()
 

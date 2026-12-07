@@ -49,10 +49,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.FileKind
 import com.saki.videocut.LocalFile
+import com.saki.videocut.R
 import com.saki.videocut.UiState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -129,8 +131,8 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     if (target != null) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除文件") },
-            text = { Text("确定删除「" + target.name + "」吗？删除后无法恢复。") },
+            title = { Text(stringResource(R.string.files_delete_title)) },
+            text = { Text(stringResource(R.string.files_delete_confirm, target.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -138,11 +140,11 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         pendingDelete = null
                     }
                 ) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.files_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.files_cancel)) }
             }
         )
     }
@@ -151,15 +153,9 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     if (enhanceTarget != null) {
         AlertDialog(
             onDismissRequest = { pendingEnhance = null },
-            title = { Text("补帧 / 增强") },
+            title = { Text(stringResource(R.string.files_enhance_title)) },
             text = {
-                Text(
-                    "此功能对设备性能要求较高：\n\n" +
-                        "· 处理时会长时间满负荷运算，手机明显发热、耗电极快\n" +
-                        "· 视频较大或时长较久时，会消耗大量流量，强烈建议连接 Wi-Fi\n" +
-                        "· 建议接通电源、关闭后台应用后再开始\n\n" +
-                        "确定要继续吗？"
-                )
+                Text(stringResource(R.string.files_enhance_warning))
             },
             confirmButton = {
                 TextButton(
@@ -168,11 +164,11 @@ fun FilesScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         pendingEnhance = null
                     }
                 ) {
-                    Text("仍要继续")
+                    Text(stringResource(R.string.files_enhance_continue))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingEnhance = null }) { Text("取消") }
+                TextButton(onClick = { pendingEnhance = null }) { Text(stringResource(R.string.files_cancel)) }
             }
         )
     }
@@ -195,22 +191,22 @@ private fun HeaderCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "本地文件",
+                    text = stringResource(R.string.files_local_files),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = count.toString() + " 个文件 · 共 " + formatBytes(totalBytes),
+                    text = stringResource(R.string.files_header_summary, count.toString(), formatBytes(totalBytes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRefresh) {
-                Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.files_refresh))
             }
             Spacer(modifier = Modifier.width(4.dp))
-            Button(onClick = onImport) { Text("导入") }
+            Button(onClick = onImport) { Text(stringResource(R.string.files_import)) }
         }
     }
 }
@@ -231,22 +227,22 @@ private fun FilterRow(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelect(null) },
-                label = { Text("全部") }
+                label = { Text(stringResource(R.string.files_filter_all)) }
             )
             FilterChip(
                 selected = selected == FileKind.VIDEO,
                 onClick = { onSelect(FileKind.VIDEO) },
-                label = { Text("视频") }
+                label = { Text(stringResource(R.string.files_filter_video)) }
             )
             FilterChip(
                 selected = selected == FileKind.AUDIO,
                 onClick = { onSelect(FileKind.AUDIO) },
-                label = { Text("音频") }
+                label = { Text(stringResource(R.string.files_filter_audio)) }
             )
             FilterChip(
                 selected = selected == FileKind.IMAGE,
                 onClick = { onSelect(FileKind.IMAGE) },
-                label = { Text("图片") }
+                label = { Text(stringResource(R.string.files_filter_image)) }
             )
         }
     }
@@ -311,13 +307,13 @@ private fun FileRow(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.ErrorOutline,
-                    contentDescription = "文件不完整",
+                    contentDescription = stringResource(R.string.files_incomplete),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "文件不完整，播放到缺失片段时会报错，建议重新下载",
+                    text = stringResource(R.string.files_incomplete_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -330,12 +326,12 @@ private fun FileRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (playable) {
-                ActionButton(text = "播放", onClick = onPlay)
+                ActionButton(text = stringResource(R.string.files_play), onClick = onPlay)
             }
             if (file.kind == FileKind.VIDEO) {
-                ActionButton(text = "编辑", onClick = onEdit)
+                ActionButton(text = stringResource(R.string.files_edit), onClick = onEdit)
             }
-            ActionButton(text = "保存相册", onClick = onSave)
+            ActionButton(text = stringResource(R.string.files_save_album), onClick = onSave)
             Spacer(modifier = Modifier.weight(1f))
             TextButton(
                 onClick = onDelete,
@@ -344,7 +340,7 @@ private fun FileRow(
                     contentColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("删除", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Text(stringResource(R.string.files_delete), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
         // 补帧 / 增强入口单独占一行：原操作行在窄屏上已接近满宽，不挤占现有按钮
@@ -354,7 +350,7 @@ private fun FileRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ActionButton(text = "补帧/增强", onClick = onEnhance)
+                ActionButton(text = stringResource(R.string.files_enhance_entry), onClick = onEnhance)
             }
         }
     }
@@ -381,10 +377,10 @@ private fun kindIcon(kind: FileKind): ImageVector = when (kind) {
 @Composable
 private fun EmptyFiles(filter: FileKind?, modifier: Modifier = Modifier) {
     val text = when (filter) {
-        null -> "还没有本地文件，点右上角「导入」添加"
-        FileKind.VIDEO -> "没有视频文件"
-        FileKind.AUDIO -> "没有音频文件"
-        FileKind.IMAGE -> "没有图片文件"
+        null -> stringResource(R.string.files_empty_none)
+        FileKind.VIDEO -> stringResource(R.string.files_empty_video)
+        FileKind.AUDIO -> stringResource(R.string.files_empty_audio)
+        FileKind.IMAGE -> stringResource(R.string.files_empty_image)
     }
     Column(
         modifier = modifier

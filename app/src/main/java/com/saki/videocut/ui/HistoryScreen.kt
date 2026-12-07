@@ -2,6 +2,7 @@ package com.saki.videocut.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +52,13 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.HistoryEntry
 import com.saki.videocut.UiState
+import com.saki.videocut.data.HistorySortKey
+import com.saki.videocut.data.applyQuery
+import com.saki.videocut.data.searchByKeyword
+import com.saki.videocut.data.sourceOptions
+import com.saki.videocut.R
 import com.saki.videocut.model.Platform
+import androidx.compose.ui.res.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,18 +68,15 @@ import kotlinx.coroutines.delay
 fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
-    val list = remember(state.history, query) {
-        val q = query.trim().lowercase(Locale.getDefault())
-        if (q.isEmpty()) {
-            state.history
-        } else {
-            state.history.filter {
-                it.title.lowercase(Locale.getDefault()).contains(q) ||
-                    it.bvid.lowercase(Locale.getDefault()).contains(q) ||
-                    it.ownerName.lowercase(Locale.getDefault()).contains(q) ||
-                    it.input.lowercase(Locale.getDefault()).contains(q)
-            }
-        }
+    // 来源列表跟着数据走：只列实际出现过的平台，不写死
+    val sources = remember(state.history) { sourceOptions(state.history) }
+    // 选中的来源已经被删光时按「全部」显示，避免列表卡在空结果上
+    val activeSource = state.historyQuery.source.takeIf { sources.contains(it) } ?: ""
+    val list = remember(state.history, query, state.historyQuery, activeSource) {
+        applyQuery(
+            searchByKeyword(state.history, query),
+            state.historyQuery.copy(source = activeSource)
+        )
     }
 
     val listState = rememberLazyListState()
@@ -82,6 +88,11 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             if (idx < 0) {
                 if (query.isNotEmpty()) {
                     query = ""
+                } else if (activeSource.isNotBlank() &&
+                    state.history.any { it.timestamp == state.historyFocus }
+                ) {
+                    // 目标记录被来源筛选挡住了，先放开筛选再定位
+                    vm.setHistorySource("")
                 } else {
                     vm.clearHistoryFocus()
                 }
@@ -114,24 +125,73 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         onValueChange = { query = it },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
-                        placeholder = { Text("找找标题、BV 号、UP 主或链接") },
+                        placeholder = { Text(stringResource(R.string.history_search_placeholder)) },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "清空")
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.history_clear))
                                 }
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (state.history.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = activeSource.isBlank(),
+                                onClick = { vm.setHistorySource("") },
+                                label = { Text(stringResource(R.string.history_source_all)) }
+                            )
+                            sources.forEach { id ->
+                                FilterChip(
+                                    selected = activeSource == id,
+                                    onClick = { vm.setHistorySource(id) },
+                                    label = { Text(Platform.fromId(id).label) }
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HistorySortKey.entries.forEach { key ->
+                                val selected = state.historyQuery.sortKey == key
+                                FilterChip(
+                                    selected = selected,
+                                    // 点新键回到降序，再点一次当前键切换升降序
+                                    onClick = { vm.setHistorySort(key) },
+                                    label = {
+                                        Text(
+                                            text = sortLabel(key) + if (!selected) {
+                                                ""
+                                            } else if (state.historyQuery.ascending) {
+                                                " ↑"
+                                            } else {
+                                                " ↓"
+                                            }
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "共 " + list.size + " 条",
+                            text = stringResource(R.string.history_total_count, list.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
@@ -139,14 +199,14 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         TextButton(
                             onClick = { confirmClear = true },
                             enabled = state.history.isNotEmpty()
-                        ) { Text("清空历史") }
+                        ) { Text(stringResource(R.string.history_clear_history)) }
                     }
                 }
             }
             if (list.isEmpty()) {
                 item {
                     EmptyHint(
-                        text = if (state.history.isEmpty()) "还没有解析记录" else "没有匹配的历史"
+                        text = if (state.history.isEmpty()) stringResource(R.string.history_empty) else stringResource(R.string.history_no_match)
                     )
                 }
             }
@@ -171,18 +231,18 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("清空解析历史？") },
-            text = { Text("共 " + state.history.size + " 条，清空后无法恢复。") },
+            title = { Text(stringResource(R.string.history_clear_title)) },
+            text = { Text(stringResource(R.string.history_clear_confirm, state.history.size)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         vm.clearHistory()
                         confirmClear = false
                     }
-                ) { Text("清空") }
+                ) { Text(stringResource(R.string.history_clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("取消") }
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.history_cancel)) }
             }
         )
     }
@@ -255,8 +315,22 @@ private fun HistoryRow(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = entry.ownerName + " · " + Platform.fromId(entry.platform).label + " · " + entry.bvid +
-                        if (entry.pageCount > 1) " · " + entry.pageCount + "P" else "",
+                    text = buildString {
+                        append(entry.ownerName)
+                        append(" · ")
+                        append(Platform.fromId(entry.platform).label)
+                        append(" · ")
+                        append(entry.bvid)
+                        if (entry.pageCount > 1) {
+                            append(" · ")
+                            append(entry.pageCount)
+                            append("P")
+                        }
+                        if (entry.sizeBytes > 0) {
+                            append(" · ")
+                            append(formatBytes(entry.sizeBytes))
+                        }
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -278,14 +352,14 @@ private fun HistoryRow(
                 modifier = Modifier.height(32.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text("复制链接", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.history_copy_link), style = MaterialTheme.typography.labelMedium)
             }
             TextButton(
                 onClick = onPreview,
                 modifier = Modifier.height(32.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text("在线预览", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.history_preview_online), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(
@@ -294,7 +368,7 @@ private fun HistoryRow(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
                 Text(
-                    text = "删除",
+                    text = stringResource(R.string.history_delete),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -334,4 +408,12 @@ private fun relativeTime(ts: Long): String {
         diff < 86_400_000L -> (diff / 3_600_000L).toString() + " 小时前"
         else -> SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(ts))
     }
+}
+
+/** 排序键的本地化文案（枚举自带的 label 仍是中文，只在 UI 层取资源）。 */
+@Composable
+private fun sortLabel(key: HistorySortKey): String = when (key) {
+    HistorySortKey.TIME -> stringResource(R.string.history_sort_time)
+    HistorySortKey.DURATION -> stringResource(R.string.history_sort_duration)
+    HistorySortKey.SIZE -> stringResource(R.string.history_sort_size)
 }

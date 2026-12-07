@@ -16,10 +16,10 @@ class HistoryStore(context: Context) {
         val raw = prefs.getString(KEY, "[]") ?: "[]"
         gson.fromJson<List<HistoryEntry>>(raw, listType)
             ?.map { entry ->
-                // 老记录没有 platform / url 字段，Gson 会留成 null，这里补齐
+                // 老记录没有 platform / url / sizeBytes 字段，Gson 会留成 null / 0，这里补齐
                 val platform = runCatching { entry.platform }.getOrNull()?.takeIf { it.isNotBlank() } ?: "bili"
                 val url = runCatching { entry.url }.getOrNull().orEmpty()
-                entry.copy(platform = platform, url = url)
+                entry.copy(platform = platform, url = url, sizeBytes = entry.sizeBytes.coerceAtLeast(0L))
             }
             ?.sortedByDescending { it.timestamp } ?: emptyList()
     }.getOrDefault(emptyList())
@@ -29,8 +29,22 @@ class HistoryStore(context: Context) {
         prefs.edit().putString(KEY, gson.toJson(trimmed)).apply()
     }
 
+    /** 上次选的排序方式；没存过 / 值不认识时返回 null（调用方用默认的时间降序） */
+    fun loadSort(): HistoryQuery? {
+        val raw = prefs.getString(KEY_SORT_KEY, null) ?: return null
+        val sortKey = HistorySortKey.entries.firstOrNull { it.name == raw } ?: return null
+        val ascending = runCatching { prefs.getBoolean(KEY_SORT_ASC, false) }.getOrDefault(false)
+        return HistoryQuery(sortKey = sortKey, ascending = ascending)
+    }
+
+    fun saveSort(key: HistorySortKey, ascending: Boolean) {
+        prefs.edit().putString(KEY_SORT_KEY, key.name).putBoolean(KEY_SORT_ASC, ascending).apply()
+    }
+
     companion object {
         private const val KEY = "entries"
+        private const val KEY_SORT_KEY = "sortKey"
+        private const val KEY_SORT_ASC = "sortAsc"
         const val MAX = 200
     }
 }

@@ -1,0 +1,275 @@
+[简体中文](README.md) | [English](README.en.md)
+
+# saki-VideoCut
+
+Paste a video link and get parsing, online preview, downloading, editing, frame interpolation and upscaling on your phone — every file and setting stays on the device.
+
+The source is public, non-commercial use only; commercial use needs separate written permission from the author.
+
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/开发与构建.md)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/开发与构建.md)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-ff69b4.svg)](https://github.com/cysakiovo/saki-videocut/releases)
+
+- App name / package: `saki-VideoCut` / `com.saki.videocut`
+- Runs on: Android 7.0 (API 24) and above, `arm64-v8a` only
+- Stack: Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn (native inference layer)
+
+## Table of contents
+
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Supported platforms](#supported-platforms)
+- [Installation](#installation)
+- [How to use](#how-to-use)
+- [Recommended tools](#recommended-tools)
+- [FAQ](#faq)
+- [Privacy and statements](#privacy-and-statements)
+- [Build from source](#build-from-source)
+- [Credits](#credits)
+- [Changelog summary](#changelog-summary)
+- [License](#license)
+- [Looking for feedback](#looking-for-feedback)
+- [Give it a Star](#give-it-a-star)
+
+## Highlights
+
+1. **One-tap parsing**: paste a link and the platform is detected automatically — 20 dedicated platform parsers + generic web parsing + WebView fallback.
+2. **Multi-part and quality**: every available quality is listed; multi-part videos can be picked one by one or ticked and downloaded in batch.
+3. **Online preview**: play right after parsing, no need to download first.
+4. **Complete MP4 downloads**: DASH audio and video tracks are merged locally without loss; HLS (m3u8) is downloaded segment by segment; direct links are downloaded as they are.
+5. **Subtitle extraction**: uses the official bilibili subtitle API, pick a track, then copy it or download a txt file.
+6. **Local editing**: trim, crop, rotate, mirror, color, speed, volume, mute, watermark, multi-segment concat, frame capture, audio extraction.
+7. **Frame interpolation and upscaling**: RIFE v4.6 interpolation at any point in time + Real-ESRGAN upscaling; the models ship inside the APK and results are saved as new files.
+8. **History and recent parses**: parse records can be searched, copied as links, previewed online and deleted; "Recent" on the home page jumps back to the detail page.
+9. **Customizable look**: solid / gradient / custom image backgrounds, theme and accent colors, dark mode, immersive full screen, bottom navigation or a collapsible sidebar.
+10. **In-app updates**: three sources (domestic mirror / GitHub direct / Aliyun OSS fallback), resumable downloads, SHA-256 verification.
+11. **English / Japanese UI**: switch the interface language in Settings (follow system / 简体中文 / English / 日本語); a few developer-facing texts such as parser error details remain in Chinese.
+
+Editing, interpolation and upscaling always export to a new file; the original video is never modified or deleted.
+
+## Screenshots
+
+<!-- Screenshots pending: the 8 images below are not committed yet and will be provided by the author; remove this comment once they are. The full list of 16 is in docs/screenshots/README.md -->
+
+| Home parse | Video detail |
+| --- | --- |
+| ![Home parse](docs/screenshots/01-home-parse.png) | ![Video detail](docs/screenshots/03-video-detail.png) |
+| Online preview | Local files |
+| ![Online preview](docs/screenshots/04-player-online.png) | ![Local files](docs/screenshots/05-files.png) |
+| Editor | Interpolation / upscaling |
+| ![Editor](docs/screenshots/06-editor.png) | ![Interpolation and upscaling](docs/screenshots/08-enhance.png) |
+| History | Profile |
+| ![History](docs/screenshots/10-history.png) | ![Profile](docs/screenshots/11-profile.png) |
+
+## Supported platforms
+
+Parsing pipeline: dedicated parser → generic web parsing (og:video / JSON-LD / direct link sniffing) → WebView sniffing (m3u8 / mp4) → a readable reason when everything fails.
+
+| Platform | Method | Notes |
+| --- | --- | --- |
+| bilibili | Dedicated parser | BV id / av id / b23.tv short link / multi-part links; HD and subtitles need SESSDATA |
+| Kuaishou | Dedicated parser | Cloud IPs are often blocked by risk control; home broadband is expected to work |
+| Douyin | Dedicated parser | Streams taken from the share page SSR; 1080p / 720p / 540p watermark-free direct links confirmed; image posts and live replays are not supported |
+| Tencent Video | Dedicated parser | Confirmed working |
+| iQIYI | Dedicated parser | Confirmed working |
+| Youku | Dedicated parser | Confirmed working, occasional risk control on cloud IPs |
+| Mango TV | Dedicated parser | Confirmed working |
+| Sohu Video | Dedicated parser | Confirmed working, including www.sohu.com article and video pages |
+| Weibo | Dedicated parser | Confirmed working |
+| Haokan Video | Dedicated parser | Confirmed working |
+| Yangshipin (CCTV) | Dedicated parser | Confirmed working, supports the new VIDA pages and album paging |
+| Pipixia | Dedicated parser | Confirmed working, the selected quality shows the real file size |
+| AcFun | Dedicated parser | Confirmed working |
+| Zhihu | Dedicated parser | Confirmed working |
+| YouTube | Dedicated parser | **Bring your own proxy**; signatureCipher deobfuscation is implemented but only checked against offline fixtures, not on a real device; the n parameter and PO token are not implemented |
+| X (Twitter) | Dedicated parser | **Bring your own proxy**; multiple videos in one post are modelled as parts and can be batch downloaded |
+| TikTok | Dedicated parser | **Bring your own proxy**; written from open source implementations, not verified |
+| Instagram | Dedicated parser | **Bring your own proxy**; written from open source implementations, not verified |
+| Facebook | Dedicated parser | **Bring your own proxy**; written from open source implementations, not verified |
+| Vimeo | Dedicated parser | **Bring your own proxy**; written from open source implementations, not verified |
+| Other web pages | Generic parsing + WebView fallback | If an m3u8 / mp4 stream can be sniffed it can be downloaded; no guarantee |
+| WeChat Channels / Douyin Jingxuan (Qingtao) / Fanqie Short Drama / Hongguo Short Drama | Not supported | A readable reason is shown: login state, signature or DRM encrypted stream |
+
+Notes:
+
+- Parsing relies on the public interfaces of each platform, so a platform redesign or a change in risk control can break it. That is an expected limitation.
+- Xigua Video, Xiaohongshu, Quanmin Short Video and Miaopai have no dedicated parser; they fall back to generic parsing / WebView and the success rate is not guaranteed.
+
+## Installation
+
+### Option 1: download the APK
+
+1. Open the [Releases](https://github.com/cysakiovo/saki-videocut/releases) page and download `saki-VideoCut-<version>-release.apk` (or the debug build).
+2. The APK contains `arm64-v8a` only, so make sure your phone is 64-bit ARM (almost every mainstream phone from the last few years is).
+3. The first install needs "install unknown apps" allowed in system settings; you can turn it off again right after installing.
+4. Later upgrades can be installed over the old version; history, downloaded files, appearance settings and SESSDATA are kept.
+
+> Since 0.0.6 the applicationId is `com.saki.videocut`; 0.0.5 and earlier used `com.meow.bilicut`, and the two do not overwrite each other. Upgrading from 0.0.5 or earlier requires uninstalling the old app first; history, downloads, appearance settings and SESSDATA are not migrated.
+
+If the v1.0.0 asset is not on the Releases page yet, build from source as described below.
+
+### Option 2: build from source
+
+See [Build from source](#build-from-source); the full guide (including the NDK / CMake native layer) is in [docs/开发与构建.md](docs/开发与构建.md).
+
+## How to use
+
+A more detailed walkthrough with pictures is in [docs/使用教程.md](docs/使用教程.md).
+
+1. **Paste the link**: open "Home" and paste a video link into the input box (a video link, a BV id or an av id all work). bilibili additionally accepts b23.tv short links and multi-part links.
+2. **Pick a platform or let it auto-detect**: the small square left of the input box is the platform selector and defaults to auto-detect; tap it to open the platform panel and force a specific parser, and tap "Auto detect" at the bottom of the panel to go back to the default.
+3. **Parse**: tap "Parse". On success the video detail card appears below; on failure a readable reason is shown.
+4. **Pick parts and quality**: in the detail card you can switch the current part, tick several parts and use "Download selected" for a batch; greyed-out qualities need a login state, and tapping one opens the SESSDATA guide.
+5. **Preview / download**: tap "Online preview" to play right away; tap "Download MP4" for the current part or "Download selected" for a batch; "Download cover" saves the cover image.
+6. **Local files**: switch to the "Local" tab and use "Import" to bring in videos / audio / images from the phone. Video entries offer "Play", "Edit", "Interpolate / upscale", "Save to gallery" and "Delete"; files that were not downloaded completely are marked red with a "file incomplete" hint.
+7. **Editing**: local video → "Edit". The bottom tabs are, in order: trim (in / out points), frame (aspect crop / rotate / horizontal mirror / output resolution), color (brightness / contrast / saturation), speed and audio (playback speed / volume / mute), watermark, concat; "Export video" sits in the top right corner, and the overflow menu has "Capture current frame" and "Extract audio".
+8. **Interpolation / upscaling**: local video → "Interpolate / upscale". Check the detected duration / resolution / frame rate first, then set the target frame rate (24–120, must be higher than the source) and the upscale factor (1.5x / 2.0x, can be off); run "Micro benchmark (10 frames)" or tick "First 5 seconds only" to preview before tapping "Start". The result is saved as a new file and can be saved to the gallery or sent to the editor.
+9. **Subtitle extraction**: home video detail → "Extract subtitles" (bilibili only for now, and SESSDATA must be filled in under "Profile" first, otherwise the list is empty). Pick a track in the dialog, then "Copy" or "Download txt".
+10. **History**: switch to the "History" tab to search by title / BV id / uploader / link, use "Copy link", "Online preview" or "Delete" on a single record, or "Clear" everything; tapping an entry in "Recent" on the home page jumps back to the detail card.
+11. **Personalization**: "Profile" → "Personalization". You can set the background (solid / gradient / custom image, with blur and scrim), card and bar opacity, theme and accent colors (they can be picked automatically from the background), dark mode, immersive full screen, player detail card opacity, and the navigation style (bottom bar / collapsible sidebar).
+12. **Updates**: "Profile" → "App version". Tap "Check for updates" and pick a source under "Update source": domestic mirror / GitHub direct / Aliyun OSS. When a new version exists a dialog shows the release notes and the APK size; the download is resumable and the system installer is launched after the checksum passes.
+
+## Recommended tools
+
+The app has a "Tools" tab that lists services the developer personally uses. Nothing there is required — the app works fine without any of them — and the cards only describe first-hand experience, not advertising.
+
+| Tool | What it is | Routes | Link |
+| --- | --- | --- | --- |
+| GINKA API | AI model relay, priced per group; used for Claude Code and Codex | Overseas routes ✓ | <https://api.ginka.asia/sign-up?aff=pyus> |
+| 柚子兔网络 (Yuzu Rabbit) | Advanced proxy: multiple protocols, global nodes | Overseas routes ✓ | <https://yzt.moe/register?code=L7kXLRTb> |
+| 瑶瑶领先 (Yaoyao Lingxian) | Entry-level proxy, handy for watching videos abroad | Mainland routes only | <https://lpmc20.yyssr.net/auth/register?code=41b889d221> |
+
+- "Overseas routes ✓" means the service has nodes or endpoints outside mainland China (GINKA API: main line plus an Asia-Pacific CDN; 柚子兔网络: overseas nodes). "Mainland routes only" means the service only has mainland China routes, which matters if you need to reach overseas sites.
+- Each card has "Open" (opens the sign-up page in the system browser) and "Copy link".
+- Card text, including these route chips, is available in English and Japanese through string resources (`values`, `values-en`, `values-ja`); the rest of the app is still Chinese only.
+- All of these are third-party services with no affiliation to this app; whether to use them is entirely your own decision.
+
+## FAQ
+
+**Q: Parsing failed, what should I do?**
+A: First make sure the link opens normally in a browser, then try: switching networks (cloud IPs are more likely to be blocked by risk control), forcing the platform in the platform square on the home page, and filling in SESSDATA under "Profile" if you need bilibili HD or subtitles. Parsers depend on the public interfaces of each platform, so a platform redesign or risk control can break them — that is an expected limitation. If it still fails, join the chat group: QQ 1139161107 (the join verification must be the exact app name `saki-VideoCut`, case sensitive).
+
+**Q: Why is bilibili limited to 480P?**
+A: 1080P and above need a login state. Fill in the SESSDATA cookie from your browser on the "Profile" page and parse again; tap "Show" to double-check what you pasted.
+
+**Q: Is SESSDATA uploaded anywhere?**
+A: No. SESSDATA is stored only in the app data on your phone and is used only to prove the login state to the bilibili API. It is never uploaded to any server and never counted. Uninstalling the app or clearing its data in system settings removes it completely.
+
+**Q: Overseas platforms do not parse?**
+A: YouTube, X, TikTok, Instagram, Facebook and Vimeo need a proxy that you set up yourself; the app does not proxy for you. YouTube, TikTok, Instagram, Facebook and Vimeo are written from open source implementations and have not been verified on a real device network.
+
+**Q: Interpolation is slow and the phone gets hot?**
+A: Interpolation and upscaling are pure CPU inference (GPU is not enabled in the current build), so the time depends on resolution and target frame rate. Run "Micro benchmark (10 frames)" to see the per-frame cost, or tick "First 5 seconds only" to check the result; you can "Cancel" at any time while it runs. When the heat gets serious the app slows down automatically and pauses if needed.
+
+**Q: A downloaded file says "file incomplete"?**
+A: The download was interrupted, so playback will fail at the missing segment. Delete the file on the "Local" page and download it again.
+
+**Q: Update failed / "less than 24 hours since the last OSS check"?**
+A: The cooldown depends on the source — the repository route (domestic mirror / GitHub direct) has no cooldown and you can tap "Check for updates" any time; the Aliyun OSS trial has a read limit of one check per device per 24 hours (it resets automatically after you upgrade). If a download fails, switch to another source under "Update source"; a failing mirror falls back to OSS automatically. If the system does not allow "install unknown apps", the dialog will guide you to the settings page and then let you retry.
+
+**Q: Why arm64-v8a only?**
+A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt arm64 dependencies, and packaging other ABIs would double the size for no real benefit. 32-bit devices and x86 emulators cannot install the app.
+
+## Privacy and statements
+
+- **Stored on device only**: SESSDATA, parse history, appearance settings and all downloaded or exported media stay on the phone; nothing is uploaded or counted. The full text is in [PRIVACY.md](PRIVACY.md), and "Profile → About → Privacy policy" opens it inside the app.
+- **Security notice**: on first launch the app shows a security notice; once you accept it, it will not ask again.
+- **Vulnerability reports**: please do not post details in a public issue. Use GitHub private vulnerability reporting (<https://github.com/cysakiovo/saki-videocut/security/advisories/new>) or the QQ group, and never include any login credential. The full scope and response times are in [SECURITY.md](SECURITY.md).
+- **Availability**: parsing depends on the public interfaces of each platform, so availability changes whenever platform policies change.
+- **Nature of the project**: this is a personal project with public source, meant for learning and exchange, non-commercial use only; commercial use needs separate written permission from the author.
+- **Platform icons**: the platform badges in the UI are the real icons of the respective apps, used only to show where a link comes from. Copyright and trademarks belong to their owners and this project claims no rights over them.
+
+## Build from source
+
+```bash
+bash tools/setup_env.sh      # first time: JDK 17 + Gradle 8.9 + Android SDK 35
+bash tools/build.sh          # output: dist/saki-VideoCut-<version>-debug.apk
+bash tools/build.sh release  # needs signing, see the detailed guide
+```
+
+The native layer (NDK 26.1.10909125 + CMake 3.22.1), the directory layout, tests and the update channel publishing commands are documented in [docs/开发与构建.md](docs/开发与构建.md).
+
+## Credits
+
+Same list as "Profile → About → Credits" inside the app.
+
+| Project | Author | Used for | License |
+| --- | --- | --- | --- |
+| bilibili-API-collect | SocialSisterYi | Reference for bilibili API docs and the wbi signature recipe (the original repo is no longer maintained) | CC-BY-NC-4.0 |
+| bilibili-api-collect (fork) | afiuh | Mirror of the API docs still referenced after the original repo was removed | CC-BY-NC-4.0 |
+| yt-dlp | pukkandan (author) and Grub4K, bashonly, coletdjnz (maintainers) | Reference for wbi signature checks, multi-platform parsing and subtitle extraction flow | Unlicense |
+| yutto | Nyakku Shigure (yutto-dev) | Reference for wbi signature checks and the bilibili download flow | GPL-3.0 |
+| bilimiao2 | 10miaomiao | Reference for playback details such as the https fix for subtitle URLs | GPL-3.0 |
+| BBDown | nilaoda | Cross-check while researching the subtitle API and the download flow | MIT |
+| AndroidX Media3 (ExoPlayer / Transformer) | Google AndroidX | Online preview playback, stream merging and editing transcodes | Apache-2.0 |
+| OkHttp | Square | Network requests and API calls | Apache-2.0 |
+| Gson | Google | Parsing JSON responses | Apache-2.0 |
+| kotlinx.coroutines | JetBrains | Async tasks and background download scheduling | Apache-2.0 |
+| Jetpack Compose / Material3 | Google AndroidX | UI and theming | Apache-2.0 |
+| ncnn | Tencent | Inference backend for interpolation / upscaling (Vulkan and CPU) | BSD 3-Clause |
+| rife-ncnn-vulkan | nihui | ncnn implementation and weights of the RIFE interpolation model | MIT |
+| Practical-RIFE | hzwer | RIFE v4.6 interpolation model weights | MIT |
+| Real-ESRGAN | Xintao Wang | realesr-general-x4v3 upscaling model weights | BSD 3-Clause |
+| realesrgan-mobile | Ibrahim Ghadre | ncnn conversion of the upscaling weights above | MIT |
+| android/snippets | Android Open Source Project | Reference for the shared-axis transition animation | Apache-2.0 |
+
+The full license texts of the interpolation / upscaling components are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+## Changelog summary
+
+The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the recent entries.
+
+### 1.4.0 (2026-12-07)
+
+**New**
+
+- New **Settings** page (Profile -> Settings): language, updates, appearance, interpolation / upscaling, notifications & privacy, storage and diagnostics in one place. "Check for updates" and "Copy diagnostics" moved here from the Profile page.
+- New switches on the Settings page: automatic update check, daily notice; plus clearing the cover cache and clearing history (with a confirmation step).
+- UI language is switchable: follow system / 简体中文 / English / 日本語, applied immediately and remembered.
+- English and Japanese UI shipped: the main pages now use string resources with translations. Developer-facing text such as parser error details and diagnostics output stays in Chinese.
+- Recommended tool cards now show whether the service has overseas routes.
+- English README and a friendly [CONTRIBUTING.md](CONTRIBUTING.md) guide.
+
+**Improved**
+
+- Interpolation thread count and the fp16 switch are also available on the Settings page, no need to open the interpolation page.
+- Bottom navigation and sidebar titles follow the selected language.
+
+### 1.3.0 (2026-12-07)
+
+**New**
+
+- History filtering and sorting: filter by parse source (taken from existing records, not hardcoded) and sort by time / duration / file size; tapping the active sort key again flips the order, and the choice is remembered.
+- Local video info on the player page: when playing from "Local", the empty area shows the storage location, file size, last modified time, duration, resolution and codec.
+- "Copy diagnostics" on the "Profile" page: one tap copies the device model, ABI, thread plan, model versions, the latest error and the most recent logcat lines of the app process, so a bug report can be diagnosed directly.
+
+**Improved**
+
+- Tools page copy trimmed: shorter card descriptions, with exaggerated claims replaced by the developer's own experience; the three cover images are bundled in the APK instead of loaded over the network.
+- Screen wake lock during interpolation / upscaling is now renewed periodically with progress, so long jobs no longer dim or get killed midway.
+- Cleartext traffic tightened: http is blocked by default and only the few parsers that still need it are allowed; the bilibili credential (SESSDATA) is https only.
+- The CCTV parser now uses https end to end.
+
+**Engineering**
+
+- CI adds a release build and an obfuscation check: R8 runs on every commit and verifies that persisted fields (history, appearance settings, update info) are not renamed.
+- CI runs the native host tests: 66 host checks for interpolation inference, including a small golden-frame comparison, so changes to the inference code cannot silently drift.
+
+## License
+
+- Project source: PolyForm Noncommercial License 1.0.0 (SPDX: PolyForm-Noncommercial-1.0.0), applied since 1.1.0; full text in [LICENSE](LICENSE).
+- Third-party components: each under its own license, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md); the same list is shown under "Profile → About → Credits".
+- Older versions: 1.0.1 and earlier remain MIT; the license change is not retroactive.
+- Platform icons and trademarks belong to their owners and are outside the scope of this project's license; this project claims no rights over them.
+- Commercial permission: through the existing QQ group (1139161107) or a GitHub issue; written permission from the author is required.
+
+## Looking for feedback
+
+This project is a one-person effort, and outside eyes make it much better. If you have any idea — a feature you wish existed, a rough edge that annoys you, a parser that broke, a translation that reads wrong, or just a complaint — please open an [issue](https://github.com/cysakiovo/saki-videocut/issues). Reviews of the code and the docs are just as welcome, and so is a pull request, however small. Every suggestion counts, even a tiny idea or a one-line rant; no contribution is too small to start with. [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it step by step if you have never contributed before.
+
+## Give it a Star
+
+ฅ^•ﻌ•^ฅ If it helped you, a Star on the repository would be lovely — more stars, more motivation to keep updating.
+
+Found a bug or want a feature? Open an [issue](https://github.com/cysakiovo/saki-videocut/issues).

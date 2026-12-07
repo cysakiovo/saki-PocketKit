@@ -51,11 +51,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
+import com.saki.videocut.R
 import com.saki.videocut.ErrorInfo
 import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.LocalFile
@@ -153,10 +155,10 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("补帧 / 增强", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text(stringResource(R.string.enhance_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         IconButton(onClick = { vm.goHome() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.enhance_back))
                         }
                     },
                     // 顶栏用不透明工具条底色，文字与图标用工具条文字色
@@ -216,21 +218,21 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             enabled = info != null && !busy && !nothingToDo,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (state.enhanceRunning) "处理中…" else "开始")
+                            Text(if (state.enhanceRunning) stringResource(R.string.enhance_processing) else stringResource(R.string.enhance_start))
                         }
                         OutlinedButton(
                             onClick = { vm.cancelEnhance() },
                             enabled = busy || state.enhanceRunning,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("取消")
+                            Text(stringResource(R.string.enhance_cancel))
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    HintText("处理结果会另存为新文件，原视频不会被修改或删除")
+                    HintText(stringResource(R.string.enhance_hint_output_new_file))
                     if (state.enhanceBackgroundRisk) {
                         Spacer(modifier = Modifier.height(2.dp))
-                        HintText("后台运行可能被系统中断，建议保持应用在前台")
+                        HintText(stringResource(R.string.enhance_hint_keep_foreground))
                     }
                 }
             }
@@ -250,7 +252,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // ---- 源信息 ----
-                SectionCard(title = "源视频") {
+                SectionCard(title = stringResource(R.string.enhance_section_source)) {
                     Text(
                         text = file.name,
                         style = MaterialTheme.typography.bodyLarge,
@@ -259,21 +261,25 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     if (info == null) {
-                        HintText(if (state.enhanceProbing) "正在读取视频信息…" else "未能读取视频信息")
+                        HintText(if (state.enhanceProbing) stringResource(R.string.enhance_probing) else stringResource(R.string.enhance_probe_failed))
                     } else {
-                        InfoRow("分辨率", info.width.toString() + " x " + info.height)
-                        InfoRow("帧率", formatFloat(info.fps) + " fps")
+                        InfoRow(stringResource(R.string.enhance_label_resolution), info.width.toString() + " x " + info.height)
+                        InfoRow(stringResource(R.string.enhance_label_fps), formatFloat(info.fps) + " fps")
                         if (info.isVfr) {
-                            HintText("可变帧率，按平均帧率处理")
+                            HintText(stringResource(R.string.enhance_hint_vfr))
                         }
-                        InfoRow("时长", formatDuration(info.durationMs))
+                        InfoRow(stringResource(R.string.enhance_label_duration), formatDuration(info.durationMs))
                         InfoRow(
-                            "码率",
-                            if (info.videoBitrate > 0L) (info.videoBitrate / 1000L).toString() + " kbps" else "未知"
+                            stringResource(R.string.enhance_label_bitrate),
+                            if (info.videoBitrate > 0L) (info.videoBitrate / 1000L).toString() + " kbps" else stringResource(R.string.enhance_unknown)
                         )
+                        val codecNameText = info.codecName.ifBlank { stringResource(R.string.enhance_unknown) }
                         InfoRow(
-                            "编码",
-                            info.codecName.ifBlank { "未知" } + if (info.hasAudio) "（含音轨）" else "（无音轨）"
+                            stringResource(R.string.enhance_label_codec),
+                            stringResource(
+                                if (info.hasAudio) R.string.enhance_codec_with_audio else R.string.enhance_codec_no_audio,
+                                codecNameText
+                            )
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -281,12 +287,12 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         onClick = { vm.refreshEnhanceInfo() },
                         enabled = !state.enhanceProbing
                     ) {
-                        Text(if (state.enhanceProbing) "正在探测…" else "重新探测")
+                        Text(if (state.enhanceProbing) stringResource(R.string.enhance_detecting) else stringResource(R.string.enhance_reprobe))
                     }
                 }
 
                 // ---- 补帧 ----
-                SectionCard(title = "补帧") {
+                SectionCard(title = stringResource(R.string.enhance_section_interpolation)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -295,7 +301,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             selected = fpsChoice == 0,
                             onClick = { fpsChoice = 0 },
                             enabled = !busy,
-                            label = { Text("关闭") },
+                            label = { Text(stringResource(R.string.enhance_off)) },
                             // 选中态用提示色做底，文字取提示色上的可读色
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LocalHintColor.current,
@@ -321,7 +327,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             selected = fpsChoice == CUSTOM_FPS,
                             onClick = { fpsChoice = CUSTOM_FPS },
                             enabled = !busy,
-                            label = { Text("自定义") },
+                            label = { Text(stringResource(R.string.enhance_custom)) },
                             // 选中态用提示色做底，文字取提示色上的可读色
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = LocalHintColor.current,
@@ -332,7 +338,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                     if (fpsChoice == CUSTOM_FPS) {
                         Spacer(modifier = Modifier.height(8.dp))
                         LabeledSlider(
-                            label = "目标帧率",
+                            label = stringResource(R.string.enhance_label_target_fps),
                             value = customFps,
                             range = 24f..120f,
                             valueText = customFps.roundToInt().toString() + " fps",
@@ -342,20 +348,20 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     if (info == null) {
-                        HintText("读取视频信息后可选择目标帧率")
+                        HintText(stringResource(R.string.enhance_hint_need_info_for_fps))
                     } else if (targetFps > 0f) {
-                        InfoRow("倍率", formatFloat(targetFps / srcFps) + " x")
+                        InfoRow(stringResource(R.string.enhance_label_ratio), formatFloat(targetFps / srcFps) + " x")
                         InfoRow(
-                            "每秒需合成帧数",
-                            EnhanceMath.syntheticPerSecond(srcFps, targetFps).toString() + " 帧"
+                            stringResource(R.string.enhance_label_synthetic_per_second),
+                            EnhanceMath.syntheticPerSecond(srcFps, targetFps).toString() + " " + stringResource(R.string.enhance_unit_frames)
                         )
                     } else {
-                        HintText(if (fpsChoice == 0) "补帧已关闭" else "目标帧率不高于源帧率，补帧已关闭")
+                        HintText(if (fpsChoice == 0) stringResource(R.string.enhance_hint_interp_off) else stringResource(R.string.enhance_hint_target_too_low))
                     }
                 }
 
                 // ---- 画质增强 ----
-                SectionCard(title = "画质增强") {
+                SectionCard(title = stringResource(R.string.enhance_section_upscale)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -379,15 +385,15 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    HintText("耗时较长，建议先用预览 5 秒")
+                    HintText(stringResource(R.string.enhance_hint_slow_use_preview))
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("去噪", style = MaterialTheme.typography.bodyMedium)
-                            HintText("仅超分时可选")
+                            Text(stringResource(R.string.enhance_denoise), style = MaterialTheme.typography.bodyMedium)
+                            HintText(stringResource(R.string.enhance_hint_denoise_upscale_only))
                         }
                         Switch(
                             checked = denoise && upscale > 0f,
@@ -399,9 +405,9 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
 
                 // ---- 预览 ----
                 // ---- 高级（C3：CPU 推理调优）----
-                SectionCard(title = "高级") {
-                    Text("推理线程数", style = MaterialTheme.typography.bodyMedium)
-                    HintText("自动 = 按物理大核数规划（1..8）；改动在下一次加载模型时生效")
+                SectionCard(title = stringResource(R.string.enhance_section_advanced)) {
+                    Text(stringResource(R.string.enhance_threads), style = MaterialTheme.typography.bodyMedium)
+                    HintText(stringResource(R.string.enhance_hint_threads_auto))
                     Spacer(modifier = Modifier.height(4.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -438,8 +444,8 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("超分 fp16（实验性）", style = MaterialTheme.typography.bodyMedium)
-                            HintText("只作用于超分模型的 CPU 推理；开启后与 fp32 输出比对，误差超阈值自动回退")
+                            Text(stringResource(R.string.enhance_fp16_title), style = MaterialTheme.typography.bodyMedium)
+                            HintText(stringResource(R.string.enhance_hint_fp16))
                         }
                         Switch(
                             checked = state.enhanceFp16,
@@ -448,26 +454,26 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         )
                     }
                     if (!state.enhanceFp16Supported) {
-                        HintText("当前 CPU 不支持 ARMv8.2 半精度（asimdhp），无法开启")
+                        HintText(stringResource(R.string.enhance_hint_fp16_unsupported))
                     }
                     val fp16Notice = state.enhanceFp16Notice
                     if (fp16Notice != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         HintText(fp16Notice)
                         TextButton(onClick = { vm.dismissEnhanceFp16Notice() }) {
-                            Text("知道了")
+                            Text(stringResource(R.string.enhance_got_it))
                         }
                     }
                 }
 
-                SectionCard(title = "预览") {
+                SectionCard(title = stringResource(R.string.enhance_section_preview)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("只处理前 5 秒", style = MaterialTheme.typography.bodyMedium)
-                            HintText("用于快速确认效果，不会改动原文件")
+                            Text(stringResource(R.string.enhance_preview_first_5s), style = MaterialTheme.typography.bodyMedium)
+                            HintText(stringResource(R.string.enhance_hint_preview))
                         }
                         Switch(
                             checked = preview,
@@ -478,42 +484,42 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                 }
 
                 // ---- 预估 ----
-                SectionCard(title = "预估") {
+                SectionCard(title = stringResource(R.string.enhance_section_estimate)) {
                     OutlinedButton(
                         onClick = { vm.runEnhanceBenchmark(job) },
                         enabled = info != null && !busy
                     ) {
-                        Text(if (state.enhanceBenchmarking) "正在测试…" else "跑微基准（10 帧）")
+                        Text(if (state.enhanceBenchmarking) stringResource(R.string.enhance_benchmarking) else stringResource(R.string.enhance_run_benchmark))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     if (bench == null) {
-                        HintText("尚未跑微基准")
+                        HintText(stringResource(R.string.enhance_hint_no_benchmark))
                     } else if (bench.ok) {
-                        InfoRow("单帧耗时", formatFloat(bench.msPerFrame) + " ms")
-                        InfoRow("后端", backendName(bench.backend))
+                        InfoRow(stringResource(R.string.enhance_label_ms_per_frame), formatFloat(bench.msPerFrame) + " ms")
+                        InfoRow(stringResource(R.string.enhance_label_backend), backendName(bench.backend))
                     } else {
-                        HintText("微基准失败：" + bench.message)
+                        HintText(stringResource(R.string.enhance_benchmark_failed, bench.message))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     if (estimate == null) {
-                        HintText("读取视频信息后显示预估")
+                        HintText(stringResource(R.string.enhance_hint_need_info_for_estimate))
                     } else {
                         if (bench != null && bench.ok) {
-                            InfoRow("预计耗时", formatDuration((estimate.seconds * 1000f).toLong()))
+                            InfoRow(stringResource(R.string.enhance_label_estimated_time), formatDuration((estimate.seconds * 1000f).toLong()))
                         } else {
-                            HintText("先跑微基准以获得准确耗时")
+                            HintText(stringResource(R.string.enhance_hint_run_benchmark_first))
                         }
-                        InfoRow("输出分辨率", estimate.outWidth.toString() + " x " + estimate.outHeight)
-                        InfoRow("输出帧数", formatCount(estimate.totalOutFrames.toLong()))
-                        InfoRow("预计体积", formatBytes(estimate.estBytes))
-                        HintText("参数变更后建议重新跑微基准；预估仅供参考")
+                        InfoRow(stringResource(R.string.enhance_label_output_resolution), estimate.outWidth.toString() + " x " + estimate.outHeight)
+                        InfoRow(stringResource(R.string.enhance_label_output_frames), formatCount(estimate.totalOutFrames.toLong()))
+                        InfoRow(stringResource(R.string.enhance_label_estimated_size), formatBytes(estimate.estBytes))
+                        HintText(stringResource(R.string.enhance_hint_estimate_rough))
                     }
                 }
 
                 // ---- 完成 ----
                 val out = state.enhanceOutput
                 if (out != null) {
-                    SectionCard(title = "完成") {
+                    SectionCard(title = stringResource(R.string.enhance_section_done)) {
                         Text(
                             text = out.name,
                             style = MaterialTheme.typography.bodyLarge,
@@ -521,16 +527,16 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             overflow = TextOverflow.Ellipsis
                         )
                         HintText(out.absolutePath)
-                        HintText("新文件，原视频保持不变")
+                        HintText(stringResource(R.string.enhance_hint_new_file_untouched))
                         Spacer(modifier = Modifier.height(8.dp))
                         val local = LocalFile(out, LocalStore.kindOf(out), out.length(), out.lastModified())
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Button(onClick = { vm.saveToGallery(local) }) { Text("保存相册") }
-                            OutlinedButton(onClick = { vm.editFile(local) }) { Text("去剪辑") }
-                            TextButton(onClick = { vm.goHome() }) { Text("返回") }
+                            Button(onClick = { vm.saveToGallery(local) }) { Text(stringResource(R.string.enhance_save_to_gallery)) }
+                            OutlinedButton(onClick = { vm.editFile(local) }) { Text(stringResource(R.string.enhance_go_edit)) }
+                            TextButton(onClick = { vm.goHome() }) { Text(stringResource(R.string.enhance_back)) }
                         }
                     }
                 }
@@ -603,8 +609,8 @@ private fun EnhanceFailurePanel(
                 -1
             }
             Text(
-                text = frozen.label + " · 已失败" +
-                    if (percent >= 0) "（停在 " + percent + "%）" else "（尚未开始处理）",
+                text = frozen.label + " · " + stringResource(R.string.enhance_failed_suffix) +
+                    if (percent >= 0) stringResource(R.string.enhance_failed_stopped_at, percent) else stringResource(R.string.enhance_failed_not_started),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalOnBar.current,
                 modifier = Modifier.fillMaxWidth()
@@ -640,7 +646,7 @@ private fun EnhanceFailurePanel(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "报错原文：" + error.detail,
+                text = stringResource(R.string.enhance_error_detail, error.detail),
                 style = MaterialTheme.typography.bodySmall,
                 color = onRed
             )
@@ -654,12 +660,12 @@ private fun EnhanceFailurePanel(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "交流群 QQ：" + FEEDBACK_QQ,
+                text = stringResource(R.string.enhance_feedback_qq, FEEDBACK_QQ),
                 style = MaterialTheme.typography.bodySmall,
                 color = onRed
             )
             Text(
-                text = "进群验证请完整填写应用名称：saki-VideoCut（注意区分大小写）",
+                text = stringResource(R.string.enhance_feedback_join_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = onRed
             )
@@ -674,10 +680,10 @@ private fun EnhanceFailurePanel(
                         copied = true
                     }
                 ) {
-                    Text(if (copied) "已复制群号" else "复制群号")
+                    Text(if (copied) stringResource(R.string.enhance_copied) else stringResource(R.string.enhance_copy_qq))
                 }
-                Button(onClick = onRestart) { Text("重新开始") }
-                TextButton(onClick = onClear) { Text("清除错误") }
+                Button(onClick = onRestart) { Text(stringResource(R.string.enhance_restart)) }
+                TextButton(onClick = onClear) { Text(stringResource(R.string.enhance_clear_error)) }
             }
         }
     }

@@ -78,11 +78,14 @@
 - 原因：主人要求徽标是「对应应用的 App 封面」而不是首字母。
 - 风险与回退：图标版权与商标归各平台所有者；公开发布或商用前建议换回文字徽标——把 `PlatformBadge` 改回 `platformShort` + `platformColor` 即可。
 
-## D-12 明文 HTTP 保持放行，更新主机单独加白
+## D-12 明文 HTTP 收紧：base 关闭 + 白名单清单（1.3.0 落地）
 
-- 决定：`network_security_config` 的 base-config 保持 `cleartextTrafficPermitted="true"`，更新主机额外追加 `domain-config`（由 `GenerateNetworkSecurityConfig` 任务生成）。
-- 原因：腾讯（vv.video.qq.com）、搜狐（data.vod.itc.cn / hot.vrs.sohu.com）、爱奇艺（cache.m.iqiyi.com / mus.video.iqiyi.com）、优酷（www.youku.com / vali-ugc.cp31.ott.cibntv.net）以及通用解析器的 http 直链都依赖明文；全关会让这些平台解析直接失败。
-- 收紧方式：确认这些接口都改 https 后，把 base-config 改成 false，只留更新主机。
+- 决定：`network_security_config` 的 base-config 改为 `cleartextTrafficPermitted="false"`；只有 `app/cleartext-hosts.txt` 里列出的主机与更新主机（`gradle.properties` 的 `update.host`）单独生成 `domain-config`（`includeSubdomains="false"`，由 `GenerateNetworkSecurityConfig` 任务读取清单生成）。增删明文主机只改 `app/cleartext-hosts.txt`，不动 manifest。
+- 清单（7 个主机，未增删）：`vv.video.qq.com`、`data.vod.itc.cn`、`hot.vrs.sohu.com`、`cache.m.iqiyi.com`、`mus.video.iqiyi.com`、`www.youku.com`、`vali-ugc.cp31.ott.cibntv.net`。
+- 央视不进清单：`CctvExtractor.kt` 的 `vdn.apps.cntv.cn/api/getHttpVideoInfo.do` 已改 https；实测 https 接口返回的 manifest 流地址全是 https（http 接口返回的才是 http），master / variant / 分片（206、video/mp2t、头字节 0x47）全链路 https 可用。B 站字幕 `aisubtitle.hdslb.com` 由 `SubtitleApi` 统一升级 https。
+- SESSDATA 只走 https：`BiliHttp` 的 `SessionCookieInterceptor` 对带 SESSDATA 的非 https 请求直接抛 `IOException`（只打印 host，不打印 cookie 值）。
+- 已知限制：`GenericExtractor` 透传的用户 http 直链（主机不可枚举）与 WebView 兜底加载 http 页面在 base=false 后会失败。
+- 回退：把 `app/build.gradle.kts` 里 base-config 改回 `cleartextTrafficPermitted="true"`，并去掉 `cleartextHostsFile` 输入。
 
 ## D-13 版本号与产物命名
 

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Follow system</string>
+    <string name="settings_language_hint">The interface rebuilds right after switching; some notices and error details stay in Chinese.</string>
+    <string name="settings_update">Update</string>
+    <string name="settings_current_version">Current version %1$s</string>
+    <string name="settings_version_code">Build %1$d</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_checking">Checking…</string>
+    <string name="settings_auto_check_update">Check for updates on launch</string>
+    <string name="settings_auto_check_update_hint">When off, updates can only be checked manually</string>
+    <string name="settings_update_source">Update source</string>
+    <string name="settings_update_source_hint">Use Direct with a VPN and Mirror without one; if the mirror fails it falls back to OSS.</string>
+    <string name="settings_update_error">Update failed: %1$s</string>
+    <string name="settings_source_mirror">China mirror</string>
+    <string name="settings_source_direct">GitHub direct</string>
+    <string name="settings_source_oss">Alibaba Cloud OSS</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_personalize">Personalize</string>
+    <string name="settings_personalize_desc">Appearance · Background · Navigation · Immersive</string>
+    <string name="settings_enhance">Frame interpolation / Enhance</string>
+    <string name="settings_threads">Inference threads</string>
+    <string name="settings_threads_hint">Auto = planned from the number of big cores (1..8); takes effect the next time the model is loaded</string>
+    <string name="settings_fp16">Upscale fp16 (experimental)</string>
+    <string name="settings_fp16_hint">Only affects CPU inference of the upscale model; the output is compared with fp32 and falls back automatically when the error exceeds the threshold</string>
+    <string name="settings_fp16_unsupported">This CPU does not support ARMv8.2 half precision (asimdhp), so it cannot be enabled</string>
+    <string name="settings_got_it">Got it</string>
+    <string name="settings_notice_privacy">Notifications &amp; privacy</string>
+    <string name="settings_notice_enabled">Daily notice</string>
+    <string name="settings_notice_enabled_hint">When off, release notices are no longer shown</string>
+    <string name="settings_view_notice">View notice</string>
+    <string name="settings_view_notice_desc">Notes of the latest release</string>
+    <string name="settings_view_security">Security statement</string>
+    <string name="settings_view_security_desc">About credentials and privacy</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_cover_cache">Cover cache</string>
+    <string name="settings_cover_cache_size">Using %1$s</string>
+    <string name="settings_clear">Clear</string>
+    <string name="settings_history">History</string>
+    <string name="settings_history_hint">Cleared history cannot be restored</string>
+    <string name="settings_clear_history">Clear history</string>
+    <string name="settings_clear_history_confirm">Clear all history? This cannot be undone.</string>
+    <string name="settings_confirm">OK</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_diagnostics">Diagnostics</string>
+    <string name="settings_diagnostics_hint">Attach device model, threads, model version and recent logs when reporting a problem</string>
+    <string name="settings_copy_diagnostics">Copy diagnostics</string>
+    <string name="settings_collecting">Collecting…</string>
+    <string name="settings_diagnostics_copied">Diagnostics copied</string>
+    <string name="settings_diagnostics_failed">Failed to collect diagnostics: %1$s</string>
+    <string name="settings_entry_title">Settings</string>
+    <string name="settings_entry_desc">Language · Update · Appearance · Enhance · Storage · Diagnostics</string>
+    <string name="settings_threads_auto">Auto</string>
+</resources>

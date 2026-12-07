@@ -32,6 +32,8 @@ import com.saki.videocut.ErrorInfo
 import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.BuildConfig
 import com.saki.videocut.UiState
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 /** 安全声明正文：只在首次进入时弹一次；点「我知道了」或点弹窗外空白处都能关闭 */
 private const val SECURITY_TITLE = "安全声明"
@@ -58,20 +60,26 @@ private val SECURITY_BODY = """本应用是个人开发的源码公开工具，�
 /** 公告正文：每次进入都弹；勾选「今日不再提示」后当天不再弹 */
 private const val NOTICE_TITLE = "公告"
 
-private val NOTICE_BODY = """欢迎使用 saki-VideoCut 1.2.0。
+private val NOTICE_BODY = """欢迎使用 saki-VideoCut 1.4.0。
 
 本次更新：
-· 导航栏新增「工具」页（正中间），放开发者自己在用的几个推荐工具
-· 点击「补帧 / 增强」前会先弹出提醒，确认「仍要继续」后才开始处理
-· 补帧 / 增强对性能要求较高：会长时间满负荷运算，耗电快、发热明显；视频较大或时长较久时还会消耗大量流量，建议连 Wi-Fi 并接通电源
+· 新增「设置」页（我的 → 设置）：语言、更新、外观、补帧 / 增强、通知与隐私、存储、诊断集中在一处，「检查更新」已移入
+· 支持英文与日文界面：设置 → 语言，可选 跟随系统 / 简体中文 / English / 日本語
+· 工具页卡片新增线路标注：有海外渠道的标「海外渠道 ✓」，只走国内线路的标「仅国内线路」
+· 历史页支持按来源筛选，并可按 时间 / 时长 / 视频大小 升序或降序排序
+· 「本地」视频进入播放页后，空白区域会显示储存位置、文件大小与最后修改时间
+· 「复制诊断信息」已移入设置页：一键复制机型、ABI、线程规划、模型版本、最近错误与最近 200 行日志
+· 补帧 / 增强期间的屏幕常亮改为自动续期，长时间任务不会中途熄屏
 
 使用提示：
+· 补帧 / 增强对性能要求较高：会长时间满负荷运算，耗电快、发热明显；视频较大或时长较久时还会消耗大量流量，建议连 Wi-Fi 并接通电源
 · 粘贴链接或分享文案即可解析；高清晰度与字幕提取需要填写对应平台的登录凭证
 · 你填写的所有内容只保存在本机，不会上传"""
 
 @Composable
 fun SecurityDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val noBrowserMsg = stringResource(R.string.dialog_no_browser)
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = true, dismissOnBackPress = true),
@@ -80,7 +88,7 @@ fun SecurityDialog(onDismiss: () -> Unit) {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(SECURITY_BODY, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = "隐私协议",
+                    text = stringResource(R.string.dialog_privacy_link),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -94,7 +102,7 @@ fun SecurityDialog(onDismiss: () -> Unit) {
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    "没找到能打开链接的浏览器，请手动访问仓库里的 PRIVACY.md",
+                                    noBrowserMsg,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -102,14 +110,14 @@ fun SecurityDialog(onDismiss: () -> Unit) {
                         .padding(vertical = 4.dp)
                 )
                 Text(
-                    text = "点击「隐私协议」可跳转到浏览器查看完整说明。",
+                    text = stringResource(R.string.dialog_privacy_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("我知道了") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_got_it)) }
         }
     )
 }
@@ -138,12 +146,12 @@ fun NoticeDialog(onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
                 ) {
                     Checkbox(checked = muteToday, onCheckedChange = { muteToday = it })
                     Text(
-                        text = "今日不再提示",
+                        text = stringResource(R.string.dialog_mute_today),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.clickable { muteToday = !muteToday }
                     )
                 }
-                TextButton(onClick = { onConfirm(muteToday) }) { Text("我知道了") }
+                TextButton(onClick = { onConfirm(muteToday) }) { Text(stringResource(R.string.dialog_got_it)) }
             }
         }
     )
@@ -155,37 +163,44 @@ fun UpdateDialog(state: UiState, vm: AppViewModel) {
     val u = state.update
     val info = u.info ?: return
     val locked = u.downloading
+    val autoSourceLabel = stringResource(R.string.dialog_update_source_auto)
+    val noChangelog = stringResource(R.string.dialog_update_no_changelog)
     AlertDialog(
         onDismissRequest = { if (!locked) vm.dismissUpdate() },
         properties = DialogProperties(dismissOnClickOutside = !locked, dismissOnBackPress = !locked),
-        title = { Text("发现新版本 " + info.versionName) },
+        title = { Text(stringResource(R.string.dialog_update_new_version, info.versionName)) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    "当前版本 " + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE + "）→ 新版本 " +
-                        info.versionName + "（" + info.versionCode + "）",
+                    stringResource(
+                        R.string.dialog_update_version_compare,
+                        BuildConfig.VERSION_NAME,
+                        BuildConfig.VERSION_CODE,
+                        info.versionName,
+                        info.versionCode
+                    ),
                     style = MaterialTheme.typography.labelMedium
                 )
                 if (info.size > 0) {
-                    Text("安装包大小：" + formatBytes(info.size), style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.dialog_update_apk_size, formatBytes(info.size)), style = MaterialTheme.typography.labelMedium)
                 }
                 Text(
-                    "更新源：" + (u.usedSource?.label ?: "自动"),
+                    stringResource(R.string.dialog_update_source, u.usedSource?.label ?: autoSourceLabel),
                     style = MaterialTheme.typography.labelMedium
                 )
                 if (u.resumedFrom > 0) {
                     Text(
-                        "已从上次中断处续传（" + formatBytes(u.resumedFrom) + "）",
+                        stringResource(R.string.dialog_update_resumed, formatBytes(u.resumedFrom)),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
                 Text(
-                    "更新说明",
+                    stringResource(R.string.dialog_update_changelog_title),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 10.dp)
                 )
                 Text(
-                    info.changelog.ifBlank { "（无更新说明）" },
+                    info.changelog.ifBlank { noChangelog },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (u.downloading) {
@@ -199,14 +214,14 @@ fun UpdateDialog(state: UiState, vm: AppViewModel) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
                     }
                     Text(
-                        "已下载 " + formatBytes(u.downloaded) + " / " + formatBytes(u.total),
+                        stringResource(R.string.dialog_update_downloaded, formatBytes(u.downloaded), formatBytes(u.total)),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
                 if (u.needPermission) {
                     Text(
-                        "系统还没允许本应用「安装未知应用」，请先到设置里打开，再回来点「已开启，重试」。",
+                        stringResource(R.string.dialog_update_need_permission),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 10.dp)
@@ -215,7 +230,7 @@ fun UpdateDialog(state: UiState, vm: AppViewModel) {
                 val err = u.error
                 if (!err.isNullOrBlank()) {
                     Text(
-                        "更新失败：" + err,
+                        stringResource(R.string.dialog_update_failed, err),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 10.dp)
@@ -225,18 +240,18 @@ fun UpdateDialog(state: UiState, vm: AppViewModel) {
         },
         confirmButton = {
             when {
-                u.downloading -> TextButton(onClick = { vm.cancelUpdateDownload() }) { Text("取消下载") }
+                u.downloading -> TextButton(onClick = { vm.cancelUpdateDownload() }) { Text(stringResource(R.string.dialog_cancel_download)) }
                 u.needPermission -> {
-                    TextButton(onClick = { vm.openUnknownSourceSettings() }) { Text("去设置") }
-                    TextButton(onClick = { vm.installUpdate() }) { Text("已开启，重试") }
+                    TextButton(onClick = { vm.openUnknownSourceSettings() }) { Text(stringResource(R.string.dialog_go_settings)) }
+                    TextButton(onClick = { vm.installUpdate() }) { Text(stringResource(R.string.dialog_retry_after_enabled)) }
                 }
-                u.apk != null -> TextButton(onClick = { vm.installUpdate() }) { Text("安装") }
-                else -> TextButton(onClick = { vm.startUpdateDownload() }) { Text("立即更新") }
+                u.apk != null -> TextButton(onClick = { vm.installUpdate() }) { Text(stringResource(R.string.dialog_install)) }
+                else -> TextButton(onClick = { vm.startUpdateDownload() }) { Text(stringResource(R.string.dialog_update_now)) }
             }
         },
         dismissButton = {
             if (!u.downloading && u.apk == null && !u.needPermission) {
-                TextButton(onClick = { vm.dismissUpdate() }) { Text("稍后") }
+                TextButton(onClick = { vm.dismissUpdate() }) { Text(stringResource(R.string.dialog_later)) }
             }
         }
     )
@@ -297,8 +312,8 @@ fun SessdataGuideDialog(onDismiss: () -> Unit, onGoFill: () -> Unit) {
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onGoFill) { Text("去填写") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("我知道了") } }
+        confirmButton = { TextButton(onClick = onGoFill) { Text(stringResource(R.string.dialog_go_fill)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_got_it)) } }
     )
 }
 
@@ -329,7 +344,7 @@ fun ErrorDialog(info: ErrorInfo, onDismiss: () -> Unit, onCopyGroup: () -> Unit)
                     )
                 }
                 Text(
-                    text = "报错信息：" + info.detail,
+                    text = stringResource(R.string.dialog_error_detail, info.detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
@@ -342,7 +357,7 @@ fun ErrorDialog(info: ErrorInfo, onDismiss: () -> Unit, onCopyGroup: () -> Unit)
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onCopyGroup) { Text("复制群号") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("我知道了") } }
+        confirmButton = { TextButton(onClick = onCopyGroup) { Text(stringResource(R.string.dialog_copy_group)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_got_it)) } }
     )
 }

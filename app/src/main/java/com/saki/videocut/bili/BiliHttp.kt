@@ -39,7 +39,7 @@ object BiliHttp {
      *  所以 SESSDATA 通过 network interceptor 在 Bridge 之后合并。 */
     internal class SessionCookie(val value: String)
 
-    private object SessionCookieInterceptor : Interceptor {
+    internal object SessionCookieInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
             val existing = request.header("Cookie")
@@ -47,6 +47,11 @@ object BiliHttp {
             // network interceptor：每次真实网络请求（含重定向后的请求）都会重跑，
             // 所以按「当前请求的 host」判定，落到非 B 站域就不带 SESSDATA。
             val merged = sessionCookieHeader(request.url.host, existing, extra)
+            // 带 SESSDATA 的请求只走 https：明文链路上 Cookie 会被中间人直接读到，
+            // 宁可整个请求失败，也不静默降级成 http（https -> http 重定向同理）。
+            if (!sessionCookieSchemeOk(request.url.isHttps, merged)) {
+                throw IOException("拒绝在非 https 链接上发送 SESSDATA：host=" + request.url.host)
+            }
             if (merged == existing) return chain.proceed(request)
             val builder = request.newBuilder()
             if (merged == null) builder.removeHeader("Cookie") else builder.header("Cookie", merged)
@@ -270,3 +275,19 @@ internal fun sessionCookieHeader(host: String?, existing: String?, extra: String
     if (add == null) return base
     return if (base.isNullOrBlank()) add else "$base; $add"
 }
+
+/** Cookie 头里是否带 SESSDATA（名字不区分大小写，值不关心）。纯函数，无网络、无 Android 依赖。 */
+internal fun hasSessionCookie(cookieHeader: String?): Boolean {
+    if (cookieHeader.isNullOrBlank()) return false
+    return cookieHeader.split(';')
+        .any { it.trim().substringBefore('=').trim().equals("SESSDATA", ignoreCase = true) }
+}
+
+/**
+ * 带 SESSDATA 的请求只允许走 https。纯函数，无网络、无 Android 依赖。
+ *
+ * @param isHttps 当前请求 URL 是否 https
+ * @param cookieHeader 实际要发出的 Cookie 头（已按 [sessionCookieHeader] 的 host 白名单处理过）
+ */
+internal fun sessionCookieSchemeOk(isHttps: Boolean, cookieHeader: String?): Boolean =
+    !hasSessionCookie(cookieHeader) || isHttps

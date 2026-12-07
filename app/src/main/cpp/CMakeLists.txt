@@ -116,4 +116,11 @@ else()
         target_include_directories(enhance_host_test PRIVATE ${ENHANCE_ROOT})
         target_link_libraries(enhance_host_test PRIVATE enhance_core)
     endif()
+    # 主机侧黄金帧对比：-DENHANCE_GOLDEN_TEST_SRC=<test.cpp> 时额外产出 enhance_golden_test
+    # （真实跑一次 realesr-general-x4v3 推理，与 testdata/golden 下的黄金图逐像素比对）
+    if(DEFINED ENHANCE_GOLDEN_TEST_SRC)
+        add_executable(enhance_golden_test ${ENHANCE_GOLDEN_TEST_SRC})
+        target_include_directories(enhance_golden_test PRIVATE ${ENHANCE_ROOT})
+        target_link_libraries(enhance_golden_test PRIVATE enhance_core)
+    endif()
 endif()

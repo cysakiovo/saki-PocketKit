@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.TaskProgress
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 
 @Composable
 fun SectionCard(
@@ -108,7 +110,7 @@ fun TaskBar(task: TaskProgress?, onCancel: () -> Unit) {
                         TextButton(
                             onClick = onCancel,
                             colors = ButtonDefaults.textButtonColors(contentColor = onBar)
-                        ) { Text("取消") }
+                        ) { Text(stringResource(R.string.common_cancel)) }
                     }
                 }
                 if (task.fraction >= 0f) {

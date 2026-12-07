@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ツール画面（ui/ToolsScreen.kt）専用文言、接頭辞 tools_ -->
+
+    <!-- ヘッダー -->
+    <string name="tools_header_title">おすすめツール</string>
+    <string name="tools_header_intro">開発者自身が日常的に使っているものばかりです。必要なものだけ使ってください。</string>
+    <string name="tools_header_hint">「開く」を押すとシステムブラウザで登録ページを開きます。先にリンクをコピーすることもできます。</string>
+
+    <!-- フッター -->
+    <string name="tools_footer_disclaimer">上記はいずれも第三者サービスであり、本アプリとは関係ありません。利用するかはご自身で判断してください。</string>
+
+    <!-- ボタンとトースト -->
+    <string name="tools_action_open">開く</string>
+    <string name="tools_action_copy">リンクをコピー</string>
+    <string name="tools_clip_label">紹介リンク</string>
+    <string name="tools_toast_open_failed">ブラウザを開けませんでした</string>
+    <string name="tools_toast_copy_failed">コピーに失敗しました</string>
+    <string name="tools_toast_copied">リンクをコピーしました</string>
+
+    <!-- 回線chip -->
+    <string name="tools_chip_overseas">海外ルート ✓</string>
+    <string name="tools_chip_mainland_only">中国国内回線のみ</string>
+
+    <!-- GINKA API（中継ステーション、海外ルートあり） -->
+    <string name="tools_ginka_tagline">AI モデル中継 · グループ別料金</string>
+    <string name="tools_ginka_desc">自分でも Claude Code と Codex をこれで動かしています。グループ倍率は ×0.05 まで低く、累計 30 元チャージすると毎日 token の山分けにも参加できます。</string>
+    <string name="tools_ginka_chip_models">26 モデル / 7 社</string>
+    <string name="tools_ginka_chip_rate">倍率 ×0.05 から</string>
+    <string name="tools_ginka_chip_pool">30 元チャージで毎日 token 山分け</string>
+
+    <!-- 瑶瑶领先（中国国内回線のみ） -->
+    <string name="tools_yyssr_tagline">入門向けプロキシ · 海外動画の視聴に使っています</string>
+    <string name="tools_yyssr_desc">自分の使用感では 9.9 元で毎月 380G、PC・Android・iOS・HarmonyOS に対応し、サブスクはワンタップで取り込めます。ただし IP があまりクリーンではなく、海外動画の視聴には向きますが、アカウントのログインは風控に当たりやすいです。</string>
+    <string name="tools_yyssr_chip_price">9.9 元 / 毎月 380G</string>
+    <string name="tools_yyssr_chip_devices">PC・Android・iOS・HarmonyOS</string>
+    <string name="tools_yyssr_chip_usage">海外動画の視聴向け</string>
+
+    <!-- 柚子兔网络（海外ルートあり） -->
+    <string name="tools_yzt_tagline">上級向けプロキシ · マルチプロトコル + グローバルノード</string>
+    <string name="tools_yzt_desc">自分の使用感では専用線と家庭回線ノードの両方があり、IP はクリーンです。16 元で 100G あれば日常使いに十分で、Claude などのアカウントをつないでも BAN されたことはありません。</string>
+    <string name="tools_yzt_chip_price">16 元 / 毎月 100G</string>
+    <string name="tools_yzt_chip_nodes">家庭回線ノード · IP クリーン</string>
+    <string name="tools_yzt_chip_stable">Claude 接続でも安定</string>
+</resources>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PersonalizeScreen.kt -->
+    <string name="personalize_title">カスタマイズ</string>
+    <string name="personalize_back">戻る</string>
+    <string name="personalize_section_appearance">外観</string>
+    <string name="personalize_dark_mode">ダークモード</string>
+    <string name="personalize_immersive">没入型フルスクリーン</string>
+    <string name="personalize_immersive_hint">ステータスバーとナビゲーションバーを隠して、コンテンツを画面いっぱいに表示します。画面端から上にスワイプすると、システムバーを一時的に表示できます。</string>
+    <string name="personalize_accent">テーマカラー</string>
+    <string name="personalize_custom">カスタム</string>
+    <string name="personalize_hint_color">ヒントカラー</string>
+    <string name="personalize_hint_color_desc">既定では背景から色を取得します。オフにするとテーマカラーに固定されます</string>
+    <string name="personalize_follow_bg">背景から色を取得</string>
+    <string name="personalize_bar_color">バーの背景色</string>
+    <string name="personalize_on_bar">バーの文字</string>
+    <string name="personalize_picked_from_bg">背景画像から取得：メインカラー #%1$s（明るさ %2$d%%）</string>
+    <string name="personalize_pick_failed">背景画像から色を取得できませんでした。ひとまずテーマカラーを使います</string>
+    <string name="personalize_nav_style">ナビゲーションのスタイル</string>
+    <string name="personalize_nav_bottom">ボトムナビゲーション</string>
+    <string name="personalize_nav_side">サイドナビゲーション</string>
+    <string name="personalize_nav_side_hint">サイドナビゲーションは上部の矢印をタップするとアイコンだけのバーに折りたためます。ワイド画面（タブレット／横向き）では常にサイドナビゲーションになります。</string>
+    <string name="personalize_section_background">背景</string>
+    <string name="personalize_bg_solid">単色</string>
+    <string name="personalize_bg_gradient">グラデーション</string>
+    <string name="personalize_bg_image">カスタム画像</string>
+    <string name="personalize_choose_image">画像を選ぶ</string>
+    <string name="personalize_clear_image">画像をクリア</string>
+    <string name="personalize_no_image">画像がまだ選択されていません</string>
+    <string name="personalize_blur">ぼかし</string>
+    <string name="personalize_dim">マスク</string>
+    <string name="personalize_card_alpha">カードの不透明度</string>
+    <string name="personalize_player_info_alpha">再生画面の詳細カードの不透明度</string>
+    <string name="personalize_reset">外観を初期状態に戻す</string>
+    <string name="personalize_section_bar">トップバー／ボトムバー</string>
+    <string name="personalize_bar_alpha">トップバー／ボトムバーの不透明度</string>
+    <string name="personalize_bar_alpha_hint">低くするとカスタム背景がトップバーとボトムバーから透けて見えるようになり、ページと一体になります</string>
+
+    <!-- Dialogs.kt -->
+    <string name="dialog_privacy_link">プライバシーポリシー</string>
+    <string name="dialog_no_browser">リンクを開けるブラウザが見つかりませんでした。リポジトリ内の PRIVACY.md を手動で開いてください。</string>
+    <string name="dialog_privacy_hint">「プライバシーポリシー」をタップすると、ブラウザで全文を確認できます。</string>
+    <string name="dialog_got_it">わかりました</string>
+    <string name="dialog_mute_today">今日は表示しない</string>
+    <string name="dialog_update_new_version">新しいバージョンが見つかりました %1$s</string>
+    <string name="dialog_update_version_compare">現在のバージョン %1$s（%2$d）→ 新しいバージョン %3$s（%4$d）</string>
+    <string name="dialog_update_apk_size">インストールファイルのサイズ：%1$s</string>
+    <string name="dialog_update_source">更新元：%1$s</string>
+    <string name="dialog_update_source_auto">自動</string>
+    <string name="dialog_update_resumed">前回の続きから再開しました（%1$s）</string>
+    <string name="dialog_update_changelog_title">更新内容</string>
+    <string name="dialog_update_no_changelog">（更新内容なし）</string>
+    <string name="dialog_update_downloaded">ダウンロード済み %1$s / %2$s</string>
+    <string name="dialog_update_need_permission">このアプリによる「提供元不明のアプリ」のインストールがまだ許可されていません。設定で許可してから、戻って「許可済み、再試行」をタップしてください。</string>
+    <string name="dialog_update_failed">更新に失敗しました：%1$s</string>
+    <string name="dialog_cancel_download">ダウンロードをキャンセル</string>
+    <string name="dialog_go_settings">設定へ</string>
+    <string name="dialog_retry_after_enabled">許可済み、再試行</string>
+    <string name="dialog_install">インストール</string>
+    <string name="dialog_update_now">今すぐ更新</string>
+    <string name="dialog_later">後で</string>
+    <string name="dialog_go_fill">入力へ</string>
+    <string name="dialog_error_detail">エラー情報：%1$s</string>
+    <string name="dialog_copy_group">グループ番号をコピー</string>
+
+    <!-- SubtitleDialog.kt -->
+    <string name="subtitle_title">字幕の抽出</string>
+    <string name="subtitle_loading">字幕を読み込んでいます</string>
+    <string name="subtitle_none">利用できる字幕がありません（現在は B 站 のみ対応。B 站 の字幕は、先に「マイ」ページで SESSDATA を入力する必要がある場合があります）</string>
+    <string name="subtitle_empty">（字幕の内容がありません）</string>
+    <string name="subtitle_cue_count">全 %1$d 件</string>
+    <string name="subtitle_copied">字幕をコピーしました</string>
+    <string name="subtitle_copy">コピー</string>
+    <string name="subtitle_download_txt">txt をダウンロード</string>
+    <string name="subtitle_close">閉じる</string>
+
+    <!-- Common.kt -->
+    <string name="common_cancel">キャンセル</string>
+</resources>

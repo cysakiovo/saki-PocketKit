@@ -1,0 +1,544 @@
+package com.saki.videocut.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.saki.videocut.AppViewModel
+import com.saki.videocut.BuildConfig
+import com.saki.videocut.R
+import com.saki.videocut.UiState
+import com.saki.videocut.enhance.EnhanceTuning
+import com.saki.videocut.media.LocalVideoInfo
+import com.saki.videocut.update.UpdateSource
+import com.saki.videocut.util.DiagnosticsInput
+import com.saki.videocut.util.ErrorRecord
+import com.saki.videocut.util.LocaleManager
+import com.saki.videocut.util.androidDiagnosticsCollector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 设置页：语言、更新、外观入口、补帧 / 增强、通知与隐私、存储、诊断。
+ * 从「我的」页进入，整页自带顶栏与返回按钮。
+ */
+@Composable
+fun SettingsScreen(state: UiState, vm: AppViewModel) {
+    val a = state.appearance
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val hintColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val hintStyle = MaterialTheme.typography.bodySmall
+    var collecting by remember { mutableStateOf(false) }
+    var confirmClearHistory by remember { mutableStateOf(false) }
+    val diagnosticsCollector = remember(context) { androidDiagnosticsCollector(context) }
+
+    LaunchedEffect(Unit) { vm.refreshImageCacheSize() }
+
+    val copyDiagnostics: () -> Unit = {
+        if (!collecting) {
+            collecting = true
+            scope.launch {
+                try {
+                    val input = DiagnosticsInput(
+                        appVersion = BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE + "）",
+                        generatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()),
+                        userThreadChoice = state.enhanceThreads,
+                        errors = listOfNotNull(
+                            state.error?.let { ErrorRecord("解析", it.title, it.reason, it.detail, it.advice) },
+                            state.enhanceError?.let { ErrorRecord("补帧 / 增强", it.title, it.reason, it.detail, it.advice) }
+                        )
+                    )
+                    val text = withContext(Dispatchers.IO) { diagnosticsCollector.collect(input) }
+                    clipboard.setText(AnnotatedString(text))
+                    vm.notify(context.getString(R.string.settings_diagnostics_copied))
+                } catch (t: Throwable) {
+                    vm.notify(
+                        context.getString(
+                            R.string.settings_diagnostics_failed,
+                            t.message ?: t.javaClass.simpleName
+                        )
+                    )
+                } finally {
+                    collecting = false
+                }
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { vm.goHome() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.settings_back)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = barSurfaceColor(a.barAlpha),
+                    titleContentColor = LocalOnBar.current,
+                    navigationIconContentColor = LocalOnBar.current,
+                    actionIconContentColor = LocalOnBar.current
+                )
+            )
+        }
+    ) { inner ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            item {
+                SectionCard(stringResource(R.string.settings_language)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LocaleManager.SUPPORTED.forEach { tag ->
+                            val label = when (tag) {
+                                LocaleManager.SYSTEM -> stringResource(R.string.settings_language_system)
+                                "zh-CN" -> "简体中文"
+                                "en" -> "English"
+                                else -> "日本語"
+                            }
+                            FilterChip(
+                                selected = state.language == tag,
+                                onClick = {
+                                    if (state.language != tag) {
+                                        vm.setLanguage(tag)
+                                        findActivity(context)?.recreate()
+                                    }
+                                },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_language_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_update)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_current_version, BuildConfig.VERSION_NAME),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_version_code, BuildConfig.VERSION_CODE),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Button(onClick = { vm.checkUpdate(manual = true) }) {
+                            Text(
+                                if (state.update.checking) {
+                                    stringResource(R.string.settings_checking)
+                                } else {
+                                    stringResource(R.string.settings_check_update)
+                                }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_auto_check_update),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_auto_check_update_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Switch(
+                            checked = state.autoCheckUpdate,
+                            onCheckedChange = { vm.setAutoCheckUpdate(it) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.settings_update_source),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UpdateSource.entries.forEach { src ->
+                            FilterChip(
+                                selected = state.update.source == src,
+                                onClick = { vm.setUpdateSource(src) },
+                                label = { Text(stringResource(sourceLabelRes(src))) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_update_source_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    state.update.error?.let { err ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.settings_update_error, err),
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_appearance)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_personalize),
+                        desc = stringResource(R.string.settings_personalize_desc),
+                        onClick = { vm.openPersonalize() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_enhance)) {
+                    Text(
+                        text = stringResource(R.string.settings_threads),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = state.enhanceThreads == EnhanceTuning.THREADS_AUTO,
+                            onClick = { vm.setEnhanceThreads(EnhanceTuning.THREADS_AUTO) },
+                            label = { Text(stringResource(R.string.settings_threads_auto)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = LocalHintColor.current,
+                                selectedLabelColor = onAccentColor(LocalHintColor.current)
+                            )
+                        )
+                        EnhanceTuning.threadOptions(state.enhanceDetectedCores).forEach { n ->
+                            FilterChip(
+                                selected = state.enhanceThreads == n,
+                                onClick = { vm.setEnhanceThreads(n) },
+                                label = { Text(n.toString()) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = LocalHintColor.current,
+                                    selectedLabelColor = onAccentColor(LocalHintColor.current)
+                                )
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_threads_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_fp16),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_fp16_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Switch(
+                            checked = state.enhanceFp16,
+                            onCheckedChange = { vm.setEnhanceFp16(it) },
+                            enabled = state.enhanceFp16Supported
+                        )
+                    }
+                    if (!state.enhanceFp16Supported) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.settings_fp16_unsupported),
+                            style = hintStyle,
+                            color = hintColor
+                        )
+                    }
+                    state.enhanceFp16Notice?.let { notice ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = notice, style = hintStyle, color = hintColor)
+                        TextButton(onClick = { vm.dismissEnhanceFp16Notice() }) {
+                            Text(stringResource(R.string.settings_got_it))
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_notice_privacy)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_notice_enabled),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_notice_enabled_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Switch(
+                            checked = state.noticeEnabled,
+                            onCheckedChange = { vm.setNoticeEnabled(it) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SettingsRow(
+                        title = stringResource(R.string.settings_view_notice),
+                        desc = stringResource(R.string.settings_view_notice_desc),
+                        onClick = { vm.showNotice() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.settings_view_security),
+                        desc = stringResource(R.string.settings_view_security_desc),
+                        onClick = { vm.showSecurity() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_storage)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_cover_cache),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_cover_cache_size,
+                                    LocalVideoInfo.formatSize(state.imageCacheBytes)
+                                ),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Button(onClick = { vm.clearImageCache() }) {
+                            Text(stringResource(R.string.settings_clear))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_history),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_history_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Button(onClick = { confirmClearHistory = true }) {
+                            Text(stringResource(R.string.settings_clear_history))
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.settings_diagnostics)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_diagnostics_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = { copyDiagnostics() },
+                            enabled = !collecting
+                        ) {
+                            Text(
+                                if (collecting) {
+                                    stringResource(R.string.settings_collecting)
+                                } else {
+                                    stringResource(R.string.settings_copy_diagnostics)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmClearHistory) {
+        AlertDialog(
+            onDismissRequest = { confirmClearHistory = false },
+            title = { Text(stringResource(R.string.settings_clear_history)) },
+            text = { Text(stringResource(R.string.settings_clear_history_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.clearHistory()
+                        confirmClearHistory = false
+                    }
+                ) {
+                    Text(stringResource(R.string.settings_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearHistory = false }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    desc: String,
+    onClick: () -> Unit,
+    hintColor: Color,
+    hintStyle: TextStyle
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(desc, style = hintStyle, color = hintColor)
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = hintColor
+        )
+    }
+}
+
+private fun sourceLabelRes(src: UpdateSource): Int = when (src) {
+    UpdateSource.MIRROR -> R.string.settings_source_mirror
+    UpdateSource.DIRECT -> R.string.settings_source_direct
+    UpdateSource.OSS -> R.string.settings_source_oss
+}
+
+/** 向上找到宿主 Activity，语言切换后需要 recreate 才会重新加载资源。 */
+private fun findActivity(context: Context): Activity? {
+    var ctx: Context? = context
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
+}

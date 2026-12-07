@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PersonalizeScreen.kt -->
+    <string name="personalize_title">Personalize</string>
+    <string name="personalize_back">Back</string>
+    <string name="personalize_section_appearance">Appearance</string>
+    <string name="personalize_dark_mode">Dark mode</string>
+    <string name="personalize_immersive">Immersive fullscreen</string>
+    <string name="personalize_immersive_hint">Hides the status and navigation bars so content fills the whole screen; swipe up from a screen edge to bring the system bars back for a moment.</string>
+    <string name="personalize_accent">Theme color</string>
+    <string name="personalize_custom">Custom</string>
+    <string name="personalize_hint_color">Hint color</string>
+    <string name="personalize_hint_color_desc">Follows the background color by default; turn it off to always use the theme color</string>
+    <string name="personalize_follow_bg">Follow background color</string>
+    <string name="personalize_bar_color">Bar background</string>
+    <string name="personalize_on_bar">Bar text</string>
+    <string name="personalize_picked_from_bg">Picked from the background image: main color #%1$s (brightness %2$d%%)</string>
+    <string name="personalize_pick_failed">No color picked from the background image yet, using the theme color for now</string>
+    <string name="personalize_nav_style">Navigation style</string>
+    <string name="personalize_nav_bottom">Bottom bar</string>
+    <string name="personalize_nav_side">Side rail</string>
+    <string name="personalize_nav_side_hint">Tap the arrow at the top to collapse the side rail into an icon bar; wide screens (tablets / landscape) always use the side rail.</string>
+    <string name="personalize_section_background">Background</string>
+    <string name="personalize_bg_solid">Solid</string>
+    <string name="personalize_bg_gradient">Gradient</string>
+    <string name="personalize_bg_image">Custom image</string>
+    <string name="personalize_choose_image">Choose image</string>
+    <string name="personalize_clear_image">Clear image</string>
+    <string name="personalize_no_image">No image chosen yet</string>
+    <string name="personalize_blur">Blur</string>
+    <string name="personalize_dim">Dim</string>
+    <string name="personalize_card_alpha">Card opacity</string>
+    <string name="personalize_player_info_alpha">Player info card opacity</string>
+    <string name="personalize_reset">Restore default appearance</string>
+    <string name="personalize_section_bar">Top bar / bottom bar</string>
+    <string name="personalize_bar_alpha">Top bar / bottom bar opacity</string>
+    <string name="personalize_bar_alpha_hint">Lower it and your custom background shows through the top and bottom bars, so they blend with the page</string>
+
+    <!-- Dialogs.kt -->
+    <string name="dialog_privacy_link">Privacy Policy</string>
+    <string name="dialog_no_browser">No browser found to open the link. Please open PRIVACY.md in the repository manually.</string>
+    <string name="dialog_privacy_hint">Tap \"Privacy Policy\" to open the full text in your browser.</string>
+    <string name="dialog_got_it">Got it</string>
+    <string name="dialog_mute_today">Don\'t show again today</string>
+    <string name="dialog_update_new_version">New version found: %1$s</string>
+    <string name="dialog_update_version_compare">Current %1$s (%2$d) → New %3$s (%4$d)</string>
+    <string name="dialog_update_apk_size">Package size: %1$s</string>
+    <string name="dialog_update_source">Update source: %1$s</string>
+    <string name="dialog_update_source_auto">Auto</string>
+    <string name="dialog_update_resumed">Resumed from where it stopped (%1$s)</string>
+    <string name="dialog_update_changelog_title">What\'s new</string>
+    <string name="dialog_update_no_changelog">(No release notes)</string>
+    <string name="dialog_update_downloaded">Downloaded %1$s / %2$s</string>
+    <string name="dialog_update_need_permission">The system hasn\'t allowed this app to install unknown apps yet. Turn it on in Settings, then come back and tap \"Enabled, retry\".</string>
+    <string name="dialog_update_failed">Update failed: %1$s</string>
+    <string name="dialog_cancel_download">Cancel download</string>
+    <string name="dialog_go_settings">Open Settings</string>
+    <string name="dialog_retry_after_enabled">Enabled, retry</string>
+    <string name="dialog_install">Install</string>
+    <string name="dialog_update_now">Update now</string>
+    <string name="dialog_later">Later</string>
+    <string name="dialog_go_fill">Fill it in</string>
+    <string name="dialog_error_detail">Error detail: %1$s</string>
+    <string name="dialog_copy_group">Copy group number</string>
+
+    <!-- SubtitleDialog.kt -->
+    <string name="subtitle_title">Extract subtitles</string>
+    <string name="subtitle_loading">Loading subtitles</string>
+    <string name="subtitle_none">No subtitles available (only B 站 is supported for now; B 站 subtitles may need SESSDATA filled in on the Profile page first)</string>
+    <string name="subtitle_empty">(No subtitle text)</string>
+    <string name="subtitle_cue_count">%1$d lines in total</string>
+    <string name="subtitle_copied">Subtitles copied</string>
+    <string name="subtitle_copy">Copy</string>
+    <string name="subtitle_download_txt">Download txt</string>
+    <string name="subtitle_close">Close</string>
+
+    <!-- Common.kt -->
+    <string name="common_cancel">Cancel</string>
+</resources>

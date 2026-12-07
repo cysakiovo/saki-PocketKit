@@ -3,6 +3,7 @@ package com.saki.videocut
 import android.graphics.Bitmap
 import com.saki.videocut.bili.SubtitleCue
 import com.saki.videocut.bili.SubtitleTrack
+import com.saki.videocut.data.HistoryQuery
 import com.saki.videocut.enhance.BenchmarkResult
 import com.saki.videocut.enhance.SourceInfo
 import com.saki.videocut.enhance.EnhanceTuning
@@ -49,6 +50,8 @@ sealed interface Screen {
     data object Home : Screen
     /** 个性化配置页（外观 / 背景 / 导航），从「我的」进入 */
     data object Personalize : Screen
+    /** 设置页（语言 / 更新 / 补帧 / 通知与隐私 / 存储 / 诊断），从「我的」进入 */
+    data object Settings : Screen
     data class Player(val source: PlaySource) : Screen
     data class Editor(val file: File) : Screen
     /** 补帧 / 画质增强页 */
@@ -56,7 +59,13 @@ sealed interface Screen {
 }
 
 /** 底部导航 / 侧边栏的四个目的地 */
-enum class Tab(val label: String) { HOME("首页"), FILES("本地"), TOOLS("工具"), HISTORY("历史"), ME("我的") }
+enum class Tab(val label: String, val labelRes: Int) {
+    HOME("首页", R.string.app_tab_home),
+    FILES("本地", R.string.app_tab_files),
+    TOOLS("工具", R.string.app_tab_tools),
+    HISTORY("历史", R.string.app_tab_history),
+    ME("我的", R.string.app_tab_me)
+}
 
 /** 一条解析历史 */
 data class HistoryEntry(
@@ -72,7 +81,9 @@ data class HistoryEntry(
     /** Platform.id，旧记录缺失时按 bili 处理 */
     val platform: String = "bili",
     /** 规范化后的页面地址，重新解析用 */
-    val url: String = ""
+    val url: String = "",
+    /** 视频大小（字节）；<= 0 表示未知（旧存档缺字段 / 解析结果里拿不到） */
+    val sizeBytes: Long = 0L
 )
 
 /**
@@ -130,6 +141,8 @@ data class UiState(
     val history: List<HistoryEntry> = emptyList(),
     /** 首页「最近解析」点击后要在历史页定位高亮的那条记录（timestamp）；0 表示无 */
     val historyFocus: Long = 0L,
+    /** 历史页筛选 / 排序条件（来源筛选 + 排序键 + 升降序） */
+    val historyQuery: HistoryQuery = HistoryQuery(),
     val appearance: Appearance = Appearance(),
     /** 自定义背景图片的取色结果（bgMode==2 时由 AppViewModel.refreshPalette 填充） */
     val bgPalette: BgPalette = BgPalette(),
@@ -160,6 +173,14 @@ data class UiState(
     val securityOpen: Boolean = false,
     /** 公告弹窗 */
     val noticeOpen: Boolean = false,
+    /** 界面语言标签；空串 = 跟随系统 */
+    val language: String = "",
+    /** 启动时静默检查更新 */
+    val autoCheckUpdate: Boolean = true,
+    /** 启动时弹每日公告 */
+    val noticeEnabled: Boolean = true,
+    /** 封面图磁盘缓存占用（字节），进设置页时刷新 */
+    val imageCacheBytes: Long = 0L,
     /** 应用内更新状态 */
     val update: UpdateState = UpdateState(),
     /** 最近解析 / 历史记录重新解析成功后，首页要滚动聚焦到视频详情卡片的信号（时间戳）；0 表示无 */

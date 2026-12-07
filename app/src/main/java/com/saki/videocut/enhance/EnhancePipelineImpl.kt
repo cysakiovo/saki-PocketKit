@@ -77,11 +77,17 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
 
     override suspend fun run(job: EnhanceJob, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
-            // 息屏后 CPU 可能被挂起：整个处理周期持有 PARTIAL_WAKE_LOCK，完成 / 取消 / 失败都在 finally 里释放
-            val wakeLock = acquireWakeLock(wakeLockTimeoutMs(job))
+            // 息屏后 CPU 可能被挂起：整个处理周期持有 PARTIAL_WAKE_LOCK。
+            // 纯 CPU 推理可能远慢于预估，所以用短租约 + 进度回调续期，完成 / 取消 / 失败都在 finally 里释放。
+            val wakeLock = createWakeLock()
+            wakeLock.acquire()
+            val reportProgress: (Float) -> Unit = { progress ->
+                wakeLock.renew()
+                onProgress(progress)
+            }
             try {
                 try {
-                    runInternal(job, onProgress)
+                    runInternal(job, reportProgress)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: EnhanceException) {
@@ -92,40 +98,29 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
                     throw EnhanceException("增强处理失败：" + (t.message ?: t.javaClass.simpleName))
                 }
             } finally {
-                releaseWakeLock(wakeLock)
+                wakeLock.release()
             }
         }
 
-    /** 源视频时长 + 30 分钟；探测失败时退化成只有 30 分钟的保底 */
-    private fun wakeLockTimeoutMs(job: EnhanceJob): Long {
-        val duration = try {
-            durationMsOf(VideoDecoder.probe(job.input), job, effectiveEndMs(job))
-        } catch (_: Throwable) {
-            0L
-        }
-        return EnhanceWakeLock.timeoutMs(duration)
-    }
-
-    /** 拿不到 WakeLock（系统服务异常等）时返回 null，不影响任务本身 */
-    private fun acquireWakeLock(timeoutMs: Long): PowerManager.WakeLock? {
-        val pm = powerManager ?: return null
-        return try {
+    /** 拿不到 WakeLock（系统服务异常等）时 handle 传 null，租约对象照常工作但什么都不持有 */
+    private fun createWakeLock(): EnhanceWakeLock {
+        val pm = powerManager
+        val handle = if (pm == null) null else try {
             val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SakiVideoCut:enhance")
             lock.setReferenceCounted(false)
-            lock.acquire(timeoutMs)
-            lock
+            object : WakeLockHandle {
+                override fun acquire(timeoutMs: Long) {
+                    lock.acquire(timeoutMs)
+                }
+
+                override fun release() {
+                    if (lock.isHeld) lock.release()
+                }
+            }
         } catch (_: Throwable) {
             null
         }
-    }
-
-    private fun releaseWakeLock(lock: PowerManager.WakeLock?) {
-        if (lock == null) return
-        try {
-            if (lock.isHeld) lock.release()
-        } catch (_: Throwable) {
-            // 已经超时释放或被系统回收，忽略
-        }
+        return EnhanceWakeLock(handle)
     }
 
     // ------------------------------------------------------------------ 基准测试

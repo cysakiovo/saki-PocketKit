@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">设置</string>
+    <string name="settings_back">返回</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_language_hint">切换后界面会立即重建；部分提示与错误详情仍是中文。</string>
+    <string name="settings_update">更新</string>
+    <string name="settings_current_version">当前版本 %1$s</string>
+    <string name="settings_version_code">版本号 %1$d</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_checking">检查中…</string>
+    <string name="settings_auto_check_update">启动时自动检查更新</string>
+    <string name="settings_auto_check_update_hint">关闭后只能手动检查</string>
+    <string name="settings_update_source">更新源</string>
+    <string name="settings_update_source_hint">有梯子使用直连，没梯子使用镜像；镜像失败会自动换 OSS 兜底。</string>
+    <string name="settings_update_error">更新出错：%1$s</string>
+    <string name="settings_source_mirror">国内镜像</string>
+    <string name="settings_source_direct">GitHub 直连</string>
+    <string name="settings_source_oss">阿里云 OSS</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_personalize">个性化</string>
+    <string name="settings_personalize_desc">外观 · 背景 · 导航 · 沉浸式</string>
+    <string name="settings_enhance">补帧 / 增强</string>
+    <string name="settings_threads">推理线程数</string>
+    <string name="settings_threads_hint">自动 = 按物理大核数规划（1..8）；改动在下一次加载模型时生效</string>
+    <string name="settings_fp16">超分 fp16（实验性）</string>
+    <string name="settings_fp16_hint">只作用于超分模型的 CPU 推理；开启后与 fp32 输出比对，误差超阈值自动回退</string>
+    <string name="settings_fp16_unsupported">当前 CPU 不支持 ARMv8.2 半精度（asimdhp），无法开启</string>
+    <string name="settings_got_it">知道了</string>
+    <string name="settings_notice_privacy">通知与隐私</string>
+    <string name="settings_notice_enabled">每日公告</string>
+    <string name="settings_notice_enabled_hint">关闭后不再弹出更新公告</string>
+    <string name="settings_view_notice">查看公告</string>
+    <string name="settings_view_notice_desc">最近一次更新内容</string>
+    <string name="settings_view_security">安全声明</string>
+    <string name="settings_view_security_desc">凭据与隐私说明</string>
+    <string name="settings_storage">存储</string>
+    <string name="settings_cover_cache">封面缓存</string>
+    <string name="settings_cover_cache_size">已占用 %1$s</string>
+    <string name="settings_clear">清理</string>
+    <string name="settings_history">历史记录</string>
+    <string name="settings_history_hint">清空后无法恢复</string>
+    <string name="settings_clear_history">清空历史</string>
+    <string name="settings_clear_history_confirm">确定清空全部历史记录？此操作无法撤销。</string>
+    <string name="settings_confirm">确定</string>
+    <string name="settings_cancel">取消</string>
+    <string name="settings_diagnostics">诊断</string>
+    <string name="settings_diagnostics_hint">反馈问题时可附上机型、线程、模型版本与最近日志</string>
+    <string name="settings_copy_diagnostics">复制诊断信息</string>
+    <string name="settings_collecting">采集中…</string>
+    <string name="settings_diagnostics_copied">已复制诊断信息</string>
+    <string name="settings_diagnostics_failed">诊断信息采集失败：%1$s</string>
+    <string name="settings_entry_title">设置</string>
+    <string name="settings_entry_desc">语言 · 更新 · 外观 · 补帧 · 存储 · 诊断</string>
+    <string name="settings_threads_auto">自动</string>
+</resources>
