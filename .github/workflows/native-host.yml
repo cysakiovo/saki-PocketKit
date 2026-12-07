@@ -23,7 +23,7 @@ jobs:
   native-host:
     name: 原生主机测试 + 黄金帧对比
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
 
     steps:
       - name: 检出代码
@@ -125,35 +125,68 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: 诊断：黄金帧变体矩阵
+      - name: 取证：ncnn 实际指令集 + 全新重编复跑
         if: steps.golden.outputs.exit_code == '3' || inputs.diag == true
         run: |
           set +e
-          sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
-          BIN="$(find "${{ runner.temp }}" -maxdepth 5 -name enhance_golden_test -type f | head -n 1)"
-          MODEL="app/src/main/assets/enhance"
-          GOLDEN="app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm"
-          echo "BIN=$BIN"
-          lscpu | grep -E "Model name" | head -n 2
-          run() {
-            tag="$1"; shift
-            echo "===== VARIANT $tag ====="
-            env "$@" timeout 300 "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 5
-            echo "VARIANT $tag EXIT=${PIPESTATUS[0]}"
-          }
-          run plain ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
-          run nowinograd ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=0
-          run threads2 ENHANCE_TEST_THREADS=2 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
-          run threads4 ENHANCE_TEST_THREADS=4 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1
-          run tile32 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=32 ENHANCE_TEST_WINOGRAD=1
-          run tile64 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=64 ENHANCE_TEST_WINOGRAD=1
-          run nowinograd_threads2 ENHANCE_TEST_THREADS=2 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=0
-          run ompstack64m ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1 OMP_STACKSIZE=64M
-          run ompnum1 ENHANCE_TEST_THREADS=1 ENHANCE_TEST_TILE=0 ENHANCE_TEST_WINOGRAD=1 OMP_NUM_THREADS=1
-          echo "===== VARIANT ulimit_unlimited ====="
-          ( ulimit -s unlimited; timeout 300 "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 5; echo "VARIANT ulimit EXIT=${PIPESTATUS[0]}" )
-          echo "===== gdb：故障地址 / 当前指令 / 线程 ====="
-          gdb -batch -ex run -ex 'p $_siginfo._sifields._sigfault.si_addr' -ex 'x/8i $pc' -ex 'info threads' -ex 'bt 6' --args "$BIN" --compare "$MODEL" "$GOLDEN" 2>&1 | tail -n 45
+          W="$RUNNER_TEMP/native-host"
+          P="$W/ncnn-install"
+          B="$W/enhance-host-build"
+          echo "== 环境变量 =="
+          env | grep -iE '^(CXX|CC|CFLAGS|CXXFLAGS|LDFLAGS|NCNN_SIMD|NATIVE_HOST_ROOT|HOST_BUILD_DIR)=' || true
+          grep -m1 'model name' /proc/cpuinfo || true
+          echo "== CPU avx 标志 =="
+          grep -m1 -o -E 'avx512f|avx2|avx|fma' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
+          echo "== stamp =="
+          cat "$P/.native-host-ncnn-stamp" 2>/dev/null; echo
+          echo "== link.txt =="
+          cat "$B/CMakeFiles/enhance_golden_test.dir/link.txt" 2>/dev/null; echo
+          LIB="$(grep -o '/[^ ]*libncnn\.a' "$B/CMakeFiles/enhance_golden_test.dir/link.txt" 2>/dev/null | head -n 1)"
+          echo "LIB=$LIB"
+          if [ -n "$LIB" ] && [ -f "$LIB" ]; then
+            echo "== 缓存库 ymm 指令数 =="
+            objdump -d --no-show-raw-insn "$LIB" | grep -c 'ymm'
+            echo "== 缓存库 avx/fma 成员 =="
+            ar t "$LIB" | grep -iE 'avx|fma' | head -n 20
+            echo "== 缓存库成员总数 =="
+            ar t "$LIB" | wc -l
+          fi
+          BIN="$B/enhance_golden_test"
+          echo "== 二进制 ymm 指令数 =="
+          objdump -d --no-show-raw-insn "$BIN" 2>/dev/null | grep -c 'ymm'
+          echo "== 含 ymm 的函数 Top =="
+          objdump -d --no-show-raw-insn "$BIN" 2>/dev/null | awk '/^[0-9a-f]+ <.*>:$/ {fn=$2} /ymm/ {c[fn]++} END {for (f in c) print c[f], f}' | sort -rn | head -n 12
+          echo "== 旧 ncnn build flags（若存在）=="
+          for f in "$W"/ncnn-build/src/CMakeFiles/ncnn.dir/layer/x86/flags.make "$W"/ncnn-build/src/CMakeFiles/ncnn.dir/flags.make; do
+            if [ -f "$f" ]; then echo "-- $f"; cat "$f"; fi
+          done
+          echo "== 旧 ncnn CMakeCache 关键项 =="
+          grep -E '^(CMAKE_CXX_FLAGS|CMAKE_CXX_COMPILER|NCNN_AVX|NCNN_AVX2|NCNN_SSE2|NCNN_FMA|NCNN_RUNTIME_CPU|NCNN_OPENMP)' "$W"/ncnn-build/CMakeCache.txt 2>/dev/null || echo "(无 ncnn-build/CMakeCache.txt)"
+          echo "== enhance CMakeCache 关键项 =="
+          grep -E '^(CMAKE_CXX_FLAGS|CMAKE_BUILD_TYPE|ncnn_DIR|ENHANCE_)' "$B"/CMakeCache.txt 2>/dev/null || true
+          echo "== 全新重编 ncnn（绕过缓存与 stamp，脚本默认选项）=="
+          FR="$RUNNER_TEMP/native-host-fresh"
+          FORCE=1 NATIVE_HOST_ROOT="$FR" bash tools/native-host/build_ncnn.sh
+          echo "FRESH_BUILD_EXIT=$?"
+          echo "== fresh stamp =="
+          cat "$FR/ncnn-install/.native-host-ncnn-stamp" 2>/dev/null; echo
+          echo "== fresh flags.make =="
+          cat "$FR"/ncnn-build/src/CMakeFiles/ncnn.dir/layer/x86/flags.make 2>/dev/null || true
+          FRESH_YMM="$(objdump -d --no-show-raw-insn "$FR/ncnn-install/lib/libncnn.a" 2>/dev/null | grep -c 'ymm')"
+          echo "FRESH_LIB_YMM=$FRESH_YMM"
+          echo "== 用 fresh 库跑主机测试（含黄金帧）=="
+          NATIVE_HOST_ROOT="$FR" HOST_BUILD_DIR="$FR/enhance-host-build" bash tools/native-host/run_host_test.sh
+          echo "FRESH_RUN_EXIT=$?"
+          objdump -d --no-show-raw-insn "$FR/enhance-host-build/enhance_golden_test" 2>/dev/null | grep -c 'ymm'
+          if [ "$FRESH_YMM" != "0" ]; then
+            echo "== fresh 默认构建仍含 AVX：再试强制 -mno-avx =="
+            FR2="$RUNNER_TEMP/native-host-noavx"
+            CXXFLAGS="-mno-avx -mno-avx2 -mno-fma -mno-f16c -mno-avx512f" FORCE=1 NATIVE_HOST_ROOT="$FR2" bash tools/native-host/build_ncnn.sh
+            echo "NOAVX_BUILD_EXIT=$?"
+            objdump -d --no-show-raw-insn "$FR2/ncnn-install/lib/libncnn.a" 2>/dev/null | grep -c 'ymm'
+            NATIVE_HOST_ROOT="$FR2" HOST_BUILD_DIR="$FR2/enhance-host-build" bash tools/native-host/run_host_test.sh
+            echo "NOAVX_RUN_EXIT=$?"
+          fi
           exit 0
       - name: 判定结果
         run: |
