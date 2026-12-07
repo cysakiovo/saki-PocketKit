@@ -68,10 +68,44 @@ jobs:
           python3 tools/native-host/ppm2png.py "$G/upscale_32x32_x4.ppm" "$A/golden_128x128.png"
           python3 tools/native-host/ppm2png.py "$G/input_32x32.ppm" "$A/input_32x32.png" --scale 8
 
+      - name: 黄金帧测试崩溃：gdb 回溯 + -O0 复跑
+        if: steps.golden.outputs.exit_code == '3'
+        run: |
+          set +e
+          B="$NATIVE_HOST_ROOT/enhance-host-build"
+          echo "== CPU =="
+          grep -m1 'model name' /proc/cpuinfo
+          echo "== ncnn 编译选项 =="
+          grep -E 'CMAKE_CXX_FLAGS:|NCNN_(AVX|AVX2|AVX512|SSE2|FMA|F16C|FMA4|XOP|RUNTIME_CPU|VULKAN|SIMPLEVK|OPENMP|THREADS)' \
+            "$NATIVE_HOST_ROOT/ncnn-build/CMakeCache.txt"
+          echo "== enhance 编译选项 =="
+          grep -E 'CMAKE_CXX_FLAGS:|CMAKE_BUILD_TYPE:|ENHANCE_' "$B/CMakeCache.txt"
+          echo "== 安装 gdb =="
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdb
+          echo "== gdb 回溯（Release 构建）=="
+          gdb -batch -ex run -ex 'bt 40' -ex 'info registers' -ex 'thread apply all bt 20' \
+            --args "$B/enhance_golden_test" --compare app/src/main/assets/enhance \
+            app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm
+          echo "== -O0（Debug）重编 enhance 后复跑 =="
+          D="$NATIVE_HOST_ROOT/enhance-host-build-debug"
+          cmake -S app/src/main/cpp -B "$D" -DCMAKE_BUILD_TYPE=Debug \
+            -Dncnn_DIR="$NATIVE_HOST_ROOT/ncnn-install/lib/cmake/ncnn" \
+            -DENHANCE_ENABLE_VULKAN=OFF \
+            -DENHANCE_GOLDEN_TEST_SRC="$PWD/app/src/main/cpp/enhance_golden_test.cpp"
+          cmake --build "$D" --target enhance_golden_test --parallel 4
+          "$D/enhance_golden_test" --compare app/src/main/assets/enhance \
+            app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm
+          echo "DEBUG_BUILD_RUN_EXIT=$?"
+          exit 0
+
       - name: 对比失败：渲染实际输出与差异图
         if: steps.golden.outputs.exit_code == '1'
         run: |
           A="$NATIVE_HOST_ROOT/golden-artifact"
+          if [ ! -f "$A/actual_128x128.ppm" ]; then
+            echo "::error::黄金帧对比失败但没有实际输出（$A/actual_128x128.ppm 不存在），无法渲染差异图"
+            exit 1
+          fi
           python3 tools/native-host/ppm2png.py "$A/actual_128x128.ppm" "$A/actual_128x128.png"
           python3 tools/native-host/ppm2png.py --diff \
             app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm \
@@ -99,6 +133,10 @@ jobs:
           fi
           if [ "$code" = "1" ]; then
             echo "::error::黄金帧对比失败：推理输出与 app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm 不一致（实际输出与差异图见 artifact native-host-golden）。若是有意改动，用 bash tools/native-host/gen_golden.sh 重新生成并提交。"
+            exit 1
+          fi
+          if [ "$code" = "3" ]; then
+            echo "::error::黄金帧测试进程崩溃（被信号终止），不是像素差异；gdb 回溯与 -O0 复跑结果见上方步骤。"
             exit 1
           fi
           echo "::error::黄金帧对比步骤未产生结果（exit_code='$code'）"

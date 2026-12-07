@@ -16,7 +16,8 @@
 #   ENHANCE_MODEL_DIR     模型目录，默认 app/src/main/assets/enhance
 #   ENHANCE_GOLDEN        黄金帧路径，默认 app/src/main/cpp/testdata/golden/upscale_32x32_x4.ppm
 #   AUTO_BUILD_NCNN       缺主机版 ncnn 时是否自动调用 build_ncnn.sh，默认 1
-# 退出码：0 通过；1 失败；2 黄金帧文件缺失（CI 据此生成并上传 artifact）。
+# 退出码：0 通过；1 失败；2 黄金帧文件缺失（CI 据此生成并上传 artifact）；
+#       3 黄金帧测试进程被信号终止（崩溃，不是像素差异）。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -96,6 +97,12 @@ fi
 if [ "$grc" = "2" ]; then
   echo "黄金帧缺失：$GOLDEN（用 bash tools/native-host/gen_golden.sh 生成）"
   exit 2
+fi
+# 进程被信号终止时 bash 的 $? 是 128+信号号；这类失败和「像素差异」要分开报，
+# 否则 CI 会去渲染一张根本不存在的实际输出图，错误信息完全跑偏。
+if [ "$grc" -gt 128 ] 2>/dev/null; then
+  echo "黄金帧测试进程被信号终止（信号 $((grc - 128))）：这是崩溃，不是像素差异"
+  exit 3
 fi
 if [ "$grc" != "0" ]; then
   echo "GOLDEN COMPARE FAILED"
