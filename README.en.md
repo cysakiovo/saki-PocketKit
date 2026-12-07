@@ -238,22 +238,20 @@ The full license texts of the interpolation / upscaling components are in [THIRD
 
 The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the recent entries.
 
-### 1.5.0 (2026-12-07)
+### 1.7.0 (2026-12-08)
 
 **New**
 
-- Redesigned error pages: a plain-language conclusion first, then likely causes and step-by-step fixes; error codes, raw messages and stack traces stay collapsed until you expand them. Covers 40 common cases (network, login, storage, permissions, models, decoding, memory, ...).
-- Every error page now offers "Copy diagnostics" and "Save diagnostics": one tap copies or saves the device model, ABI, thread plan, model version, the latest error and the last 200 log lines.
-- Background task bubble: long tasks (download, interpolation, export) can be minimized into a small draggable dot with a progress ring and a task-type label; it snaps to the screen edge on release. Tap to return to the task page, long-press to cancel. The bubble and edge snapping can be switched off in Settings.
-- Added Traditional Chinese; the language row now shows the current language and opens a picker when tapped.
-- "Developer's note" and the credits list on the About page can be collapsed / expanded.
+- Rebuilt editor page: the timeline is now a thumbnail filmstrip with a white playhead running through the track and pinch-to-zoom; selecting the clip shows a white frame with two edge handles, and dragging a handle trims the clip.
+- Dedicated transport row (previous frame / play-pause / next frame / timecode / fullscreen) and a two-level toolbar.
+- Parameter panels now use a horizontal parameter strip + a single slider + value + reset; undo / redo (20 steps) added.
+- Export sheet: confirm the mode (remux without re-encoding or re-encode), range duration, concat count and output resolution before exporting; concat clips can be reordered.
+- Preview gestures: two-finger pinch zoom and two-finger pan affect only the preview picture; two-finger vertical swipe adjusts volume.
 
 **Improved**
 
-- Filled in the Chinese strings that were still missing in the English, Japanese and Traditional Chinese UI; technical text such as diagnostics output is now consistently English.
-- The Settings and Personalize pages share the same slide-in / fade-in transition.
-- Layout pass across the app: consistent card padding and section spacing, and long information ordered as conclusion -> cause -> steps -> details.
-- Repository tidy-up: 11 source / script / docs files renamed to clearer English names, the directory structure in `docs/developer-guide.md` and the project structure index in both READMEs rewritten, plus a new `docs/README.md`.
+- The editor now carries this app's own brand mark and does not reuse the name or graphics of any third-party editing app.
+- More compact layout in landscape and on short screens, so the timeline is no longer covered by the toolbar; edge handles stay draggable when they sit at the screen edge.
 
 ## License
 

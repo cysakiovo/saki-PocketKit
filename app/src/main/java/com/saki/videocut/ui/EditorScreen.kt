@@ -3,14 +3,9 @@
 package com.saki.videocut.ui
 
 import android.net.Uri
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,26 +16,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,11 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.R
 import com.saki.videocut.FileKind
@@ -76,13 +63,32 @@ import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.ui.platform.LocalConfiguration
 
-private enum class EditorTool(@StringRes val titleRes: Int) {
-    CLIP(R.string.editor_section_clip),
-    PICTURE(R.string.editor_section_picture),
-    COLOR(R.string.editor_section_color),
-    SPEED_AUDIO(R.string.editor_section_speed_audio),
-    WATERMARK(R.string.editor_section_watermark),
-    CONCAT(R.string.editor_section_concat)
+
+private const val FRAME_STEP_MS = 33L
+
+// 撤销栈上限：超过后丢弃最早的快照
+private const val UNDO_LIMIT = 20
+
+// 一次编辑的快照：参数 + 拼接列表
+private data class EditorSnapshot(val spec: EditSpec, val concat: List<File>)
+
+// 连续拖动同一条滑杆只记一步：比较新旧参数，返回发生变化的字段名
+private fun diffKey(old: EditSpec, new: EditSpec): String {
+    val parts = mutableListOf<String>()
+    if (old.startMs != new.startMs) parts += "start"
+    if (old.endMs != new.endMs) parts += "end"
+    if (old.cropAspect != new.cropAspect) parts += "aspect"
+    if (old.rotateDegrees != new.rotateDegrees) parts += "rotate"
+    if (old.flipHorizontal != new.flipHorizontal) parts += "flip"
+    if (old.targetHeight != new.targetHeight) parts += "height"
+    if (old.brightness != new.brightness) parts += "brightness"
+    if (old.contrast != new.contrast) parts += "contrast"
+    if (old.saturation != new.saturation) parts += "saturation"
+    if (old.speed != new.speed) parts += "speed"
+    if (old.volume != new.volume) parts += "volume"
+    if (old.mute != new.mute) parts += "mute"
+    if (old.watermarkText != new.watermarkText) parts += "watermark"
+    return parts.joinToString("+")
 }
 
 @Composable
@@ -92,11 +98,53 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
     var durationMs by remember { mutableLongStateOf(0L) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var concat by remember { mutableStateOf(emptyList<File>()) }
-    var tool by remember { mutableStateOf(EditorTool.CLIP) }
+    var tool by remember { mutableStateOf<EditorTool?>(null) }
+    var clipBarOpen by remember { mutableStateOf(false) }
+    var clipSelected by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var isPlaying by remember { mutableStateOf(false) }
-    var scrubbing by remember { mutableStateOf(false) }
-    var scrubMs by remember { mutableLongStateOf(0L) }
+    var panelOpen by remember { mutableStateOf(false) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var buffering by remember { mutableStateOf(true) }
+    var exportSheetOpen by remember { mutableStateOf(false) }
+
+    // 撤销/重做快照栈：只存参数与拼接列表，不动播放器与导出链路
+    val undoStack = remember { mutableStateListOf<EditorSnapshot>() }
+    val redoStack = remember { mutableStateListOf<EditorSnapshot>() }
+    var lastEditKey by remember { mutableStateOf<String?>(null) }
+
+    // 所有参数写入统一走这里：记录撤销快照、清空重做栈
+    val applyEdit: (EditSpec, List<File>) -> Unit = { newSpec, newConcat ->
+        if (newSpec != spec || newConcat != concat) {
+            val key = diffKey(spec, newSpec) + if (newConcat != concat) "+concat" else ""
+            if (key != lastEditKey) {
+                undoStack.add(EditorSnapshot(spec, concat))
+                if (undoStack.size > UNDO_LIMIT) undoStack.removeAt(0)
+            }
+            redoStack.clear()
+            lastEditKey = key
+            spec = newSpec
+            concat = newConcat
+        }
+    }
+    val undo: () -> Unit = {
+        if (undoStack.isNotEmpty()) {
+            val snap = undoStack.removeAt(undoStack.lastIndex)
+            redoStack.add(EditorSnapshot(spec, concat))
+            spec = snap.spec
+            concat = snap.concat
+            lastEditKey = null
+        }
+    }
+    val redo: () -> Unit = {
+        if (redoStack.isNotEmpty()) {
+            val snap = redoStack.removeAt(redoStack.lastIndex)
+            undoStack.add(EditorSnapshot(spec, concat))
+            spec = snap.spec
+            concat = snap.concat
+            lastEditKey = null
+        }
+    }
 
     val player = remember(file) {
         ExoPlayer.Builder(context).build().apply {
@@ -106,7 +154,16 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
         }
     }
     DisposableEffect(player) {
-        onDispose { player.release() }
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                buffering = playbackState == Player.STATE_BUFFERING
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
     }
 
     LaunchedEffect(file) {
@@ -135,6 +192,9 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
         it.kind == FileKind.VIDEO && it.file.absolutePath != file.absolutePath
     }
     val busy = state.task != null
+  val modifiedTools = remember(spec, concat) {
+    EditorTool.values().filter { it.isModified(spec, concat.size) }.toSet()
+  }
 
     Scaffold(
         // 页面底色透明，让根部的自定义背景透出
@@ -148,8 +208,14 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = undo, enabled = undoStack.isNotEmpty()) {
+                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.editor_undo))
+                    }
+                    IconButton(onClick = redo, enabled = redoStack.isNotEmpty()) {
+                        Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.editor_redo))
+                    }
                     Button(
-                        onClick = { vm.exportEdited(file, spec, concat) },
+                        onClick = { exportSheetOpen = true },
                         enabled = !busy,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -195,8 +261,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                                 text = { Text(stringResource(R.string.editor_reset_all), maxLines = 1) },
                                 onClick = {
                                     menuOpen = false
-                                    spec = EditSpec()
-                                    concat = emptyList()
+                                    applyEdit(EditSpec(), emptyList())
                                 }
                             )
                         }
@@ -228,376 +293,181 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                 .padding(pad)
                 .fillMaxSize()
         ) {
-            // 面板与预览高度按屏幕高度取比例，不写死；矮屏（横屏手机）整体收紧
-            val screenH = LocalConfiguration.current.screenHeightDp
-            val shortScreen = screenH < 480
-            val panelMin = (screenH * 0.24f).dp.coerceIn(130.dp, 220.dp)
-            val panelMax = (screenH * 0.42f).dp.coerceIn(170.dp, 360.dp)
+        // 骨架：预览（限高）→ 播放控制 → 工作区（时间轴常驻 + 参数面板按需，可滚动）→ 分隔线 → 工具栏（一级/二级）
+        val screenH = LocalConfiguration.current.screenHeightDp
+        val shortScreen = screenH < 480
+        // 横屏（矮屏）给工作区让位：预览限高更小，保证时间轴轨道完整可见
+        val previewMaxH = if (shortScreen) {
+            (screenH * 0.24f).dp.coerceIn(84.dp, 160.dp)
+        } else {
+            (screenH * 0.36f).dp.coerceIn(180.dp, 320.dp)
+        }
 
-            // 1. 预览区：留边 + 圆角 + 黑底，按剩余高度自适应
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = if (shortScreen) 72.dp else 120.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            this.player = player
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+        // 1. 预览区：手势（单击播放/暂停、双击全屏、横滑 seek）+ 缓冲指示
+        EditorPreview(
+            player = player,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            isPlaying = isPlaying,
+            buffering = buffering,
+            fullscreen = fullscreen,
+            onFullscreenChange = { fullscreen = it },
+            onTogglePlay = { if (isPlaying) player.pause() else player.play() },
+            volume = if (spec.mute) 0f else spec.volume,
+            onVolumeChange = { v -> applyEdit(spec.copy(volume = v, mute = false), concat) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (shortScreen) 84.dp else 140.dp, max = previewMaxH)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        )
 
-            // 2. 时间轴条：播放控制 + 进度 + 剪辑区间 + 三个小按钮
+        // 2. 播放控制行：时间码 + 上一帧/播放/下一帧 + 全屏
+        EditorTransportBar(
+            positionMs = positionMs,
+            durationMs = durationMs,
+            isPlaying = isPlaying,
+            onPrevFrame = {
+                player.pause()
+                player.seekTo((positionMs - FRAME_STEP_MS).coerceAtLeast(0L))
+            },
+            onTogglePlay = { if (isPlaying) player.pause() else player.play() },
+            onNextFrame = {
+                player.pause()
+                player.seekTo((positionMs + FRAME_STEP_MS).coerceAtMost(maxMs))
+            },
+            onFullscreen = { fullscreen = true },
+            compact = shortScreen,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // 3+4. 工作区：时间轴常驻 + 参数面板按需展开；整体可滚动，横屏或长面板不再溢出
+        val workScrollState = rememberScrollState()
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .verticalScroll(workScrollState)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { if (isPlaying) player.pause() else player.play() }
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) stringResource(R.string.editor_pause) else stringResource(R.string.editor_play),
-                            // 图标直接印在背景层上，颜色跟随背景明暗
-                            tint = LocalOnBackground.current
-                        )
-                    }
-                    Text(
-                        text = formatDuration(positionMs) + " / " + formatDuration(durationMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        // 文字直接印在背景层上，颜色跟随背景明暗
-                        color = LocalOnBackground.current,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Slider(
-                        value = (if (scrubbing) scrubMs else positionMs).coerceIn(0L, maxMs).toFloat(),
-                        onValueChange = { v ->
-                            scrubbing = true
-                            scrubMs = v.toLong()
-                        },
-                        onValueChangeFinished = {
-                            player.seekTo(scrubMs)
-                            positionMs = scrubMs
-                            scrubbing = false
-                        },
-                        valueRange = 0f..maxMs.toFloat(),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.editor_start_time, formatDuration(startMs)),
-                        style = MaterialTheme.typography.labelSmall,
-                        // 文字直接印在背景层上，颜色跟随背景明暗
-                        color = LocalOnBackground.current,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = stringResource(R.string.editor_end_time, formatDuration(endMs)),
-                        style = MaterialTheme.typography.labelSmall,
-                        // 文字直接印在背景层上，颜色跟随背景明暗
-                        color = LocalOnBackground.current,
-                        maxLines = 1
-                    )
-                }
-                RangeSlider(
-                    value = rangeStartMs.toFloat()..rangeEndMs.toFloat(),
-                    onValueChange = { r ->
-                        val s = r.start.toLong()
-                        val e = r.endInclusive.toLong()
-                        spec = spec.copy(
-                            startMs = if (s <= 0L) -1L else s,
-                            endMs = if (e >= maxMs) -1L else e
+                // 时间轴：片段点选后才出现两端拖柄
+                FrameTimelineTrack(
+                    file = file,
+                    durationMs = durationMs,
+                    positionMs = positionMs,
+                    isPlaying = isPlaying,
+                    rangeStartMs = rangeStartMs,
+                    rangeEndMs = rangeEndMs,
+                    selected = clipSelected,
+                    onSelectedChange = { clipSelected = it },
+                    onSeekPreview = { ms -> player.seekTo(ms.coerceIn(0L, maxMs)) },
+                    onSeekCommit = { ms -> player.seekTo(ms.coerceIn(0L, maxMs)) },
+                    onRangeChange = { s, e ->
+                        applyEdit(
+                            spec.copy(
+                                startMs = if (s <= 0L) -1L else s,
+                                endMs = if (e >= maxMs) -1L else e
+                            ),
+                            concat
                         )
                     },
-                    valueRange = 0f..maxMs.toFloat(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
+                    showHint = !shortScreen,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(onClick = { spec = spec.copy(startMs = positionMs) }) {
-                        Text(stringResource(R.string.editor_set_start), maxLines = 1, softWrap = false)
-                    }
-                    OutlinedButton(onClick = { spec = spec.copy(endMs = positionMs) }) {
-                        Text(stringResource(R.string.editor_set_end), maxLines = 1, softWrap = false)
-                    }
-                    TextButton(onClick = { spec = spec.copy(startMs = -1L, endMs = -1L) }) {
-                        Text(stringResource(R.string.editor_reset), maxLines = 1, softWrap = false)
-                    }
-                }
-            }
+                        .padding(horizontal = 12.dp)
+                )
 
-            // 3. 工具面板：只显示当前选中的分组
-            val panelScrollState = rememberScrollState()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = panelMin, max = panelMax)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(panelScrollState)
-                ) {
-                    when (tool) {
-                        EditorTool.CLIP -> SectionCard(stringResource(R.string.editor_section_clip)) {
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_label_start),
-                                value = startMs.toFloat(),
-                                range = 0f..maxMs.toFloat(),
-                                valueText = formatDuration(startMs),
-                                onChange = { v ->
-                                    val ms = v.toLong()
-                                    spec = spec.copy(startMs = if (ms <= 0L) -1L else ms)
-                                }
-                            )
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_label_end),
-                                value = endMs.toFloat(),
-                                range = 0f..maxMs.toFloat(),
-                                valueText = formatDuration(endMs),
-                                onChange = { v ->
-                                    val ms = v.toLong()
-                                    spec = spec.copy(endMs = if (ms >= maxMs) -1L else ms)
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedButton(onClick = { spec = spec.copy(startMs = positionMs) }) {
-                                    Text(stringResource(R.string.editor_set_start), maxLines = 1, softWrap = false)
-                                }
-                                OutlinedButton(onClick = { spec = spec.copy(endMs = positionMs) }) {
-                                    Text(stringResource(R.string.editor_set_end), maxLines = 1, softWrap = false)
-                                }
-                                TextButton(onClick = { spec = spec.copy(startMs = -1L, endMs = -1L) }) {
-                                    Text(stringResource(R.string.editor_reset), maxLines = 1, softWrap = false)
-                                }
-                            }
-                        }
-
-                        EditorTool.PICTURE -> SectionCard(stringResource(R.string.editor_section_picture)) {
-                            Text(stringResource(R.string.editor_crop_ratio), style = MaterialTheme.typography.labelMedium)
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                val ratios = listOf(
-                                    0f to stringResource(R.string.editor_original),
-                                    16f / 9f to "16:9",
-                                    9f / 16f to "9:16",
-                                    1f to "1:1",
-                                    4f / 3f to "4:3"
-                                )
-                                ratios.forEach { pair ->
-                                    FilterChip(
-                                        selected = spec.cropAspect == pair.first,
-                                        onClick = { spec = spec.copy(cropAspect = pair.first) },
-                                        label = { Text(pair.second, maxLines = 1, softWrap = false) }
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(stringResource(R.string.editor_rotate), style = MaterialTheme.typography.labelMedium)
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                listOf(0, 90, 180, 270).forEach { deg ->
-                                    FilterChip(
-                                        selected = spec.rotateDegrees == deg,
-                                        onClick = { spec = spec.copy(rotateDegrees = deg) },
-                                        label = { Text(deg.toString() + "°", maxLines = 1, softWrap = false) }
-                                    )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(stringResource(R.string.editor_mirror_horizontal), maxLines = 1, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = spec.flipHorizontal,
-                                    onCheckedChange = { spec = spec.copy(flipHorizontal = it) }
-                                )
-                            }
-                            Text(stringResource(R.string.editor_output_resolution), style = MaterialTheme.typography.labelMedium)
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                val heights = listOf(0 to stringResource(R.string.editor_original), 1080 to "1080p", 720 to "720p", 480 to "480p")
-                                heights.forEach { pair ->
-                                    FilterChip(
-                                        selected = spec.targetHeight == pair.first,
-                                        onClick = { spec = spec.copy(targetHeight = pair.first) },
-                                        label = { Text(pair.second, maxLines = 1, softWrap = false) }
-                                    )
-                                }
-                            }
-                        }
-
-                        EditorTool.COLOR -> SectionCard(stringResource(R.string.editor_section_color)) {
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_brightness),
-                                value = spec.brightness,
-                                range = -1f..1f,
-                                valueText = formatFloat(spec.brightness),
-                                onChange = { spec = spec.copy(brightness = it) }
-                            )
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_contrast),
-                                value = spec.contrast,
-                                range = 0f..2f,
-                                valueText = formatFloat(spec.contrast),
-                                onChange = { spec = spec.copy(contrast = it) }
-                            )
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_saturation),
-                                value = spec.saturation,
-                                range = 0f..2f,
-                                valueText = formatFloat(spec.saturation),
-                                onChange = { spec = spec.copy(saturation = it) }
-                            )
-                        }
-
-                        EditorTool.SPEED_AUDIO -> SectionCard(stringResource(R.string.editor_section_speed_audio)) {
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_playback_speed),
-                                value = spec.speed,
-                                range = 0.25f..4f,
-                                valueText = formatFloat(spec.speed) + "x",
-                                onChange = { spec = spec.copy(speed = it) }
-                            )
-                            LabeledSlider(
-                                label = stringResource(R.string.editor_volume),
-                                value = spec.volume,
-                                range = 0f..2f,
-                                valueText = formatFloat(spec.volume),
-                                onChange = { spec = spec.copy(volume = it) }
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(stringResource(R.string.editor_mute), maxLines = 1, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = spec.mute,
-                                    onCheckedChange = { spec = spec.copy(mute = it) }
-                                )
-                            }
-                        }
-
-                        EditorTool.WATERMARK -> SectionCard(stringResource(R.string.editor_section_watermark)) {
-                            OutlinedTextField(
-                                value = spec.watermarkText,
-                                onValueChange = { spec = spec.copy(watermarkText = it) },
-                                label = { Text(stringResource(R.string.editor_watermark_text), maxLines = 1) },
-                                placeholder = { Text(stringResource(R.string.editor_watermark_placeholder)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        EditorTool.CONCAT -> SectionCard(stringResource(R.string.editor_section_concat)) {
-                            if (candidates.isEmpty()) {
-                                Text(stringResource(R.string.editor_no_concat_files), style = MaterialTheme.typography.bodySmall)
-                            } else {
-                                Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    candidates.forEach { f ->
-                                        val selected = concat.any { it.absolutePath == f.file.absolutePath }
-                                        FilterChip(
-                                            selected = selected,
-                                            onClick = {
-                                                concat = if (selected) {
-                                                    concat.filterNot { it.absolutePath == f.file.absolutePath }
-                                                } else {
-                                                    concat + f.file
-                                                }
-                                            },
-                                            label = { Text(f.name.take(14), maxLines = 1, softWrap = false) },
-                                            // 选中态用提示色做底，文字取提示色上的可读色
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = LocalHintColor.current,
-                                                selectedLabelColor = onAccentColor(LocalHintColor.current)
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                            if (concat.isNotEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.editor_concat_selected, concat.size),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
-                }
-                VerticalScrollHint(panelScrollState, Modifier.align(Alignment.CenterEnd))
-            }
-
-            // 工具条上方的提示色分隔线，让工具条与页面内容区分开
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(LocalHintColor.current)
-            )
-
-            // 4. 工具标签行
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(LocalBarColor.current)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                EditorTool.values().forEach { t ->
-                    FilterChip(
-                        selected = tool == t,
-                        onClick = { tool = t },
-                        label = { Text(stringResource(t.titleRes), maxLines = 1, softWrap = false) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            // 未选中：透明底 + 工具条文字色；选中：提示色底 + 提示色上的可读色
-                            containerColor = Color.Transparent,
-                            labelColor = LocalOnBar.current.copy(alpha = 0.6f),
-                            selectedContainerColor = LocalHintColor.current,
-                            selectedLabelColor = onAccentColor(LocalHintColor.current)
-                        )
+                // 参数面板：按需展开，不遮挡预览
+                val currentTool = tool
+                if (panelOpen && currentTool != null) {
+                    EditorToolPanel(
+                        tool = currentTool,
+                        spec = spec,
+                        maxMs = maxMs,
+                        positionMs = positionMs,
+                        candidates = candidates,
+                        concat = concat,
+                        onSpecChange = { applyEdit(it, concat) },
+                        onConcatChange = { applyEdit(spec, it) },
+                        onCollapse = { panelOpen = false }
                     )
                 }
             }
+            VerticalScrollHint(workScrollState, Modifier.align(Alignment.CenterEnd))
+        }
+
+        // 工具条上方的提示色分隔线，让工具条与页面内容区分开
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(LocalHintColor.current)
+        )
+
+        // 5. 工具栏：剪辑进入二级栏，其余分组直接展开面板；再点一次收起
+        if (tool == EditorTool.CLIP && clipBarOpen && !panelOpen) {
+            EditorClipBar(
+                hasRange = spec.startMs >= 0L || spec.endMs >= 0L,
+                onSetStart = {
+                    applyEdit(spec.copy(startMs = positionMs), concat)
+                    clipSelected = true
+                },
+                onSetEnd = {
+                    applyEdit(spec.copy(endMs = positionMs), concat)
+                    clipSelected = true
+                },
+                onResetRange = {
+                    applyEdit(spec.copy(startMs = -1L, endMs = -1L), concat)
+                    clipSelected = false
+                },
+                onFineTune = { panelOpen = true },
+                onBack = {
+                    clipBarOpen = false
+                    tool = null
+                    clipSelected = false
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            EditorToolBar(
+                selected = if (panelOpen || clipBarOpen) tool else null,
+                modified = modifiedTools,
+                onSelect = { t ->
+                    if (t == tool && (panelOpen || clipBarOpen)) {
+                        panelOpen = false
+                        clipBarOpen = false
+                        tool = null
+                    } else {
+                        tool = t
+                        if (t == EditorTool.CLIP) {
+                            clipBarOpen = true
+                            panelOpen = false
+                            clipSelected = true
+                        } else {
+                            clipBarOpen = false
+                            panelOpen = true
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        }
+    }
+
+    // 导出参数面板：底部弹出，只调分辨率与确认导出
+    if (exportSheetOpen) {
+        ModalBottomSheet(onDismissRequest = { exportSheetOpen = false }) {
+            EditorExportSheet(
+                spec = spec,
+                concatCount = concat.size,
+                rangeText = formatDuration(rangeEndMs - rangeStartMs),
+                busy = busy,
+                onTargetHeight = { h -> applyEdit(spec.copy(targetHeight = h), concat) },
+                onConfirm = {
+                    exportSheetOpen = false
+                    vm.exportEdited(file, spec, concat)
+                },
+                onCancel = { exportSheetOpen = false }
+            )
         }
     }
 }

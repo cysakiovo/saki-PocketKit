@@ -3,7 +3,7 @@
 > 计划书未定义、由执行方按「最保守方案」自行决定的事项记录。每条写：决定 / 原因 / 计划书原文 / 回退方式。
 > 计划书：《BiliCut 视频补帧与画质增强 开发计划书》，由作者在仓库外维护，不随仓库分发。
 
-最后更新：2026-12-06
+最后更新：2026-12-08
 
 ## D-01 入口位置：独立功能项，不并入剪辑页
 
@@ -298,3 +298,13 @@ ncnn 的内存对齐是**每个编译单元按宏**决定的：src/allocator.h:2
 ### 实测依据
 本地：isa_check 全部库 ymm/zmm=0；run_host_test.sh 全量 PASS: 0 项失败 / HOST TEST OK，golden fnv1a64=0x05c86acaa7934a8b、mean_abs=0.0000、max_abs=0、diff_bytes=0/49152。
 runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f136b、mean_abs=0.0000 (tol 1.00)、max_abs=1 (tol 8)、diff_bytes=2/49152。
+
+## D-41 剪辑界面用自有品牌标识，不复用任何第三方剪辑应用的名称与图形（2026-12-08）
+
+- 决定：剪辑页重构参考了主流剪辑应用的交互习惯（时间轴对象化、两级工具栏、参数条），但界面上的品牌元素全部用本应用自有资源：
+  - 新建 `ui/EditorBrand.kt`：`BrandMark`（Canvas 自绘圆角底 + 双猫耳 + 圆脸 + 两眼）、`EditorBrandBadge`（顶栏/面板里的「saki 剪辑台」胶囊）、`EditorBrandWatermark`（预览区右下角常驻「saki VideoCut」角标，全屏时在左下角）。
+  - 配色只用主题里的 `LocalHintColor` / `onAccentColor`，字体用应用自带字体，图标用 Material 图标库。
+  - 不引入、不绘制任何第三方剪辑应用的名称、Logo、图标、配色方案、字体或界面截图资源；代码注释与字符串资源里也不出现第三方应用名。
+- 原因：用户明确要求「模仿了剪映的 UI，记得做特殊标识避免法律安全问题」。交互布局属于通用操作范式，自有品牌标识 + 自绘图形可以避免与第三方应用外观混淆。
+- 回退：删除 `EditorBrand.kt`，并去掉 `EditorPreview.kt` 里的 `EditorBrandWatermark` 调用、`EditorExportSheet.kt` 里的 `EditorBrandBadge` 调用；字符串 `editor_brand_badge` / `editor_brand_watermark` 可留可删。
+- 实测依据：全仓搜索「剪映 / CapCut / jianying」共 46 处命中，全部在抖音解析相关文件（`extract/DouyinExtractor.kt`、`AppViewModel.kt`、README/CHANGELOG/ISSUE 模板），限定 `ui/`、`res/`、`docs/` 三个目录命中 0 处。

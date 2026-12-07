@@ -35,3 +35,6 @@ tools/publish.local.env
 
 # 本机发布草稿（不入库）
 notes.md
+
+# 本地测试包（不入库）
+out/
