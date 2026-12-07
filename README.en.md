@@ -62,6 +62,8 @@ Editing, interpolation and upscaling always export to a new file; the original v
 | ![Personalization](docs/screenshots/12-personalize.jpg) | ![Settings](docs/screenshots/18-settings.jpg) |
 | Settings · background tasks and diagnostics |  |
 | ![Settings · background tasks and diagnostics](docs/screenshots/19-settings-tasks.jpg) |  |
+| Custom image background · Home | Custom image background · Local files |
+| ![Custom image background · Home](docs/screenshots/20-home-custom-bg.jpg) | ![Custom image background · Local files](docs/screenshots/21-files-custom-bg.jpg) |
 
 ## Supported platforms
 

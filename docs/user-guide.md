@@ -121,6 +121,12 @@
 
 ![个性化](screenshots/12-personalize.jpg)
 
+换用「自定义图片」背景后的效果（首页与本地文件页）：
+
+![自定义图片背景 · 首页](screenshots/20-home-custom-bg.jpg)
+
+![自定义图片背景 · 本地文件](screenshots/21-files-custom-bg.jpg)
+
 ## 12. 更新
 
 入口：「我的」→「设置」→「更新」。

@@ -59,6 +59,8 @@
 | ![个性化](docs/screenshots/12-personalize.jpg) | ![设置](docs/screenshots/18-settings.jpg) |
 | 设置 · 后台任务与诊断 |  |
 | ![设置 · 后台任务与诊断](docs/screenshots/19-settings-tasks.jpg) |  |
+| 自定义图片背景 · 首页 | 自定义图片背景 · 本地文件 |
+| ![自定义图片背景 · 首页](docs/screenshots/20-home-custom-bg.jpg) | ![自定义图片背景 · 本地文件](docs/screenshots/21-files-custom-bg.jpg) |
 
 ## 支持平台
 
