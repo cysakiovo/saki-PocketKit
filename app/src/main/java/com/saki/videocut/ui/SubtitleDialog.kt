@@ -87,8 +87,18 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                 } else if (!state.subtitleLoading) {
                     Text(
-                        text = stringResource(R.string.subtitle_none),
+                        text = state.subtitleTip ?: stringResource(R.string.subtitle_none),
                         style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                // 拉取 / 下载失败的详细原因直接显示在弹窗内：以前走全局 Snackbar，会被弹窗遮住看不到
+                val tip = state.subtitleTip
+                if (!state.subtitleLoading && state.subtitleTracks.isNotEmpty() && !tip.isNullOrBlank()) {
+                    Text(
+                        text = tip,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -126,6 +136,16 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // 弹窗内提示：复制成功 / 保存结果等，显示在弹窗里而不是被遮住的全局 Snackbar
+                val subtitleNotice = state.subtitleNotice
+                if (!subtitleNotice.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = subtitleNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         },
         confirmButton = {
@@ -137,7 +157,7 @@ fun SubtitleDialog(state: UiState, vm: AppViewModel) {
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("subtitle", state.subtitleText))
-                        vm.notify(copiedMsg)
+                        vm.notifySubtitle(copiedMsg)
                     }
                 ) {
                     Text(stringResource(R.string.subtitle_copy))

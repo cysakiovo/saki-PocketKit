@@ -23,9 +23,6 @@
     <string name="settings_source_mirror">China mirror</string>
     <string name="settings_source_direct">GitHub direct</string>
     <string name="settings_source_oss">Alibaba Cloud OSS</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_personalize">Personalize</string>
-    <string name="settings_personalize_desc">Appearance · Background · Navigation · Immersive</string>
     <string name="settings_enhance">Frame interpolation / Enhance</string>
     <string name="settings_threads">Inference threads</string>
     <string name="settings_threads_hint">Auto = planned from the number of big cores (1..8); takes effect the next time the model is loaded</string>

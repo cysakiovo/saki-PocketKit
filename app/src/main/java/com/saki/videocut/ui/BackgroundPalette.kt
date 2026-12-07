@@ -137,7 +137,7 @@ fun backgroundLuminance(a: Appearance, palette: BgPalette): Float {
             val raw = palette.luminance / (1f - palette.dim).coerceAtLeast(0.15f)
             (raw * dimK).coerceIn(0f, 1f)
         } else if (a.dark) 0.06f else 0.94f
-        else -> if (a.dark) 0.06f else 0.94f
+        else -> solidColorOf(a)?.let { luminanceOf(it) } ?: if (a.dark) 0.06f else 0.94f
     }
 }
 

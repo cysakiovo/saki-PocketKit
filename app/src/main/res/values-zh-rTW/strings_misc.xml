@@ -99,4 +99,7 @@
     <string name="profile_personalize_desc">外觀 · 背景 · 導覽 · 沉浸式</string>
     <string name="profile_personalize_cd">進入個人化</string>
     <string name="enhance_backend_unavailable">無法使用</string>
+    <string name="personalize_preview">範例</string>
+    <string name="enhance_offpage_view">補幀任務有提示，點這裡回到補幀頁查看</string>
+    <string name="enhance_offpage_failed">補幀任務失敗，點這裡回到補幀頁查看</string>
 </resources>

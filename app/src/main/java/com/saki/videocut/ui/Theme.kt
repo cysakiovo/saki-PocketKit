@@ -60,6 +60,40 @@ val GradientPresets: List<Pair<Int, List<Color>>> = listOf(
     R.string.app_gradient_polar to listOf(Color(0xFF232526), Color(0xFF414345))
 )
 
+/**
+ * 纯色背景预设。第 0 项是「跟随主题」（不画色块，用主题默认底色），
+ * 其余是固定纯色。first 是名称资源 id，UI 层用 stringResource 取本地化名。
+ */
+val SolidPresets: List<Pair<Int, Color>> = listOf(
+    R.string.app_solid_default to Color(0x00000000),
+    R.string.app_solid_straw to Color(0xFFE5BF67),
+    R.string.app_solid_meadow to Color(0xFF4A7C4D),
+    R.string.app_solid_ink to Color(0xFF0A0C0F),
+    R.string.app_solid_taro to Color(0xFFC88FFE),
+    R.string.app_solid_dusty to Color(0xFF7AA6C7),
+    R.string.app_solid_coffee to Color(0xFF3D221C),
+    R.string.app_solid_seasalt to Color(0xFFB3D7ED),
+    R.string.app_solid_cocoa to Color(0xFF643521),
+    R.string.app_solid_ebony to Color(0xFF555D50),
+    R.string.app_solid_tearose to Color(0xFFF4C2C3),
+    R.string.app_solid_edgypink to Color(0xFFD63B74),
+    R.string.app_solid_charcoal to Color(0xFF2A2D2F),
+    R.string.app_solid_toffee to Color(0xFF8FC43B),
+    R.string.app_solid_wisteria to Color(0xFF5D55A1),
+    R.string.app_solid_pearl to Color(0xFFFFFFFF),
+    R.string.app_solid_midnight to Color(0xFF000000),
+    R.string.app_solid_pumpkin to Color(0xFFFF7045),
+    R.string.app_solid_pine to Color(0xFF00A9A9),
+    R.string.app_solid_mineral to Color(0xFF680DAE),
+    R.string.app_solid_neon to Color(0xFFF6FE10)
+)
+
+/** 纯色背景实际要画的颜色；solidIndex 为 0（跟随主题）或越界时返回 null。 */
+fun solidColorOf(a: Appearance): Color? {
+    if (a.solidIndex <= 0 || a.solidIndex > SolidPresets.lastIndex) return null
+    return SolidPresets[a.solidIndex].second
+}
+
 /** 卡片不透明度：让自定义背景能透出来 */
 val LocalCardAlpha = staticCompositionLocalOf { 0.88f }
 
@@ -90,7 +124,7 @@ fun SakiVideoCutTheme(
             onPrimary = onAccent,
             secondary = accent,
             onSecondary = onAccent,
-            background = Color(0xFF0D0D0D),
+            background = Color(0xFF101114),
             surface = Color(0xFF1A1A1A),
             surfaceVariant = Color(0xFF262626),
             onSurface = Color(0xFFE8E8E8),
@@ -102,7 +136,7 @@ fun SakiVideoCutTheme(
             onPrimary = onAccent,
             secondary = accent,
             onSecondary = onAccent,
-            background = Color(0xFFF1F2F3),
+            background = Color(0xFFF2F1EE),
             surface = Color.White,
             surfaceVariant = Color(0xFFE3E5E7),
             onSurface = Color(0xFF18191C),
@@ -140,6 +174,9 @@ fun BackgroundLayer(appearance: Appearance) {
             .background(MaterialTheme.colorScheme.background)
     ) {
         when (appearance.bgMode) {
+            0 -> solidColorOf(appearance)?.let {
+                Box(Modifier.fillMaxSize().background(it))
+            }
             1 -> {
                 val colors = GradientPresets[
                     appearance.gradientIndex.coerceIn(0, GradientPresets.lastIndex)

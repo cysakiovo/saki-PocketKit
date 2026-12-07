@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -63,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +87,7 @@ import com.saki.videocut.TaskKind
 import com.saki.videocut.UiState
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
 
@@ -109,11 +113,19 @@ private val navItems = listOf(
 @Composable
 fun AppShell(state: UiState, vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    // 提示统一在骨架最顶层弹出：任何页面（首页 / 设置 / 个性化 / 播放 / 编辑 / 增强）触发的提示都在当前页可见，
+    // 不会出现「子页面触发、回到首页才看到」或者提示被吞掉的情况。
     LaunchedEffect(state.message) {
         val m = state.message
         if (!m.isNullOrBlank()) {
-            snackbar.showSnackbar(m)
+            // 先清状态再弹：清状态会让本 LaunchedEffect 的 key 变化并取消自身，
+            // 所以真正的 showSnackbar 交给不受 key 影响的 scope，避免提示被取消。
             vm.clearMessage()
+            snackbarScope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(m)
+            }
         }
     }
     BackHandler(enabled = state.screen != Screen.Home) { vm.goHome() }
@@ -189,7 +201,6 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                         TabScaffold(
                             state = state,
                             vm = vm,
-                            snackbar = snackbar,
                             modifier = Modifier.weight(1f),
                             showBottomBar = !useRail,
                             showTopBar = !landscape
@@ -234,15 +245,38 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                 onCancel = { vm.cancelTask() }
             )
         }
+        // 提示层：SnackbarHost 挂在骨架最顶层，首页 / 设置 / 个性化 / 全屏页都能看到提示
+        // 离开补帧页后的补帧通知：失败只在补帧页显示，这里给一条回到补帧页的入口
+        val enhanceOffPage = state.screen !is Screen.Enhance && state.enhanceFile != null &&
+            (state.enhanceNotice || state.enhanceError != null)
+        if (enhanceOffPage) {
+            EnhanceOffPageBar(
+                text = if (state.enhanceError != null) stringResource(R.string.enhance_offpage_failed)
+                else stringResource(R.string.enhance_offpage_view),
+                onClick = { vm.returnToEnhance() },
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (state.screen is Screen.Home && !useRail) 96.dp else 16.dp)
+        )
         // 弹窗层：安全声明（首次）→ 公告 → 应用内更新
-        if (state.securityOpen) SecurityDialog(onDismiss = { vm.dismissSecurity() })
-        if (state.noticeOpen && !state.securityOpen) {
+        // 全屏页（播放 / 编辑 / 增强）期间不打断用户，回到普通页面再弹
+        val onTabPage = state.screen is Screen.Home ||
+            state.screen is Screen.Personalize ||
+            state.screen is Screen.Settings
+        if (state.securityOpen && onTabPage) SecurityDialog(onDismiss = { vm.dismissSecurity() })
+        if (state.noticeOpen && !state.securityOpen && onTabPage) {
             NoticeDialog(
                 onDismiss = { vm.dismissNotice(false) },
                 onConfirm = { dontShowToday -> vm.dismissNotice(dontShowToday) }
             )
         }
-        if (state.update.dialogOpen) UpdateDialog(state, vm)
+        if (state.update.dialogOpen && (onTabPage || state.update.error != null)) UpdateDialog(state, vm)
         state.error?.let { info ->
             ErrorDialog(
                 info = info,
@@ -253,11 +287,30 @@ fun AppShell(state: UiState, vm: AppViewModel) {
     }
 }
 
+/** 补帧离页提示条：点一下回到补帧页 */
+@Composable
+private fun EnhanceOffPageBar(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.errorContainer
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
 @Composable
 private fun TabScaffold(
     state: UiState,
     vm: AppViewModel,
-    snackbar: SnackbarHostState,
     modifier: Modifier,
     showBottomBar: Boolean,
     showTopBar: Boolean = true
@@ -370,7 +423,6 @@ private fun TabScaffold(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) }
     ) { pad ->
         AnimatedContent(
             targetState = state.tab,

@@ -68,4 +68,25 @@
 
     <string name="app_rail_expand">Expand sidebar</string>
     <string name="app_rail_collapse">Collapse sidebar</string>
+    <string name="app_solid_default">Default</string>
+    <string name="app_solid_straw">Straw yellow</string>
+    <string name="app_solid_meadow">Meadow green</string>
+    <string name="app_solid_ink">Ink black</string>
+    <string name="app_solid_taro">Taro purple</string>
+    <string name="app_solid_dusty">Dusty blue</string>
+    <string name="app_solid_coffee">Dark coffee</string>
+    <string name="app_solid_seasalt">Sea salt blue</string>
+    <string name="app_solid_cocoa">Dark cocoa</string>
+    <string name="app_solid_ebony">Ebony</string>
+    <string name="app_solid_tearose">Tea rose</string>
+    <string name="app_solid_edgypink">Edgy pink</string>
+    <string name="app_solid_charcoal">Charcoal black</string>
+    <string name="app_solid_toffee">Toffee green</string>
+    <string name="app_solid_wisteria">Wisteria purple</string>
+    <string name="app_solid_pearl">Pearl white</string>
+    <string name="app_solid_midnight">Midnight black</string>
+    <string name="app_solid_pumpkin">Pumpkin orange</string>
+    <string name="app_solid_pine">Pine green</string>
+    <string name="app_solid_mineral">Mineral purple</string>
+    <string name="app_solid_neon">Neon yellow</string>
 </resources>

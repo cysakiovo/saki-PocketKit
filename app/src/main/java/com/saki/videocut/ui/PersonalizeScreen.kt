@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.Appearance
@@ -356,7 +359,43 @@ fun PersonalizeScreen(
                             label = { Text(stringResource(R.string.personalize_bg_image)) }
                         )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    if (a.bgMode == 0) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(warm.solidScroll),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            SolidPresets.forEachIndexed { i, p ->
+                                val selected = a.solidIndex == i
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.clickable {
+                                        vm.setAppearance(a.copy(solidIndex = i))
+                                    }
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 72.dp, height = 46.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (i == 0) MaterialTheme.colorScheme.background else p.second
+                                            )
+                                            .border(
+                                                width = if (selected) 3.dp else 1.dp,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.outlineVariant
+                                                },
+                                                shape = RoundedCornerShape(12.dp)
+                                            )
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(stringResource(p.first), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                     if (a.bgMode == 1) {
                         Row(
                             modifier = Modifier.horizontalScroll(warm.gradientScroll),
@@ -421,6 +460,8 @@ fun PersonalizeScreen(
                             range = 0f..0.8f,
                             valueText = (a.dim * 100).toInt().toString() + "%"
                         ) { vm.setAppearance(a.copy(dim = it)) }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        DimPreview(a.dim)
                     }
                     LabeledSlider(
                         label = stringResource(R.string.personalize_card_alpha),
@@ -428,12 +469,17 @@ fun PersonalizeScreen(
                         range = 0.4f..1f,
                         valueText = (a.cardAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(cardAlpha = it)) }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    CardAlphaPreview(a.cardAlpha)
+                    Spacer(modifier = Modifier.height(10.dp))
                     LabeledSlider(
                         label = stringResource(R.string.personalize_player_info_alpha),
                         value = a.playerInfoAlpha,
                         range = 0.5f..1f,
                         valueText = (a.playerInfoAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(playerInfoAlpha = it)) }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    PlayerInfoAlphaPreview(a.playerInfoAlpha)
                     Spacer(modifier = Modifier.height(4.dp))
                     TextButton(onClick = { vm.setAppearance(Appearance()) }) { Text(stringResource(R.string.personalize_reset)) }
                 }
@@ -447,6 +493,8 @@ fun PersonalizeScreen(
                         range = 0f..1f,
                         valueText = (a.barAlpha * 100).toInt().toString() + "%"
                     ) { vm.setAppearance(a.copy(barAlpha = it)) }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    BarAlphaPreview(a.barAlpha)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.personalize_bar_alpha_hint),
@@ -458,5 +506,150 @@ fun PersonalizeScreen(
             }
             VerticalScrollHint(listState, Modifier.align(Alignment.CenterEnd))
         }
+    }
+}
+
+/* ---------- 透明度示例：跟随滑块实时变化 ---------- */
+
+/** 示例里的文字占位条。 */
+@Composable
+private fun PreviewBar(width: Dp, height: Dp, alpha: Float) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+    )
+}
+
+/** 示例底板：彩色渐变当"背景"，上层不透明度变化才看得出来。 */
+@Composable
+private fun AlphaPreviewStage(
+    caption: String,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = caption,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary,
+                            MaterialTheme.colorScheme.secondary
+                        )
+                    )
+                ),
+            content = content
+        )
+    }
+}
+
+/** 卡片透明度示例：一张模拟列表卡片盖在彩色背景上。 */
+@Composable
+private fun CardAlphaPreview(alpha: Float) {
+    AlphaPreviewStage(caption = stringResource(R.string.personalize_preview)) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.72f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha.coerceIn(0f, 1f)))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                PreviewBar(72.dp, 8.dp, 0.85f)
+                PreviewBar(48.dp, 6.dp, 0.45f)
+            }
+        }
+    }
+}
+
+/** 播放页详情卡片示例：压暗的"视频画面"上叠一张详情卡片。 */
+@Composable
+private fun PlayerInfoAlphaPreview(alpha: Float) {
+    AlphaPreviewStage(caption = stringResource(R.string.personalize_preview)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.55f))
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha.coerceIn(0f, 1f)))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            PreviewBar(64.dp, 8.dp, 0.85f)
+            PreviewBar(40.dp, 6.dp, 0.45f)
+        }
+    }
+}
+
+/** 顶栏 / 底栏示例：彩色背景上压一条按 barAlpha 透出的栏。 */
+@Composable
+private fun BarAlphaPreview(alpha: Float) {
+    AlphaPreviewStage(caption = stringResource(R.string.personalize_preview)) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(26.dp)
+                .background(barSurfaceColor(alpha))
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PreviewBar(18.dp, 8.dp, 0.8f)
+            Spacer(modifier = Modifier.width(8.dp))
+            PreviewBar(52.dp, 8.dp, 0.55f)
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(22.dp)
+                .background(barSurfaceColor(alpha))
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            PreviewBar(22.dp, 7.dp, 0.6f)
+            PreviewBar(22.dp, 7.dp, 0.6f)
+            PreviewBar(22.dp, 7.dp, 0.6f)
+            PreviewBar(22.dp, 7.dp, 0.6f)
+        }
+    }
+}
+
+/** 遮罩示例：彩色背景上盖一层按 dim 变暗的黑罩。 */
+@Composable
+private fun DimPreview(dim: Float) {
+    AlphaPreviewStage(caption = stringResource(R.string.personalize_preview)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = dim.coerceIn(0f, 0.85f)))
+        )
     }
 }

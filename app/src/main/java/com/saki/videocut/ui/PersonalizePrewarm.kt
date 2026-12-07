@@ -27,7 +27,8 @@ class PersonalizeWarmState(
     val listState: LazyListState,
     val accentScroll: ScrollState,
     val previewScroll: ScrollState,
-    val gradientScroll: ScrollState
+    val gradientScroll: ScrollState,
+    val solidScroll: ScrollState
 )
 
 /** 在 AppShell 层调用：提前建好个性化页要用的状态。 */
@@ -37,8 +38,9 @@ fun rememberPersonalizeWarmState(): PersonalizeWarmState {
     val accentScroll = rememberScrollState()
     val previewScroll = rememberScrollState()
     val gradientScroll = rememberScrollState()
-    return remember(listState, accentScroll, previewScroll, gradientScroll) {
-        PersonalizeWarmState(listState, accentScroll, previewScroll, gradientScroll)
+    val solidScroll = rememberScrollState()
+    return remember(listState, accentScroll, previewScroll, gradientScroll, solidScroll) {
+        PersonalizeWarmState(listState, accentScroll, previewScroll, gradientScroll, solidScroll)
     }
 }
 
@@ -94,6 +96,7 @@ object PersonalizePrewarm {
         runCatching {
             AccentPresets.size
             GradientPresets.size
+            SolidPresets.size
             onAccentColor(accentColorOf(Appearance()))
         }.onSuccess { ok++ }
         runCatching { Icons.AutoMirrored.Filled.ArrowBack }.onSuccess { ok++ }

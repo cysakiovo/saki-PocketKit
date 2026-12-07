@@ -38,8 +38,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,7 +97,6 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
     var isPlaying by remember { mutableStateOf(false) }
     var scrubbing by remember { mutableStateOf(false) }
     var scrubMs by remember { mutableLongStateOf(0L) }
-    val snackbar = remember { SnackbarHostState() }
 
     val player = remember(file) {
         ExoPlayer.Builder(context).build().apply {
@@ -127,13 +124,6 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
     }
     LaunchedEffect(spec.mute, spec.volume) {
         player.volume = if (spec.mute) 0f else spec.volume.coerceIn(0f, 1f)
-    }
-    LaunchedEffect(state.message) {
-        val m = state.message
-        if (!m.isNullOrBlank()) {
-            snackbar.showSnackbar(m)
-            vm.clearMessage()
-        }
     }
 
     val maxMs = max(durationMs, 1L)
@@ -221,7 +211,6 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             // 任务条出现时垫一层不透明工具条底色；没有任务时高度为零
             Column(modifier = Modifier.background(LocalBarColor.current)) {

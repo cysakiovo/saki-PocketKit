@@ -23,9 +23,6 @@
     <string name="settings_source_mirror">國內鏡像</string>
     <string name="settings_source_direct">GitHub 直連</string>
     <string name="settings_source_oss">阿里雲 OSS</string>
-    <string name="settings_appearance">外觀</string>
-    <string name="settings_personalize">個人化</string>
-    <string name="settings_personalize_desc">外觀 · 背景 · 導覽 · 沉浸式</string>
     <string name="settings_enhance">補幀 / 增強</string>
     <string name="settings_threads">推論執行緒數</string>
     <string name="settings_threads_hint">自動 = 按物理大核心數規劃（1..8）；改動在下一次載入模型時生效</string>

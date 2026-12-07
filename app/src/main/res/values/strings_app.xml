@@ -68,4 +68,25 @@
 
     <string name="app_rail_expand">展开侧边栏</string>
     <string name="app_rail_collapse">收起侧边栏</string>
+    <string name="app_solid_default">默认</string>
+    <string name="app_solid_straw">麦秆黄</string>
+    <string name="app_solid_meadow">草茵绿</string>
+    <string name="app_solid_ink">墨黑色</string>
+    <string name="app_solid_taro">香芋紫</string>
+    <string name="app_solid_dusty">雾蓝</string>
+    <string name="app_solid_coffee">深咖</string>
+    <string name="app_solid_seasalt">海盐蓝</string>
+    <string name="app_solid_cocoa">黑可可</string>
+    <string name="app_solid_ebony">乌木色</string>
+    <string name="app_solid_tearose">茶玫瑰</string>
+    <string name="app_solid_edgypink">甜酷粉</string>
+    <string name="app_solid_charcoal">炭黑</string>
+    <string name="app_solid_toffee">钛啡绿</string>
+    <string name="app_solid_wisteria">藤紫色</string>
+    <string name="app_solid_pearl">珍珠白</string>
+    <string name="app_solid_midnight">极夜黑</string>
+    <string name="app_solid_pumpkin">南瓜橙</string>
+    <string name="app_solid_pine">青松绿</string>
+    <string name="app_solid_mineral">晶石紫</string>
+    <string name="app_solid_neon">荧光黄</string>
 </resources>

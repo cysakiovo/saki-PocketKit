@@ -68,4 +68,25 @@
 
     <string name="app_rail_expand">サイドバーを展開</string>
     <string name="app_rail_collapse">サイドバーを折りたたむ</string>
+    <string name="app_solid_default">デフォルト</string>
+    <string name="app_solid_straw">ストローイエロー</string>
+    <string name="app_solid_meadow">メドウグリーン</string>
+    <string name="app_solid_ink">インクブラック</string>
+    <string name="app_solid_taro">タローパープル</string>
+    <string name="app_solid_dusty">ダスティブルー</string>
+    <string name="app_solid_coffee">ダークコーヒー</string>
+    <string name="app_solid_seasalt">シーソルトブルー</string>
+    <string name="app_solid_cocoa">ダークココア</string>
+    <string name="app_solid_ebony">エボニー</string>
+    <string name="app_solid_tearose">ティーローズ</string>
+    <string name="app_solid_edgypink">エッジーピンク</string>
+    <string name="app_solid_charcoal">チャコールブラック</string>
+    <string name="app_solid_toffee">トフィーグリーン</string>
+    <string name="app_solid_wisteria">ウィステリアパープル</string>
+    <string name="app_solid_pearl">パールホワイト</string>
+    <string name="app_solid_midnight">ミッドナイトブラック</string>
+    <string name="app_solid_pumpkin">パンプキンオレンジ</string>
+    <string name="app_solid_pine">パイングリーン</string>
+    <string name="app_solid_mineral">ミネラルパープル</string>
+    <string name="app_solid_neon">ネオンイエロー</string>
 </resources>

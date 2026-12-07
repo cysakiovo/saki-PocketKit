@@ -73,7 +73,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 设置页：语言、更新、外观入口、补帧 / 增强、通知与隐私、存储、诊断。
+ * 设置页：语言、更新、补帧 / 增强、通知与隐私、存储、诊断。
  * 从「我的」页进入，整页自带顶栏与返回按钮。
  */
 @Composable
@@ -324,18 +324,6 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                         }
                         ErrorBar(info = updateInfo)
                     }
-                }
-            }
-
-            item {
-                SectionCard(stringResource(R.string.settings_appearance)) {
-                    SettingsRow(
-                        title = stringResource(R.string.settings_personalize),
-                        desc = stringResource(R.string.settings_personalize_desc),
-                        onClick = { vm.openPersonalize() },
-                        hintColor = hintColor,
-                        hintStyle = hintStyle
-                    )
                 }
             }
 

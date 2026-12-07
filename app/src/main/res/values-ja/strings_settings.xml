@@ -23,9 +23,6 @@
     <string name="settings_source_mirror">国内ミラー</string>
     <string name="settings_source_direct">GitHub 直連</string>
     <string name="settings_source_oss">Alibaba Cloud OSS</string>
-    <string name="settings_appearance">外観</string>
-    <string name="settings_personalize">パーソナライズ</string>
-    <string name="settings_personalize_desc">外観・背景・ナビ・没入モード</string>
     <string name="settings_enhance">フレーム補間 / 高画質化</string>
     <string name="settings_threads">推論スレッド数</string>
     <string name="settings_threads_hint">自動 = 物理的な大コア数に応じて決定（1..8）。変更は次回のモデル読み込み時に反映されます</string>

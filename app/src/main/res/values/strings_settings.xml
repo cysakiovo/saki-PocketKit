@@ -23,9 +23,6 @@
     <string name="settings_source_mirror">国内镜像</string>
     <string name="settings_source_direct">GitHub 直连</string>
     <string name="settings_source_oss">阿里云 OSS</string>
-    <string name="settings_appearance">外观</string>
-    <string name="settings_personalize">个性化</string>
-    <string name="settings_personalize_desc">外观 · 背景 · 导航 · 沉浸式</string>
     <string name="settings_enhance">补帧 / 增强</string>
     <string name="settings_threads">推理线程数</string>
     <string name="settings_threads_hint">自动 = 按物理大核数规划（1..8）；改动在下一次加载模型时生效</string>

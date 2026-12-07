@@ -98,11 +98,13 @@ data class HistoryEntry(
 
 /**
  * 外观设置。
- * bgMode：0 纯色（跟随主题）/ 1 渐变预设 / 2 自定义图片
+ * bgMode：0 纯色（solidIndex 为 0 时跟随主题，其余取纯色预设）/ 1 渐变预设 / 2 自定义图片
  */
 data class Appearance(
     val bgMode: Int = 0,
     val gradientIndex: Int = 0,
+    /** 纯色预设下标：0 跟随主题默认底色，1.. 为 SolidPresets 里的纯色 */
+    val solidIndex: Int = 0,
     val imageUri: String = "",
     val blur: Float = 0f,
     val dim: Float = 0.2f,
@@ -183,6 +185,10 @@ data class UiState(
     /** 纯文本字幕，供一键复制与下载 txt */
     val subtitleText: String = "",
     val subtitleTrackId: Long = 0L,
+    /** 字幕弹窗内的提示（无字幕 / 缺 sessdata / 拉取失败原因），显示在弹窗里而不是全局 Snackbar */
+    val subtitleTip: String? = null,
+    /** 字幕弹窗内的操作提示（复制成功、保存结果等），显示在弹窗里而不是被遮住的全局 Snackbar */
+    val subtitleNotice: String? = null,
     /** 增强页：正在探测源视频信息 */
     val enhanceProbing: Boolean = false,
     /** 增强页：源视频信息（probe 结果） */
@@ -228,7 +234,13 @@ data class UiState(
     /** C3：CPU 是否支持 ARMv8.2 半精度（asimdhp）；不支持时 fp16 开关置灰并写明原因 */
     val enhanceFp16Supported: Boolean = false,
     /** C3：fp16 因误差超阈值被自动回退后的可见提示；非空时在补帧页显示 */
-    val enhanceFp16Notice: String? = null
+    val enhanceFp16Notice: String? = null,
+    /** 补帧页的页内提示（探测失败、基准测试结果、低电量、完成输出路径等），留在补帧页显示 */
+    val enhanceTip: String? = null,
+    /** 最近一次打开的补帧文件；离开补帧页后用它回到补帧页 */
+    val enhanceFile: File? = null,
+    /** 离开补帧页时页内还有未读的失败 / 提示，离页提示条据此显示 */
+    val enhanceNotice: Boolean = false
 )
 
 /** 应用内更新状态机 */

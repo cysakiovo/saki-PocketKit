@@ -211,6 +211,16 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             onClear = { vm.clearEnhanceError() }
                         )
                     }
+                    // 页内提示：探测失败 / 基准测试结果 / 低电量 / 完成输出路径等，都留在补帧页显示
+                    val enhanceTip = state.enhanceTip
+                    if (!enhanceTip.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = enhanceTip,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

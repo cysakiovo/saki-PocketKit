@@ -99,4 +99,7 @@
     <string name="profile_personalize_desc">外観 · 背景 · ナビゲーション · 没入モード</string>
     <string name="profile_personalize_cd">パーソナライズを開く</string>
     <string name="enhance_backend_unavailable">利用不可</string>
+    <string name="personalize_preview">プレビュー</string>
+    <string name="enhance_offpage_view">補間タスクに通知があります。タップして補間ページに戻ります。</string>
+    <string name="enhance_offpage_failed">補間タスクが失敗しました。タップして補間ページに戻ります。</string>
 </resources>

@@ -169,7 +169,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // 记下发起页面：点悬浮窗恢复时回到这里
         taskOrigin = _state.value.screen
         job = viewModelScope.launch {
-            upd { it.copy(task = TaskProgress(label, kind = kind), taskMinimized = false, message = null) }
+            upd { it.copy(task = TaskProgress(label, kind = kind), taskMinimized = false) }
             try {
                 block()
                 upd { it.copy(task = null, taskMinimized = false) }
@@ -195,6 +195,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 把长任务缩成后台悬浮窗：进度条收起，回到首页，可以先去逛别的页面 */
     fun minimizeTask() {
         if (_state.value.task == null || !_state.value.taskFloatEnabled) return
+        markEnhanceNotice()
         upd { it.copy(taskMinimized = true, screen = Screen.Home) }
     }
 
@@ -471,9 +472,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 界面层直接提示一条消息（走全局 Snackbar） */
     fun notify(msg: String) = upd { it.copy(message = msg) }
 
+    /** 字幕弹窗内的提示：写进弹窗，避免被弹窗遮住 */
+    fun notifySubtitle(text: String) = upd { it.copy(subtitleNotice = text) }
+
     fun editFile(f: LocalFile) = upd { it.copy(screen = Screen.Editor(f.file)) }
 
-    fun goHome() = upd { it.copy(screen = Screen.Home) }
+    fun goHome() {
+        markEnhanceNotice()
+        upd { it.copy(screen = Screen.Home) }
+    }
 
     // ---------- 下载 ----------
 
@@ -943,7 +950,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 subtitleTracks = emptyList(),
                 subtitleCues = emptyList(),
                 subtitleText = "",
-                subtitleTrackId = 0L
+                subtitleTrackId = 0L,
+                subtitleTip = null,
+                subtitleNotice = null
             )
         }
         viewModelScope.launch {
@@ -957,7 +966,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     token == null -> errorContext().getString(R.string.vm_msg_subtitle_none_sessdata)
                     else -> errorContext().getString(R.string.vm_msg_subtitle_none)
                 }
-                upd { it.copy(subtitleTracks = tracks, subtitleLoading = false, message = tip) }
+                upd { it.copy(subtitleTracks = tracks, subtitleLoading = false, subtitleTip = tip) }
                 tracks.firstOrNull()?.let { selectSubtitleTrack(it) }
             } catch (e: CancellationException) {
                 throw e
@@ -965,7 +974,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 upd {
                     it.copy(
                         subtitleLoading = false,
-                        message = errorContext().getString(R.string.error_notify_subtitle_fetch_failed, e.message ?: e.javaClass.simpleName)
+                        subtitleTip = errorContext().getString(R.string.error_notify_subtitle_fetch_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -976,7 +985,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 拉取某条字幕轨的正文 */
     fun selectSubtitleTrack(track: SubtitleTrack) {
-        upd { it.copy(subtitleLoading = true, subtitleTrackId = track.id) }
+        upd { it.copy(subtitleLoading = true, subtitleTrackId = track.id, subtitleTip = null) }
         viewModelScope.launch {
             try {
                 val cues = SubtitleApi.fetchCues(track, _state.value.sessdata.ifBlank { null })
@@ -993,7 +1002,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 upd {
                     it.copy(
                         subtitleLoading = false,
-                        message = errorContext().getString(R.string.error_notify_subtitle_download_failed, e.message ?: e.javaClass.simpleName)
+                        subtitleTip = errorContext().getString(R.string.error_notify_subtitle_download_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -1005,7 +1014,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val st = _state.value
         val text = st.subtitleText
         if (text.isBlank()) {
-            notify(errorContext().getString(R.string.vm_msg_no_subtitle_to_save))
+            notifySubtitle(errorContext().getString(R.string.vm_msg_no_subtitle_to_save))
             return
         }
         launchTask(errorContext().getString(R.string.vm_task_save_subtitle), TaskKind.EXPORT) {
@@ -1016,7 +1025,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
             out.writeText(text, Charsets.UTF_8)
             refreshFiles()
-            notify(errorContext().getString(R.string.vm_msg_subtitle_saved, out.name))
+            notifySubtitle(errorContext().getString(R.string.vm_msg_subtitle_saved, out.name))
         }
     }
 
@@ -1068,6 +1077,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 用户点「重新开始」或「清除错误」后复位失败态 */
     fun clearEnhanceError() = upd { it.copy(enhanceError = null, enhanceFailedTask = null) }
+
+    /** 补帧页的页内提示：留在补帧页显示；人已离开补帧页时顺带记一条离页通知 */
+    private fun setEnhanceTip(text: String) = upd {
+        it.copy(enhanceTip = text, enhanceNotice = it.screen !is Screen.Enhance || it.enhanceNotice)
+    }
+
+    fun clearEnhanceTip() = upd { it.copy(enhanceTip = null) }
+
+    /** 离开补帧页时，若页内还有未读的失败 / 提示，记一条离页通知 */
+    private fun markEnhanceNotice() {
+        val s = _state.value
+        if (s.screen is Screen.Enhance && (s.enhanceError != null || !s.enhanceTip.isNullOrBlank())) {
+            upd { it.copy(enhanceNotice = true) }
+        }
+    }
+
+    /** 回到最近一次打开的补帧页（离页提示条的入口） */
+    fun returnToEnhance() {
+        val st = _state.value
+        val file = st.enhanceFile ?: return
+        if (st.screen is Screen.Enhance) return
+        upd { it.copy(screen = Screen.Enhance(file), taskMinimized = false, enhanceNotice = false) }
+    }
 
     // ---------- C3：CPU 推理调优（线程 / fp16） ----------
 
@@ -1154,7 +1186,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 enhanceOutput = null,
                 enhanceError = null,
                 enhanceFailedTask = null,
-                enhanceFp16Notice = null
+                enhanceFp16Notice = null,
+                enhanceTip = null,
+                enhanceFile = file,
+                enhanceNotice = false
             )
         }
         refreshEnhanceInfo()
@@ -1184,7 +1219,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     // 失败留在补帧页内显示，不走全局 Snackbar
                     setEnhanceError(enhanceFailure(R.string.error_stage_read_info, e))
                 } else {
-                    notify(text)
+                    setEnhanceTip(text)
                 }
             }
         }
@@ -1232,11 +1267,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             enhanceRejected(ErrorKind.BENCHMARK_FAILED, R.string.error_stage_benchmark, result.message)
                         )
                     } else {
-                        notify(errorContext().getString(R.string.error_notify_benchmark_failed, result.message))
+                        setEnhanceTip(errorContext().getString(R.string.error_notify_benchmark_failed, result.message))
                     }
                     result.backend == EnhanceNative.BACKEND_CPU ->
-                        notify(errorContext().getString(R.string.vm_msg_vulkan_fallback))
-                    else -> notify(errorContext().getString(R.string.vm_msg_benchmark_done, msText(result.msPerFrame)))
+                        setEnhanceTip(errorContext().getString(R.string.vm_msg_vulkan_fallback))
+                    else -> setEnhanceTip(errorContext().getString(R.string.vm_msg_benchmark_done, msText(result.msPerFrame)))
                 }
             } catch (e: CancellationException) {
                 if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = false) }
@@ -1309,16 +1344,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         launchTask(errorContext().getString(R.string.vm_task_enhance), TaskKind.ENHANCE) {
-            if (isLowBattery()) notify(errorContext().getString(R.string.vm_msg_low_battery))
             upd {
                 it.copy(
                     enhanceRunning = true,
                     enhanceOutput = null,
                     enhanceError = null,
                     enhanceFailedTask = null,
-                    enhanceBackgroundRisk = false
+                    enhanceBackgroundRisk = false,
+                    enhanceTip = null
                 )
             }
+            // 低电量提示留在补帧页内显示，不走全局 Snackbar
+            if (isLowBattery()) setEnhanceTip(errorContext().getString(R.string.vm_msg_low_battery))
             try {
                 val out = withContext(Dispatchers.IO) {
                     // C3：推理前把线程 / fp16 选择同步到 native（下次 loadModel 生效）
@@ -1337,7 +1374,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     result
                 }
                 refreshFiles()
-                upd { it.copy(enhanceOutput = out, message = errorContext().getString(R.string.vm_msg_enhance_done, out.absolutePath)) }
+                upd { it.copy(enhanceOutput = out, enhanceTip = errorContext().getString(R.string.vm_msg_enhance_done, out.absolutePath)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -99,4 +99,7 @@
     <string name="profile_personalize_desc">Appearance · Background · Navigation · Immersive</string>
     <string name="profile_personalize_cd">Open personalization</string>
     <string name="enhance_backend_unavailable">Unavailable</string>
+    <string name="personalize_preview">Preview</string>
+    <string name="enhance_offpage_view">The enhance task has a notice. Tap to return to the enhance page.</string>
+    <string name="enhance_offpage_failed">The enhance task failed. Tap to return to the enhance page.</string>
 </resources>
