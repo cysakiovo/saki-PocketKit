@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_background_run">背景執行</string>
+    <string name="task_kind_download">下載</string>
+    <string name="task_kind_parse">解析</string>
+    <string name="task_kind_enhance">補幀</string>
+    <string name="task_kind_export">匯出</string>
+    <string name="task_kind_import">匯入</string>
+    <string name="task_kind_other">任務</string>
+    <string name="task_float_title">背景任務懸浮窗</string>
+    <string name="task_float_desc">任務進行中可以縮成小方塊，先去看別的頁面；點一下小方塊回到任務頁，長按取消任務</string>
+    <string name="task_float_snap_title">自動吸附螢幕邊緣</string>
+    <string name="task_float_snap_desc">鬆手後小方塊自動貼到最近的左右邊緣</string>
+</resources>

@@ -43,23 +43,23 @@ class DiagnosticsCollectorTest {
                 )
             )
         )
-        assertTrue(text.contains("应用版本：1.3.0 (130)"))
-        assertTrue(text.contains("采集时间：2026-12-07 08:00:00"))
+        assertTrue(text.contains("App version: 1.3.0 (130)"))
+        assertTrue(text.contains("Generated at: 2026-12-07 08:00:00"))
         assertTrue(text.contains("Xiaomi M2102K1C"))
-        assertTrue(text.contains("Android 12（SDK 31）"))
+        assertTrue(text.contains("Android 12 (SDK 31)"))
         assertTrue(text.contains("arm64-v8a, armeabi-v7a"))
-        assertTrue(text.contains("补帧 / 增强线程：4（"))
-        assertTrue(text.contains("用户选择：手动指定 6"))
-        assertTrue(text.contains("检测到的逻辑核数：8"))
-        assertTrue(text.contains("模型版本：1"))
-        assertTrue(text.contains("安装状态：已安装"))
-        assertTrue(text.contains("安装标记：v1|flownet.bin=1234"))
-        assertTrue(text.contains("rife-v4.6/flownet.param：1024 字节"))
-        assertTrue(text.contains("rife-v4.6/flownet.bin：缺失"))
+        assertTrue(text.contains("Enhance threads: 4 ("))
+        assertTrue(text.contains("User choice: manual 6"))
+        assertTrue(text.contains("Detected logical cores: 8"))
+        assertTrue(text.contains("Model version: 1"))
+        assertTrue(text.contains("Install state: installed"))
+        assertTrue(text.contains("Install stamp: v1|flownet.bin=1234"))
+        assertTrue(text.contains("rife-v4.6/flownet.param: 1024 bytes"))
+        assertTrue(text.contains("rife-v4.6/flownet.bin: missing"))
         assertTrue(text.contains("[解析] 解析失败"))
-        assertTrue(text.contains("原因：JSON 格式不对"))
-        assertTrue(text.contains("详情：line 3"))
-        assertTrue(text.contains("建议：重新登录"))
+        assertTrue(text.contains("Reason: JSON 格式不对"))
+        assertTrue(text.contains("Detail: line 3"))
+        assertTrue(text.contains("Advice: 重新登录"))
         assertTrue(text.contains("log-a"))
         assertTrue(text.contains("log-b"))
     }
@@ -97,14 +97,14 @@ class DiagnosticsCollectorTest {
     @Test
     fun emptyLogcatWritesPlaceholder() {
         val text = collect(logcat = FakeLogcat(emptyList()))
-        assertTrue(text.contains("（无日志）"))
+        assertTrue(text.contains("(no log lines)"))
     }
 
     @Test
     fun logcatFailureIsWrittenAsPlaceholder() {
         val text = collect(logcat = ThrowingLogcat(IOException("读取超时（5 秒）")))
-        assertTrue(text.contains("logcat 读取失败：读取超时（5 秒）"))
-        assertFalse(text.contains("（无日志）"))
+        assertTrue(text.contains("logcat read failed: 读取超时（5 秒）"))
+        assertFalse(text.contains("(no log lines)"))
         // 读取失败不影响其它段落
         for (title in allSections()) {
             assertTrue("缺少段落 " + title, text.contains(title))
@@ -114,7 +114,7 @@ class DiagnosticsCollectorTest {
     @Test
     fun logcatFailureWithoutMessageFallsBackToExceptionName() {
         val text = collect(logcat = ThrowingLogcat(RuntimeException()))
-        assertTrue(text.contains("logcat 读取失败：RuntimeException"))
+        assertTrue(text.contains("logcat read failed: RuntimeException"))
     }
 
     @Test
@@ -125,27 +125,27 @@ class DiagnosticsCollectorTest {
             models = FakeModels(installedFlag = false, stamp = null, modelFiles = emptyList()),
             logcat = FakeLogcat(emptyList())
         )
-        assertTrue(text.contains("未知 未知"))
-        assertTrue(text.contains("Android 未知（SDK 未知）"))
-        assertTrue(text.contains("【ABI】\n未知"))
-        assertTrue(text.contains("补帧 / 增强线程：未知（原生库未加载或查询失败）"))
-        assertTrue(text.contains("检测到的逻辑核数：未知"))
-        assertTrue(text.contains("安装状态：未安装"))
-        assertTrue(text.contains("安装标记：无"))
-        assertTrue(text.contains("模型文件：无（尚未安装）"))
-        assertTrue(text.contains("【最近一次错误】\n无"))
+        assertTrue(text.contains("unknown unknown"))
+        assertTrue(text.contains("Android unknown (SDK unknown)"))
+        assertTrue(text.contains("[ABI]\nunknown"))
+        assertTrue(text.contains("Enhance threads: unknown (native library not loaded or query failed)"))
+        assertTrue(text.contains("Detected logical cores: unknown"))
+        assertTrue(text.contains("Install state: not installed"))
+        assertTrue(text.contains("Install stamp: none"))
+        assertTrue(text.contains("Model files: none (not installed yet)"))
+        assertTrue(text.contains("[Latest error]\nnone"))
     }
 
     @Test
     fun autoThreadChoiceIsLabeled() {
         val text = collect(input = DiagnosticsInput(userThreadChoice = EnhanceTuning.THREADS_AUTO))
-        assertTrue(text.contains("用户选择：自动（"))
+        assertTrue(text.contains("User choice: auto ("))
     }
 
     @Test
     fun nativeLastErrorIsAppendedToErrors() {
         val text = collect(runtime = FakeRuntime(error = "loadModel 返回 false"))
-        assertTrue(text.contains("[原生库] loadModel 返回 false"))
+        assertTrue(text.contains("[native] loadModel 返回 false"))
     }
 
     @Test
@@ -156,9 +156,9 @@ class DiagnosticsCollectorTest {
             models = ThrowingModels(),
             logcat = FakeLogcat(listOf("still-here"))
         )
-        assertTrue(text.contains("未知 未知"))
-        assertTrue(text.contains("安装状态：未安装"))
-        assertTrue(text.contains("模型文件：无（尚未安装）"))
+        assertTrue(text.contains("unknown unknown"))
+        assertTrue(text.contains("Install state: not installed"))
+        assertTrue(text.contains("Model files: none (not installed yet)"))
         assertTrue(text.contains("still-here"))
     }
 

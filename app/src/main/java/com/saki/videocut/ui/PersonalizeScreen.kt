@@ -176,7 +176,7 @@ fun PersonalizeScreen(
                                         )
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text(p.first, style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(p.first), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                         // 自定义：点开后用调色盘任选颜色
@@ -386,7 +386,7 @@ fun PersonalizeScreen(
                                             )
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text(p.first, style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(p.first), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }

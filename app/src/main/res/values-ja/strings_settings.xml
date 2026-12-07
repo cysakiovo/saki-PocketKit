@@ -5,6 +5,11 @@
     <string name="settings_language">言語</string>
     <string name="settings_language_system">システムに従う</string>
     <string name="settings_language_hint">切り替えると画面はすぐに再作成されます。一部の通知やエラー詳細は中国語のままでです。</string>
+    <string name="settings_language_select_title">言語を選択</string>
+    <string name="settings_language_name_zh_cn">简体中文</string>
+    <string name="settings_language_name_zh_tw">繁體中文</string>
+    <string name="settings_language_name_en">English</string>
+    <string name="settings_language_name_ja">日本語</string>
     <string name="settings_update">更新</string>
     <string name="settings_current_version">現在のバージョン %1$s</string>
     <string name="settings_version_code">ビルド番号 %1$d</string>

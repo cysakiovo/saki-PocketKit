@@ -32,6 +32,8 @@ import com.saki.videocut.media.Muxer
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.media.VideoEditor
 import com.saki.videocut.util.CacheCleaner
+import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.util.ErrorKind
 import com.saki.videocut.util.LocaleManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -95,6 +97,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 本次解析是否由用户手动指定平台；手动指定时不再自动换解析器 */
     private var forcedPlatform: String = ""
     private var job: Job? = null
+
+    /** 发起当前任务的页面；点后台悬浮窗恢复时回到这里 */
+    private var taskOrigin: Screen = Screen.Home
     private var updateJob: Job? = null
     private val editor by lazy { VideoEditor(ctx) }
     private val historyStore by lazy { HistoryStore(ctx) }
@@ -117,7 +122,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val language = LocaleManager.normalize(settingsStore.language)
             val autoCheckUpdate = settingsStore.autoCheckUpdate
             val noticeEnabled = settingsStore.noticeEnabled
+            val taskFloatEnabled = settingsStore.taskFloatEnabled
+            val taskFloatSnap = settingsStore.taskFloatSnap
             // 启动时清理旧的更新安装包（保留最近一个 .part 供断点续传）
+            UpdateManager.attach(application)
             UpdateManager.cleanupOldApks(application)
             // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
             val preferredSource = UpdateManager.preferredSource(application)
@@ -132,6 +140,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     language = language,
                     autoCheckUpdate = autoCheckUpdate,
                     noticeEnabled = noticeEnabled,
+                    taskFloatEnabled = taskFloatEnabled,
+                    taskFloatSnap = taskFloatSnap,
                     update = it.update.copy(source = preferredSource)
                 )
             }
@@ -149,24 +159,61 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun report(fraction: Float) =
         upd { s -> s.copy(task = s.task?.copy(fraction = fraction.coerceIn(0f, 1f))) }
 
-    private fun launchTask(label: String, dialogOnError: Boolean = false, block: suspend () -> Unit) {
+    private fun launchTask(
+        label: String,
+        kind: TaskKind = TaskKind.OTHER,
+        dialogOnError: Boolean = false,
+        block: suspend () -> Unit
+    ) {
         job?.cancel()
+        // 记下发起页面：点悬浮窗恢复时回到这里
+        taskOrigin = _state.value.screen
         job = viewModelScope.launch {
-            upd { it.copy(task = TaskProgress(label), message = null) }
+            upd { it.copy(task = TaskProgress(label, kind = kind), taskMinimized = false, message = null) }
             try {
                 block()
-                upd { it.copy(task = null) }
+                upd { it.copy(task = null, taskMinimized = false) }
             } catch (e: CancellationException) {
-                upd { it.copy(task = null, message = "已取消") }
+                upd { it.copy(task = null, taskMinimized = false, message = errorContext().getString(R.string.vm_msg_cancelled)) }
                 throw e
             } catch (e: Exception) {
                 if (dialogOnError) {
-                    upd { it.copy(task = null, error = classifyError(e)) }
+                    upd { it.copy(task = null, taskMinimized = false, error = classifyError(e)) }
                 } else {
-                    upd { it.copy(task = null, message = "失败：" + (e.message ?: e.javaClass.simpleName)) }
+                    upd {
+                        it.copy(
+                            task = null,
+                            taskMinimized = false,
+                            message = errorContext().getString(R.string.error_notify_failed, e.message ?: e.javaClass.simpleName)
+                        )
+                    }
                 }
             }
         }
+    }
+
+    /** 把长任务缩成后台悬浮窗：进度条收起，回到首页，可以先去逛别的页面 */
+    fun minimizeTask() {
+        if (_state.value.task == null || !_state.value.taskFloatEnabled) return
+        upd { it.copy(taskMinimized = true, screen = Screen.Home) }
+    }
+
+    /** 点悬浮窗：恢复进度条并回到发起任务的页面 */
+    fun restoreTask() {
+        if (_state.value.task == null) return
+        upd { it.copy(taskMinimized = false, screen = taskOrigin) }
+    }
+
+    /** 设置：是否允许把长任务缩成后台悬浮窗 */
+    fun setTaskFloatEnabled(on: Boolean) {
+        upd { it.copy(taskFloatEnabled = on, taskMinimized = if (on) it.taskMinimized else false) }
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.taskFloatEnabled = on }
+    }
+
+    /** 设置：悬浮窗松手后是否自动吸附屏幕边缘 */
+    fun setTaskFloatSnap(on: Boolean) {
+        upd { it.copy(taskFloatSnap = on) }
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.taskFloatSnap = on }
     }
 
     // ---------- 输入 ----------
@@ -185,10 +232,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun parse() {
         val input = _state.value.input.trim()
         if (input.isEmpty()) {
-            upd { it.copy(message = "先粘贴视频链接或分享文案") }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_paste_link_first)) }
             return
         }
-        launchTask("解析视频", true) { doParse() }
+        launchTask(errorContext().getString(R.string.vm_task_parse), TaskKind.PARSE, true) { doParse() }
     }
 
     /**
@@ -199,7 +246,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun doParse(): Boolean {
         val input = _state.value.input.trim()
         if (input.isEmpty()) {
-            upd { it.copy(message = "先粘贴视频链接或分享文案") }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_paste_link_first)) }
             return false
         }
         lastInput = input
@@ -232,7 +279,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val list = ExtractorHub.extractors.filter {
             runCatching { it.matches(input) }.getOrDefault(false)
         }
-        if (list.isEmpty()) throw ExtractException("没认出来这是哪个平台的链接，检查一下链接有没有复制完整")
+        if (list.isEmpty()) throw ExtractException(errorContext().getString(R.string.vm_err_unrecognized_link))
         candidates = list
         var last: Exception? = null
         for (i in startFrom.coerceAtLeast(0) until list.size) {
@@ -240,7 +287,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val ref = ex.resolve(input)
                 val info = ex.fetchInfo(ref)
-                if (info.pages.isEmpty()) throw ExtractException("这个链接没有解析出可播放的视频")
+                if (info.pages.isEmpty()) throw ExtractException(errorContext().getString(R.string.vm_err_no_playable_video))
                 return Pick(i, ex, ref, info)
             } catch (e: CancellationException) {
                 throw e
@@ -248,26 +295,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 last = e
             }
         }
-        throw last ?: ExtractException("解析失败")
+        throw last ?: ExtractException(errorContext().getString(R.string.vm_err_parse_failed))
     }
 
     /** 用户手动指定了平台：只走该平台的解析器，不做 matches 判断，失败直接抛错 */
     private suspend fun pickForced(input: String, platformId: String): Pick {
         val ex = ExtractorHub.extractors.firstOrNull { it.platform.id == platformId }
-            ?: throw ExtractException("没有「" + Platform.fromId(platformId).label + "」的解析器")
+            ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_parser, Platform.fromId(platformId).label))
         candidates = listOf(ex)
         val ref = ex.resolve(input)
         val info = ex.fetchInfo(ref)
-        if (info.pages.isEmpty()) throw ExtractException("这个链接没有解析出可播放的视频")
+        if (info.pages.isEmpty()) throw ExtractException(errorContext().getString(R.string.vm_err_no_playable_video))
         return Pick(0, ex, ref, info)
     }
 
     private suspend fun loadPlay() {
-        var r = resolved ?: throw ExtractException("没有可用的视频引用")
+        var r = resolved ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_ref))
         val st = _state.value
-        var info = st.info ?: throw ExtractException("没有视频信息")
+        var info = st.info ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_info))
         var page = info.pages.getOrNull(st.pageIndex) ?: info.pages.firstOrNull()
-            ?: throw ExtractException("该视频没有可用的分P")
+            ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_pages))
         val play = try {
             // SESSDATA 只交给 B 站解析器；其它平台一律 null（见 sessionTokenFor）
             r.extractor.fetchPlay(r.ref, page, 0, sessionTokenFor(r.extractor.platform, st.sessdata))
@@ -284,7 +331,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             info = p.info
             val idx = pageIndexOf(info, p.ref)
             page = info.pages.getOrNull(idx) ?: info.pages.firstOrNull()
-                ?: throw ExtractException("该视频没有可用的分P")
+                ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_pages))
             upd { it.copy(info = info, pageIndex = idx, cover = null) }
             // 换了解析器：token 必须按新解析器的平台重新判定，不能复用上面那份
             r.extractor.fetchPlay(p.ref, page, 0, sessionTokenFor(p.extractor.platform, st.sessdata))
@@ -302,7 +349,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val info = _state.value.info ?: return
         if (index !in info.pages.indices) return
         upd { it.copy(pageIndex = index, play = null) }
-        launchTask("读取分P", true) { loadPlay() }
+        launchTask(errorContext().getString(R.string.vm_task_read_pages), TaskKind.PARSE, true) { loadPlay() }
     }
 
     fun selectQuality(qn: Int) = upd { it.copy(selectedQn = qn) }
@@ -340,7 +387,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val st = _state.value
         val info = st.info ?: return
         val stream = currentStream() ?: run {
-            upd { it.copy(message = "没有可用的清晰度") }
+            upd { it.copy(message = errorContext().getString(R.string.error_notify_no_quality)) }
             return
         }
         val pages = info.pages
@@ -368,7 +415,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val st = _state.value
         val info = st.info ?: return
         if (index !in info.pages.indices || index == st.pageIndex) return
-        launchTask("读取分P", true) {
+        launchTask(errorContext().getString(R.string.vm_task_read_pages), TaskKind.PARSE, true) {
             upd { it.copy(pageIndex = index, play = null) }
             loadPlay()
             doPreviewOnline()
@@ -389,7 +436,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playLocal(f: LocalFile) {
         if (!f.file.exists() || f.file.length() <= 0L) {
-            upd { it.copy(message = "文件不存在或大小为 0，无法播放") }
+            upd { it.copy(message = errorContext().getString(R.string.error_notify_file_unplayable)) }
             return
         }
         val sib = localPageSiblings(f.file)
@@ -415,7 +462,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val src = (_state.value.screen as? Screen.Player)?.source ?: return
         val target = src.siblings.getOrNull(index) ?: return
         if (!target.exists() || target.length() <= 0L) {
-            upd { it.copy(message = "文件不存在或大小为 0，无法播放") }
+            upd { it.copy(message = errorContext().getString(R.string.error_notify_file_unplayable)) }
             return
         }
         upd { it.copy(screen = Screen.Player(src.copy(title = target.name, localFile = target, pageIndex = index))) }
@@ -432,17 +479,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun downloadCurrent() {
         val stream = currentStream() ?: run {
-            upd { it.copy(message = "没有可用的清晰度") }
+            upd { it.copy(message = errorContext().getString(R.string.error_notify_no_quality)) }
             return
         }
-        launchTask("下载 " + stream.label) { doDownloadCurrent() }
+        launchTask(errorContext().getString(R.string.vm_task_download, stream.label), TaskKind.DOWNLOAD) { doDownloadCurrent() }
     }
 
     /** 下载主体：按当前 state 的分P与清晰度落盘（downloadCurrent / downloadPages 共用） */
     private suspend fun doDownloadCurrent(quiet: Boolean = false) {
         val st = _state.value
         val info = st.info ?: return
-        val stream = currentStream() ?: throw ExtractException("没有可用的清晰度")
+        val stream = currentStream() ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_quality))
         val page = info.pages.getOrNull(st.pageIndex)
         val suffix = if (info.pages.size > 1 && page != null) "_P" + page.page + "_" + page.part else ""
         val fileName = LocalStore.safeName(info.title + suffix, "mp4")
@@ -452,8 +499,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         run {
             val out = LocalStore.uniqueFile(LocalStore.downloads(ctx), fileName)
             if (stream.isDash) {
-                val audioUrl = stream.audioUrl ?: throw ExtractException("该清晰度没有音频轨")
-                val videoUrl = stream.videoUrl ?: throw ExtractException("该清晰度没有视频轨")
+                val audioUrl = stream.audioUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_audio_track))
+                val videoUrl = stream.videoUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_track))
                 val tmpV = LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".video.m4s")
                 val tmpA = LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".audio.m4s")
                 val total = stream.estimatedBytes(duration).coerceAtLeast(1L)
@@ -474,14 +521,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     }
-                    upd { it.copy(task = TaskProgress("合并 MP4", 0f)) }
+                    upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_merge_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
                     Muxer.mergeVideoAudio(tmpV, tmpA, out) { p -> report(p) }
                 } finally {
                     tmpV.delete()
                     tmpA.delete()
                 }
             } else {
-                val direct = stream.directUrl ?: throw ExtractException("没有可用的下载地址")
+                val direct = stream.directUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_download_url))
                 val isHls = stream.container == "m3u8" ||
                     direct.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
                 if (isHls) {
@@ -490,7 +537,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     if (res.fragmentedMp4) {
                         res.file.copyTo(out, overwrite = true)
                     } else {
-                        upd { it.copy(task = TaskProgress("转封装 MP4", 0f)) }
+                        upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
                         try {
                             Muxer.remux(res.file, out) { p -> report(p) }
                         } catch (e: CancellationException) {
@@ -507,14 +554,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         report(if (t > 0) d.toFloat() / t else -1f)
                     }
                     if (isFlv) {
-                        upd { it.copy(task = TaskProgress("转封装 MP4", 0f)) }
+                        upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
                         Muxer.remux(target, out) { p -> report(p) }
                         target.delete()
                     }
                 }
             }
             refreshFiles()
-            if (!quiet) upd { it.copy(message = "已保存：" + out.name) }
+            if (!quiet) upd { it.copy(message = errorContext().getString(R.string.vm_msg_saved, out.name)) }
         }
     }
 
@@ -523,14 +570,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val info = _state.value.info ?: return
         val targets = indices.filter { it in info.pages.indices }.distinct().sorted()
         if (targets.isEmpty()) {
-            upd { it.copy(message = "请先勾选要下载的分P") }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_select_pages_first)) }
             return
         }
         if (targets.size == 1 && targets[0] == _state.value.pageIndex) {
             downloadCurrent()
             return
         }
-        launchTask("批量下载 " + targets.size + " 个分P") {
+        launchTask(errorContext().getString(R.string.vm_task_batch_download, targets.size), TaskKind.DOWNLOAD) {
             val original = _state.value.pageIndex
             val ok = ArrayList<String>()
             val failed = ArrayList<String>()
@@ -540,7 +587,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         pageIndex = idx,
                         play = null,
-                        task = TaskProgress("批量下载 " + (i + 1) + "/" + targets.size + " · P" + page.page, -1f)
+                        task = TaskProgress(errorContext().getString(R.string.vm_task_batch_progress, i + 1, targets.size, page.page), -1f, kind = TaskKind.DOWNLOAD)
                     )
                 }
                 try {
@@ -550,7 +597,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    failed.add("P" + page.page + "（" + (e.message ?: e.javaClass.simpleName) + "）")
+                    failed.add(errorContext().getString(R.string.vm_msg_batch_item_failed, page.page, e.message ?: e.javaClass.simpleName))
                 }
             }
             upd { it.copy(pageIndex = original, play = null) }
@@ -561,18 +608,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) {
             }
             val msg = buildString {
-                append("批量下载完成：成功 " + ok.size + " 个")
+                append(errorContext().getString(R.string.vm_msg_batch_done_ok, ok.size))
                 if (failed.isNotEmpty()) {
-                    append("，失败 " + failed.size + " 个（" + failed.joinToString("；") + "）")
+                    append(
+                        errorContext().getString(R.string.vm_msg_batch_done_failed, failed.size, failed.joinToString(errorContext().getString(R.string.vm_sep_items)))
+                    )
                 }
             }
-            upd { it.copy(task = null, message = msg) }
+            upd { it.copy(task = null, taskMinimized = false, message = msg) }
         }
     }
 
     fun downloadCover() {
         val info = _state.value.info ?: return
-        launchTask("下载封面") {
+        launchTask(errorContext().getString(R.string.vm_task_download_cover), TaskKind.DOWNLOAD) {
             val out = LocalStore.uniqueFile(
                 LocalStore.exports(ctx),
                 LocalStore.safeName(info.title + "_cover", "jpg")
@@ -581,11 +630,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 headersOf(info.headers).forEach { (k, v) -> header(k, v) }
             }.build()
             BiliHttp.client.newCall(req).execute().use { resp ->
-                val body = resp.body ?: throw ExtractException("封面下载失败")
+                val body = resp.body ?: throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
                 out.outputStream().use { body.byteStream().copyTo(it) }
             }
             refreshFiles()
-            upd { it.copy(message = "封面已保存：" + out.name) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_cover_saved, out.name)) }
         }
     }
 
@@ -611,18 +660,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteFile(f: LocalFile) {
         f.file.delete()
         refreshFiles()
-        upd { it.copy(message = "已删除：" + f.name) }
+        upd { it.copy(message = errorContext().getString(R.string.vm_msg_deleted, f.name)) }
     }
 
     fun saveToGallery(f: LocalFile) {
         viewModelScope.launch(Dispatchers.IO) {
             val uri = MediaStoreSaver.save(ctx, f.file)
-            upd { it.copy(message = if (uri != null) "已存入系统相册/音乐库：" + f.name else "保存失败：" + f.name) }
+            upd { it.copy(message = if (uri != null) errorContext().getString(R.string.vm_msg_saved_to_gallery, f.name) else errorContext().getString(R.string.error_notify_save_failed, f.name)) }
         }
     }
 
     fun importLocal(uri: Uri) {
-        launchTask("导入视频") {
+        launchTask(errorContext().getString(R.string.vm_task_import_video), TaskKind.IMPORT) {
             val raw = queryName(uri) ?: ("import_" + System.currentTimeMillis() + ".mp4")
             val ext = raw.substringAfterLast('.', "mp4").ifBlank { "mp4" }
             val out = LocalStore.uniqueFile(
@@ -630,11 +679,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 LocalStore.safeName(raw.substringBeforeLast('.', raw), ext)
             )
             ctx.contentResolver.openInputStream(uri).use { input ->
-                requireNotNull(input) { "无法读取所选文件" }
+                requireNotNull(input) { errorContext().getString(R.string.vm_err_cannot_read_file) }
                 out.outputStream().use { input.copyTo(it) }
             }
             refreshFiles()
-            upd { it.copy(message = "已导入：" + out.name) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_imported, out.name)) }
         }
     }
 
@@ -647,7 +696,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---------- 剪辑 ----------
 
     fun exportEdited(src: File, spec: EditSpec, concat: List<File>) {
-        launchTask("导出中") {
+        launchTask(errorContext().getString(R.string.vm_task_exporting), TaskKind.EXPORT) {
             val out = LocalStore.uniqueFile(
                 LocalStore.exports(ctx),
                 LocalStore.safeName(src.nameWithoutExtension + "_edit", "mp4")
@@ -666,31 +715,31 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             refreshFiles()
-            upd { it.copy(message = "导出完成：" + out.name) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_export_done, out.name)) }
         }
     }
 
     fun grabFrame(src: File, timeMs: Long) {
-        launchTask("截取当前帧") {
+        launchTask(errorContext().getString(R.string.vm_task_capture_frame), TaskKind.EXPORT) {
             val out = LocalStore.uniqueFile(
                 LocalStore.exports(ctx),
                 LocalStore.safeName(src.nameWithoutExtension + "_frame_" + (timeMs / 1000) + "s", "jpg")
             )
             FrameGrabber.grab(src, timeMs, out)
             refreshFiles()
-            upd { it.copy(message = "已截帧：" + out.name) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_frame_captured, out.name)) }
         }
     }
 
     fun extractAudio(src: File) {
-        launchTask("提取音频") {
+        launchTask(errorContext().getString(R.string.vm_task_extract_audio), TaskKind.EXPORT) {
             val out = LocalStore.uniqueFile(
                 LocalStore.exports(ctx),
                 LocalStore.safeName(src.nameWithoutExtension + "_audio", "m4a")
             )
             Muxer.extractAudio(src, out) { p -> report(p) }
             refreshFiles()
-            upd { it.copy(message = "音频已提取：" + out.name) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_audio_extracted, out.name)) }
         }
     }
 
@@ -731,7 +780,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 首页「最近解析」/ 历史里点一条：回到首页重新解析，解析成功后让首页聚焦视频详情卡片 */
     fun openRecent(entry: HistoryEntry) {
         applyHistoryEntry(entry)
-        launchTask("解析视频", true) {
+        launchTask(errorContext().getString(R.string.vm_task_parse), TaskKind.PARSE, true) {
             if (doParse()) upd { it.copy(detailFocus = System.currentTimeMillis()) }
         }
     }
@@ -739,7 +788,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 历史里点「在线预览」：回到首页重新解析，解析成功后直接进播放器 */
     fun previewHistory(entry: HistoryEntry) {
         applyHistoryEntry(entry)
-        launchTask("解析视频", true) {
+        launchTask(errorContext().getString(R.string.vm_task_parse), TaskKind.PARSE, true) {
             if (doParse()) {
                 upd { it.copy(detailFocus = System.currentTimeMillis()) }
                 doPreviewOnline()
@@ -751,15 +800,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun copyHistoryLink(entry: HistoryEntry) {
         val link = entry.url.ifBlank { entry.input }
         if (link.isBlank()) {
-            notify("没有可复制的链接")
+            notify(errorContext().getString(R.string.vm_msg_no_copy_link))
             return
         }
         val copied = runCatching {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 ?: throw IllegalStateException("clipboard unavailable")
-            cm.setPrimaryClip(ClipData.newPlainText("视频链接", link))
+            cm.setPrimaryClip(ClipData.newPlainText(errorContext().getString(R.string.vm_clip_label_video_link), link))
         }.isSuccess
-        notify(if (copied) "链接已复制" else "复制失败")
+        notify(if (copied) errorContext().getString(R.string.vm_msg_link_copied) else errorContext().getString(R.string.error_toast_copy_failed))
     }
 
     /** 关闭报错弹窗 */
@@ -770,60 +819,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val copied = runCatching {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 ?: throw IllegalStateException("clipboard unavailable")
-            cm.setPrimaryClip(ClipData.newPlainText("反馈群号", FEEDBACK_QQ))
+            cm.setPrimaryClip(ClipData.newPlainText("feedback group", FEEDBACK_QQ))
         }.isSuccess
-        notify(if (copied) "已复制群号 " + FEEDBACK_QQ else "复制失败")
+        notify(errorContext().getString(if (copied) R.string.error_feedback_copied else R.string.error_toast_copy_failed))
     }
 
     /** 按报错类型把异常整理成给用户看的礼貌说明（标题 / 原因 / 原始报错 / 建议） */
-    private fun classifyError(e: Throwable): ErrorInfo {
-        val raw = e.message?.trim().orEmpty()
-        val detail = if (raw.isEmpty()) e.javaClass.simpleName else raw + "（" + e.javaClass.simpleName + "）"
-        val code = (e as? ExtractException)?.code ?: 0
-        return when {
-            code in setOf(-412, -352, -509, -799) -> ErrorInfo(
-                title = "对方平台临时拒绝了这次请求",
-                reason = "平台的风控或登录校验把这次请求拦了下来（错误码 " + code + "）。",
-                detail = detail,
-                advice = "请稍等几分钟再试一次；如果是 B 站的高清清晰度或字幕，需要先到「我的」页填写 SESSDATA。"
-            )
-            e is UnknownHostException || e is SocketTimeoutException || e is ConnectException ->
-                ErrorInfo(
-                    title = "网络没连上",
-                    reason = "没能连到对方的服务器，可能是网络不稳，或者对方站点暂时打不开。",
-                    detail = detail,
-                    advice = "请检查网络后重试；如果只有这一个平台连不上，多半是对方站点在维护。"
-                )
-            raw.contains("没认出来") || raw.contains("不属于已知平台") || raw.contains("没有「") ->
-                ErrorInfo(
-                    title = "没能识别这个链接",
-                    reason = "这条链接不属于目前支持的平台，或者复制的时候少了字符。",
-                    detail = detail,
-                    advice = "请确认链接复制完整；也可以点链接框左边的平台方块，手动指定平台后再试。"
-                )
-            raw.contains("暂不支持") || raw.contains("暂无法解析") || raw.contains("无法解析") ->
-                ErrorInfo(
-                    title = "这个平台暂时解析不了",
-                    reason = raw,
-                    detail = detail,
-                    advice = "这类平台需要登录态或只能在官方客户端里播放，App 暂时无能为力。"
-                )
-            e is IOException || e is JsonSyntaxException || e is IllegalStateException ||
-                e is NullPointerException || e is IndexOutOfBoundsException || e is NumberFormatException ->
-                ErrorInfo(
-                    title = "解析过程出了点问题",
-                    reason = "页面结构和程序预期的不一样，没能读出视频信息。",
-                    detail = detail,
-                    advice = "这多半是平台改了页面，我们会在后续更新里修；先换一条链接试试。"
-                )
-            else -> ErrorInfo(
-                title = "出了点问题",
-                reason = if (raw.isEmpty()) "程序在处理这条链接时遇到了意料之外的错误。" else raw,
-                detail = detail,
-                advice = "可以先重试一次；如果反复出现，欢迎把下面的报错信息发到交流群。"
-            )
-        }
-    }
+    /** 取跟随应用内语言的 Context，用来解析报错文案 */
+    private fun errorContext(): Context = runCatching { LocaleManager.wrap(ctx) }.getOrDefault(ctx)
+
+    /** 把异常交给 ErrorCatalog 归一化成「结论 / 原因 / 建议 / 技术细节」 */
+    private fun classifyError(e: Throwable): ErrorInfo =
+        ErrorCatalog.fromThrowable(errorContext(), e, ErrorCatalog.SOURCE_PARSE)
 
     private fun addHistory(info: VideoInfo, input: String) {
         val entry = HistoryEntry(
@@ -926,7 +933,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val st = _state.value
         val info = st.info ?: return
         if (info.platform != Platform.BILI) {
-            notify("目前只有哔哩哔哩支持官方字幕提取")
+            notify(errorContext().getString(R.string.vm_msg_subtitle_bili_only))
             return
         }
         upd {
@@ -942,13 +949,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val page = info.pages.getOrNull(_state.value.pageIndex) ?: info.pages.firstOrNull()
-                val cid = page?.cid ?: throw ExtractException("缺少分P信息")
+                val cid = page?.cid ?: throw ExtractException(errorContext().getString(R.string.vm_err_missing_page_info))
                 val token = _state.value.sessdata.ifBlank { null }
                 val tracks = SubtitleApi.listTracks(info.bvid, info.aid, cid, token)
                 val tip = when {
                     tracks.isNotEmpty() -> null
-                    token == null -> "没拿到字幕：这个视频可能没有字幕，或需要先在「我的」里填 SESSDATA"
-                    else -> "这个视频没有可用字幕"
+                    token == null -> errorContext().getString(R.string.vm_msg_subtitle_none_sessdata)
+                    else -> errorContext().getString(R.string.vm_msg_subtitle_none)
                 }
                 upd { it.copy(subtitleTracks = tracks, subtitleLoading = false, message = tip) }
                 tracks.firstOrNull()?.let { selectSubtitleTrack(it) }
@@ -958,7 +965,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 upd {
                     it.copy(
                         subtitleLoading = false,
-                        message = "字幕获取失败：" + (e.message ?: e.javaClass.simpleName)
+                        message = errorContext().getString(R.string.error_notify_subtitle_fetch_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -986,7 +993,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 upd {
                     it.copy(
                         subtitleLoading = false,
-                        message = "字幕下载失败：" + (e.message ?: e.javaClass.simpleName)
+                        message = errorContext().getString(R.string.error_notify_subtitle_download_failed, e.message ?: e.javaClass.simpleName)
                     )
                 }
             }
@@ -998,18 +1005,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val st = _state.value
         val text = st.subtitleText
         if (text.isBlank()) {
-            notify("没有可保存的字幕")
+            notify(errorContext().getString(R.string.vm_msg_no_subtitle_to_save))
             return
         }
-        launchTask("保存字幕") {
+        launchTask(errorContext().getString(R.string.vm_task_save_subtitle), TaskKind.EXPORT) {
             val title = st.info?.title?.ifBlank { "subtitle" } ?: "subtitle"
             val out = LocalStore.uniqueFile(
                 LocalStore.exports(ctx),
-                LocalStore.safeName(title + "_字幕", "txt")
+                LocalStore.safeName(title + errorContext().getString(R.string.vm_file_subtitle_suffix), "txt")
             )
             out.writeText(text, Charsets.UTF_8)
             refreshFiles()
-            notify("字幕已保存：" + out.name)
+            notify(errorContext().getString(R.string.vm_msg_subtitle_saved, out.name))
         }
     }
 
@@ -1021,7 +1028,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 原生库只有 arm64-v8a 一种 ABI */
     private fun enhanceSupported(): Boolean = Build.SUPPORTED_ABIS.contains("arm64-v8a")
 
-    private fun unsupportedText(): String = "当前设备不支持（仅 64 位 ARM）"
+    private fun unsupportedText(): String = errorContext().getString(R.string.error_unsupported_device)
 
     private fun currentEnhanceFile(): File? = (_state.value.screen as? Screen.Enhance)?.file
 
@@ -1033,26 +1040,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun mbText(bytes: Long): String = String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
 
-    /** 补帧 / 增强失败（含异常）：标题 + 原因 + 报错原文 + 建议，页内红色错误卡片用 */
-    private fun enhanceFailure(title: String, e: Throwable): ErrorInfo {
-        val raw = e.message?.trim().orEmpty()
-        val detail = if (raw.isEmpty()) e.javaClass.simpleName else raw + "（" + e.javaClass.simpleName + "）"
-        return ErrorInfo(
-            title = title,
-            reason = if (raw.isEmpty()) "处理过程中出现了意料之外的错误。" else raw,
-            detail = detail,
-            advice = "可以点「重新开始」再试一次；如果反复出现，请点「复制群号」加交流群，把上面的报错信息一起发过来。"
+    /** 补帧 / 增强失败（含异常）：交给 ErrorCatalog 归一化，页内红色错误卡片用 */
+    private fun enhanceFailure(stageRes: Int, e: Throwable): ErrorInfo =
+        ErrorCatalog.fromThrowable(
+            errorContext(),
+            e,
+            ErrorCatalog.SOURCE_ENHANCE,
+            ErrorCatalog.stageLabel(errorContext(), stageRes)
         )
-    }
 
     /** 补帧 / 增强没跑起来就被拦下（空间不足 / 服务起不来等）：只有原因，没有异常原文 */
-    private fun enhanceRejected(title: String, reason: String): ErrorInfo =
-        ErrorInfo(
-            title = title,
-            reason = reason,
-            detail = reason,
-            advice = "调整后点「重新开始」再试一次。"
+    private fun enhanceRejected(kind: ErrorKind, stageRes: Int, raw: String = ""): ErrorInfo =
+        ErrorCatalog.fromKind(
+            errorContext(),
+            kind,
+            ErrorCatalog.SOURCE_ENHANCE,
+            ErrorCatalog.stageLabel(errorContext(), stageRes),
+            raw
         )
+
 
     /** 记下补帧 / 增强失败：页内错误卡片 + 冻结最后一次阶段与百分比（不再走全局 Snackbar） */
     private fun setEnhanceError(info: ErrorInfo, freezeTask: Boolean = false) {
@@ -1101,7 +1107,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         upd {
             it.copy(
                 enhanceFp16 = false,
-                enhanceFp16Notice = "超分 fp16 与 fp32 的输出误差超过阈值，已自动回退到 fp32。"
+                enhanceFp16Notice = errorContext().getString(R.string.vm_msg_fp16_fallback)
             )
         }
     }
@@ -1119,7 +1125,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 补帧页「高级」：实验性超分 fp16 开关；CPU 不支持时拒绝并说明原因 */
     fun setEnhanceFp16(on: Boolean) {
         if (on && !_state.value.enhanceFp16Supported) {
-            notify("当前 CPU 不支持 ARMv8.2 半精度（asimdhp），无法开启 fp16")
+            notify(errorContext().getString(R.string.vm_msg_fp16_unsupported))
             return
         }
         upd { it.copy(enhanceFp16 = on, enhanceFp16Notice = null) }
@@ -1172,11 +1178,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (sameEnhanceFile(file)) upd { it.copy(enhanceProbing = false) }
                 throw e
             } catch (e: Exception) {
-                val text = "读取视频信息失败：" + (e.message ?: e.javaClass.simpleName)
+                val text = errorContext().getString(R.string.error_notify_probe_failed, e.message ?: e.javaClass.simpleName)
                 if (sameEnhanceFile(file)) {
                     upd { it.copy(enhanceProbing = false) }
                     // 失败留在补帧页内显示，不走全局 Snackbar
-                    setEnhanceError(enhanceFailure("读取视频信息失败", e))
+                    setEnhanceError(enhanceFailure(R.string.error_stage_read_info, e))
                 } else {
                     notify(text)
                 }
@@ -1195,11 +1201,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (!EnhanceConcurrency.canStartBenchmark(st.enhanceRunning, st.task != null)) {
             val reason = EnhanceConcurrency.benchmarkRejectReason(st.enhanceRunning, st.task != null)
                 ?: EnhanceConcurrency.REJECT_TASK_ACTIVE
-            setEnhanceError(enhanceRejected("微基准没有开始", reason))
+            setEnhanceError(
+                enhanceRejected(
+                    if (reason == EnhanceConcurrency.REJECT_TASK_ACTIVE) ErrorKind.TASK_ACTIVE else ErrorKind.BENCHMARK_FAILED,
+                    R.string.error_stage_benchmark,
+                    errorContext().getString(reason)
+                )
+            )
             return
         }
         val file = job.input
-        launchTask("微基准（10 帧）") {
+        launchTask(errorContext().getString(R.string.vm_task_benchmark), TaskKind.ENHANCE) {
             if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = true) }
             try {
                 val result = withContext(Dispatchers.IO) {
@@ -1217,14 +1229,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     !result.ok -> if (sameEnhanceFile(file)) {
                         // 失败留在补帧页内显示，不走全局 Snackbar
                         setEnhanceError(
-                            enhanceRejected("微基准失败", result.message.ifBlank { "微基准没有跑成功。" })
+                            enhanceRejected(ErrorKind.BENCHMARK_FAILED, R.string.error_stage_benchmark, result.message)
                         )
                     } else {
-                        notify("微基准失败：" + result.message)
+                        notify(errorContext().getString(R.string.error_notify_benchmark_failed, result.message))
                     }
                     result.backend == EnhanceNative.BACKEND_CPU ->
-                        notify("当前设备 Vulkan 不可用，已回退 CPU，速度会慢很多")
-                    else -> notify("微基准完成：单帧约 " + msText(result.msPerFrame) + " 毫秒")
+                        notify(errorContext().getString(R.string.vm_msg_vulkan_fallback))
+                    else -> notify(errorContext().getString(R.string.vm_msg_benchmark_done, msText(result.msPerFrame)))
                 }
             } catch (e: CancellationException) {
                 if (sameEnhanceFile(file)) upd { it.copy(enhanceBenchmarking = false) }
@@ -1233,7 +1245,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (sameEnhanceFile(file)) {
                     upd { it.copy(enhanceBenchmarking = false) }
                     // 失败留在补帧页内：冻结最后一次阶段与百分比 + 红色错误卡片，不走全局 Snackbar
-                    setEnhanceError(enhanceFailure("微基准失败", e), freezeTask = true)
+                    setEnhanceError(enhanceFailure(R.string.error_stage_benchmark, e), freezeTask = true)
                 }
             }
         }
@@ -1247,12 +1259,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val st = _state.value
         if (st.task != null) {
-            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "已有任务在进行，请先等待完成或取消。"))
+            setEnhanceError(enhanceRejected(ErrorKind.TASK_ACTIVE, R.string.error_stage_enhance))
             return
         }
         val info = st.enhanceInfo
         if (info == null) {
-            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "尚未读取到视频信息，请稍候再试。"))
+            setEnhanceError(enhanceRejected(ErrorKind.NO_VIDEO_INFO, R.string.error_stage_enhance))
             return
         }
         val output = LocalStore.uniqueFile(
@@ -1260,7 +1272,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             LocalStore.safeName(job.input.nameWithoutExtension + "_enhance", "mp4")
         )
         if (runCatching { output.canonicalPath == job.input.canonicalPath }.getOrDefault(false)) {
-            setEnhanceError(enhanceRejected("补帧 / 增强没有开始", "输出不能覆盖原视频，已取消处理。"))
+            setEnhanceError(enhanceRejected(ErrorKind.OUTPUT_OVERWRITE, R.string.error_stage_enhance))
             return
         }
         val runJob = job.copy(output = output)
@@ -1270,8 +1282,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (free != null && estimate.estBytes > 0 && free < estimate.estBytes + estimate.estBytes / 10) {
             setEnhanceError(
                 enhanceRejected(
-                    "补帧 / 增强没有开始",
-                    "剩余空间不足：预计需要 " + mbText(estimate.estBytes) + "，当前可用 " + mbText(free) + "。"
+                    ErrorKind.DISK_FULL,
+                    R.string.error_stage_enhance,
+                    errorContext().getString(R.string.error_disk_full_raw, mbText(estimate.estBytes), mbText(free))
                 )
             )
             return
@@ -1288,14 +1301,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             setEnhanceError(
                 enhanceRejected(
-                    "补帧 / 增强没有开始",
-                    "无法启动前台服务：" + (e.message ?: e.javaClass.simpleName)
+                    ErrorKind.FOREGROUND_SERVICE,
+                    R.string.error_stage_enhance,
+                    e.message ?: e.javaClass.simpleName
                 )
             )
             return
         }
-        launchTask("补帧 / 增强") {
-            if (isLowBattery()) notify("电量低于 15% 且未充电，建议先充电；任务仍会继续")
+        launchTask(errorContext().getString(R.string.vm_task_enhance), TaskKind.ENHANCE) {
+            if (isLowBattery()) notify(errorContext().getString(R.string.vm_msg_low_battery))
             upd {
                 it.copy(
                     enhanceRunning = true,
@@ -1312,7 +1326,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     val result = enhancePipeline.run(runJob) { p ->
                         report(p)
                         val percent = (p * 100f).toInt().coerceIn(0, 100)
-                        EnhanceService.update(ctx, percent, "处理中 " + percent + "%")
+                        EnhanceService.update(ctx, percent, errorContext().getString(R.string.vm_enhance_processing, percent))
                         // 前台保活降级 / 到达系统时限：第一次发现时在补帧页提示用户
                         if (EnhanceService.hasBackgroundRisk() && !_state.value.enhanceBackgroundRisk) {
                             upd { it.copy(enhanceBackgroundRisk = true) }
@@ -1323,12 +1337,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     result
                 }
                 refreshFiles()
-                upd { it.copy(enhanceOutput = out, message = "增强完成：" + out.absolutePath) }
+                upd { it.copy(enhanceOutput = out, message = errorContext().getString(R.string.vm_msg_enhance_done, out.absolutePath)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // 失败留在补帧页内：进度条停在失败态 + 红色错误卡片，不再走全局 Snackbar
-                setEnhanceError(enhanceFailure("补帧 / 增强失败", e), freezeTask = true)
+                setEnhanceError(enhanceFailure(R.string.error_stage_enhance, e), freezeTask = true)
             } finally {
                 // 两次进度回调之间也可能降级，结束前再确认一次
                 if (EnhanceService.hasBackgroundRisk()) upd { it.copy(enhanceBackgroundRisk = true) }
@@ -1394,7 +1408,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 剩余冷却时间文案：X 小时 Y 分钟（不足一分钟按一分钟算） */
     private fun cooldownWaitText(ms: Long): String {
         val minutes = ((ms + 59_999L) / 60_000L).coerceAtLeast(1L)
-        return (minutes / 60).toString() + " 小时 " + (minutes % 60).toString() + " 分钟"
+        return errorContext().getString(R.string.vm_time_hours_minutes, (minutes / 60).toInt(), (minutes % 60).toInt())
     }
 
     /** 启动时静默检查更新开关（设置页） */
@@ -1424,8 +1438,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val freed = CacheCleaner.deleteContents(File(ctx.cacheDir, "img"))
             upd { it.copy(imageCacheBytes = 0L) }
             notify(
-                if (freed > 0L) "已清理封面缓存 " + LocalVideoInfo.formatSize(freed)
-                else "没有可清理的封面缓存"
+                if (freed > 0L) errorContext().getString(R.string.vm_msg_cache_cleared, LocalVideoInfo.formatSize(freed))
+                else errorContext().getString(R.string.vm_msg_cache_nothing)
             )
         }
     }
@@ -1437,7 +1451,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val preferred = _state.value.update.source
         val remaining = if (preferred == UpdateSource.OSS) cooldownRemainingMs(ctx) else 0L
         if (remaining > 0L) {
-            if (manual) notify("距离上次 OSS 检查不足 24 小时，还需等待 " + cooldownWaitText(remaining))
+            if (manual) notify(errorContext().getString(R.string.vm_msg_update_cooldown, cooldownWaitText(remaining)))
             return
         }
         // 首选源；OSS 未配置时只是不在回落链里，不再直接拦截
@@ -1460,14 +1474,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 } else {
                     upd { it.copy(update = UpdateState(source = preferred, usedSource = used)) }
-                    if (manual) notify("已是最新版本（" + BuildConfig.VERSION_NAME + "）")
+                    if (manual) notify(errorContext().getString(R.string.vm_msg_update_latest, BuildConfig.VERSION_NAME))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 upd { it.copy(update = UpdateState(source = preferred)) }
                 // fetchVersionAuto 的消息里已经列出试过的源
-                if (manual) notify("检查更新失败：" + (e.message ?: e.javaClass.simpleName))
+                if (manual) notify(errorContext().getString(R.string.vm_msg_update_check_failed, e.message ?: e.javaClass.simpleName))
             }
         }
     }
@@ -1565,13 +1579,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         upd { it.copy(update = it.update.copy(needPermission = false)) }
         runCatching { ctx.startActivity(UpdateManager.installIntent(ctx, apk)) }
             .onFailure { e ->
-                upd { s -> s.copy(update = s.update.copy(error = "无法拉起安装：" + (e.message ?: ""))) }
+                upd { s -> s.copy(update = s.update.copy(error = errorContext().getString(R.string.vm_msg_install_launch_failed, e.message ?: ""))) }
             }
     }
 
     fun openUnknownSourceSettings() {
         runCatching { ctx.startActivity(UpdateManager.unknownSourceSettingsIntent(ctx)) }
-            .onFailure { e -> notify("无法打开设置：" + (e.message ?: "")) }
+            .onFailure { e -> notify(errorContext().getString(R.string.vm_msg_open_settings_failed, e.message ?: "")) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.saki.videocut
 
+import androidx.annotation.StringRes
 import android.graphics.Bitmap
 import com.saki.videocut.bili.SubtitleCue
 import com.saki.videocut.bili.SubtitleTrack
@@ -10,6 +11,7 @@ import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.model.PlayResult
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.ui.BgPalette
+import com.saki.videocut.util.ErrorKind
 import com.saki.videocut.update.UpdateInfo
 import com.saki.videocut.update.UpdateSource
 import java.io.File
@@ -27,8 +29,16 @@ data class LocalFile(
     val name: String get() = file.name
 }
 
+/** 长任务的种类：后台悬浮窗中间显示的短词用 */
+enum class TaskKind { DOWNLOAD, PARSE, ENHANCE, EXPORT, IMPORT, OTHER }
+
 /** fraction < 0 表示进度未知 */
-data class TaskProgress(val label: String, val fraction: Float = -1f, val cancellable: Boolean = true)
+data class TaskProgress(
+    val label: String,
+    val fraction: Float = -1f,
+    val cancellable: Boolean = true,
+    val kind: TaskKind = TaskKind.OTHER
+)
 
 data class PlaySource(
     val title: String,
@@ -59,12 +69,12 @@ sealed interface Screen {
 }
 
 /** 底部导航 / 侧边栏的四个目的地 */
-enum class Tab(val label: String, val labelRes: Int) {
-    HOME("首页", R.string.app_tab_home),
-    FILES("本地", R.string.app_tab_files),
-    TOOLS("工具", R.string.app_tab_tools),
-    HISTORY("历史", R.string.app_tab_history),
-    ME("我的", R.string.app_tab_me)
+enum class Tab(@StringRes val labelRes: Int) {
+    HOME(R.string.app_tab_home),
+    FILES(R.string.app_tab_files),
+    TOOLS(R.string.app_tab_tools),
+    HISTORY(R.string.app_tab_history),
+    ME(R.string.app_tab_me)
 }
 
 /** 一条解析历史 */
@@ -117,12 +127,22 @@ data class Appearance(
 /** Bug 反馈 / 交流群 QQ 群号（报错弹窗、关于页共用） */
 const val FEEDBACK_QQ = "1139161107"
 
-/** 解析失败时弹出的礼貌报错：标题 + 原因 + 原始报错 + 建议 */
+/**
+ * 用户可见的报错：结论（title）+ 可能原因（reason）+ 技术细节（detail）+ 带序号建议（advice）。
+ * 文案一律来自 strings_errors.xml（由 [com.saki.videocut.util.ErrorCatalog] 按当前语言解析），
+ * kind / code / source / stage / steps 供排版与诊断信息使用。
+ * 前四个字段的顺序是 ui/SettingsScreen.kt 里位置参数构造 ErrorRecord 的依据，不要调整。
+ */
 data class ErrorInfo(
     val title: String,
     val reason: String,
     val detail: String,
-    val advice: String = ""
+    val advice: String = "",
+    val kind: ErrorKind = ErrorKind.UNKNOWN,
+    val code: Int = 0,
+    val source: String = "",
+    val stage: String = "",
+    val steps: List<String> = emptyList()
 )
 
 data class UiState(
@@ -135,6 +155,12 @@ data class UiState(
     val selectedQn: Int = 0,
     val cover: Bitmap? = null,
     val task: TaskProgress? = null,
+    /** 任务已缩成后台悬浮窗：底部进度条隐藏，用户可以在 app 内先逛别的页面 */
+    val taskMinimized: Boolean = false,
+    /** 设置：允许把长任务缩成后台悬浮窗（关掉后进度条上不再出现「后台运行」） */
+    val taskFloatEnabled: Boolean = true,
+    /** 设置：悬浮窗松手后自动吸附到最近的屏幕边缘 */
+    val taskFloatSnap: Boolean = true,
     val message: String? = null,
     val files: List<LocalFile> = emptyList(),
     val tab: Tab = Tab.HOME,

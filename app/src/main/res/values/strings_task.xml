@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_background_run">后台运行</string>
+    <string name="task_kind_download">下载</string>
+    <string name="task_kind_parse">解析</string>
+    <string name="task_kind_enhance">补帧</string>
+    <string name="task_kind_export">导出</string>
+    <string name="task_kind_import">导入</string>
+    <string name="task_kind_other">任务</string>
+    <string name="task_float_title">后台任务悬浮窗</string>
+    <string name="task_float_desc">任务进行中可以缩成小方块，先去看别的页面；点一下小方块回到任务页，长按取消任务</string>
+    <string name="task_float_snap_title">自动吸附屏幕边缘</string>
+    <string name="task_float_snap_desc">松手后小方块自动贴到最近的左右边缘</string>
+</resources>

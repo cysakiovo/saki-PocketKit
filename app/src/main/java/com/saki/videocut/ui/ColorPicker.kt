@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -237,7 +239,7 @@ fun ColorPalettePicker(
                         emitColor(c)
                     }
                 },
-                label = { Text("十六进制") },
+                label = { Text(stringResource(R.string.app_color_hex)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )

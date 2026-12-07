@@ -1,5 +1,8 @@
 package com.saki.videocut.enhance
 
+import androidx.annotation.StringRes
+import com.saki.videocut.R
+
 /**
  * 微基准与补帧任务的互斥判断（纯逻辑，无 Android 依赖，可在 JVM 单测里直接用）。
  *
@@ -8,17 +11,17 @@ package com.saki.videocut.enhance
  */
 object EnhanceConcurrency {
     /** 补帧 / 增强任务正在跑 */
-    const val REJECT_ENHANCE_RUNNING = "补帧任务进行中，无法运行基准测试"
+    @StringRes val REJECT_ENHANCE_RUNNING: Int = R.string.vm_bench_reject_enhance_running
 
     /** 其他任务（下载 / 剪辑 / 上一次微基准）正在跑 */
-    const val REJECT_TASK_ACTIVE = "已有任务在进行，无法运行基准测试"
+    @StringRes val REJECT_TASK_ACTIVE: Int = R.string.vm_bench_reject_task_active
 
     /** 只有既没有补帧任务、也没有任何任务在跑时才允许启动微基准 */
     fun canStartBenchmark(enhanceRunning: Boolean, taskActive: Boolean): Boolean =
         !enhanceRunning && !taskActive
 
-    /** 拒绝时给用户看的中文提示；允许启动时返回 null */
-    fun benchmarkRejectReason(enhanceRunning: Boolean, taskActive: Boolean): String? = when {
+    /** 拒绝时给用户看的提示资源 id；允许启动时返回 null */
+    fun benchmarkRejectReason(enhanceRunning: Boolean, taskActive: Boolean): Int? = when {
         enhanceRunning -> REJECT_ENHANCE_RUNNING
         taskActive -> REJECT_TASK_ACTIVE
         else -> null

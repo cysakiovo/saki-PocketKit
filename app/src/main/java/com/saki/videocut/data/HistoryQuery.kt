@@ -1,13 +1,15 @@
 package com.saki.videocut.data
 
+import androidx.annotation.StringRes
 import com.saki.videocut.HistoryEntry
+import com.saki.videocut.R
 import java.util.Locale
 
-/** 历史页排序键 */
-enum class HistorySortKey(val label: String) {
-    TIME("时间"),
-    DURATION("时长"),
-    SIZE("视频大小")
+/** 历史页排序键；展示名走 [labelRes] 资源，数据层不再写死中文 */
+enum class HistorySortKey(@StringRes val labelRes: Int) {
+    TIME(R.string.vm_history_sort_time),
+    DURATION(R.string.vm_history_sort_duration),
+    SIZE(R.string.vm_history_sort_size)
 }
 
 /** 历史页筛选 / 排序条件 */

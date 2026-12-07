@@ -1,21 +1,26 @@
 package com.saki.videocut.update
 
+import androidx.annotation.StringRes
 import com.saki.videocut.BuildConfig
+import com.saki.videocut.R
 
 /**
  * 更新源。
  * 仓库（GitHub Release）做主力，阿里云 OSS 做备用（OSS 试用有读取次数限制）。
  * 默认走仓库的国内镜像，点开后可在设置里改成直连或 OSS。
  */
-enum class UpdateSource(val id: String, val label: String) {
+enum class UpdateSource(val id: String, @StringRes val labelRes: Int) {
     /** 仓库的国内镜像（ghfast.top），默认首选 */
-    MIRROR("mirror", "国内镜像"),
+    MIRROR("mirror", R.string.vm_update_source_mirror),
 
     /** GitHub 直连 */
-    DIRECT("direct", "GitHub 直连"),
+    DIRECT("direct", R.string.vm_update_source_direct),
 
     /** 阿里云 OSS（备用，试用有读取次数限制） */
-    OSS("oss", "阿里云 OSS");
+    OSS("oss", R.string.vm_update_source_oss);
+
+    /** 展示名：按当前应用语言取资源（未注入 Context 时为空串），兼容既有调用点。 */
+    val label: String get() = UpdateManager.str(labelRes)
 
     companion object {
         /** 按 id 取更新源；id 未知或为 null 一律回落 [MIRROR] */
@@ -83,7 +88,7 @@ object UpdateConfig {
      */
     fun fileNameOf(source: UpdateSource, versionName: String): String {
         val raw = versionName.trim().substringBefore('?').substringBefore('#').substringAfterLast('/')
-        if (raw.isEmpty()) throw UpdateException("版本名非法：" + versionName)
+        if (raw.isEmpty()) throw UpdateException(UpdateManager.str(R.string.vm_update_err_bad_version_name, versionName))
         if (raw.endsWith(ASSET_SUFFIX_APK, ignoreCase = true) ||
             raw.endsWith(ASSET_SUFFIX_OSS, ignoreCase = true)
         ) {
@@ -114,7 +119,7 @@ object UpdateConfig {
     fun fileNameOf(apkUrl: String): String {
         val path = apkUrl.trim().substringBefore('?').substringBefore('#')
         val name = path.substringAfterLast('/')
-        if (name.isEmpty()) throw UpdateException("更新包地址非法：" + apkUrl)
+        if (name.isEmpty()) throw UpdateException(UpdateManager.str(R.string.vm_update_err_package_url, apkUrl))
         return name
     }
 }

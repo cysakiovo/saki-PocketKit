@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ProfileScreen.kt 「關於」區塊 -->
+    <string name="about_section_title">關於</string>
+    <string name="about_notice_button">查看公告</string>
+    <string name="about_security_button">安全聲明</string>
+    <string name="about_feedback_title">Bug 回報 / 交流群</string>
+    <string name="about_feedback_qq_label">QQ 群：%1$s</string>
+    <string name="about_feedback_copy">複製群組號碼</string>
+    <string name="about_feedback_copied">已複製</string>
+    <string name="about_feedback_copy_toast">已複製群組號碼 %1$s</string>
+    <string name="about_feedback_verify_hint">進群驗證請完整填寫應用程式名稱：saki-VideoCut（注意區分大小寫）</string>
+
+    <!-- 個人開發者的話：預設收起，記住使用者的展開 / 收起選擇 -->
+    <string name="about_dev_note_title">個人開發者的話</string>
+    <string name="about_dev_note_expand">展開</string>
+    <string name="about_dev_note_collapse">收起</string>
+    <string name="about_dev_note_cd_expand">展開個人開發者的話</string>
+    <string name="about_dev_note_cd_collapse">收起個人開發者的話</string>
+    <string name="about_dev_note_body">本應用程式是個人開發作品，僅供學習交流使用。\n軟體完全免費，不收集、不上傳任何個人資訊，你填寫的內容只儲存在本機。\n解析能力依賴各平台公開接口，可用性會隨平台策略變化而變化。\n遇到解析失效或 Bug，歡迎進群回報，我會在業餘時間處理。</string>
+
+    <string name="about_repo_title">源碼儲存庫</string>
+    <string name="about_repo_copy">複製連結</string>
+    <string name="about_repo_copy_toast">已複製儲存庫地址</string>
+    <string name="about_repo_open_failed">沒找到能打開連結的瀏覽器，請複製連結後手動打開</string>
+    <string name="about_star_note">如果這個 App 幫到你了，歡迎去儲存庫點個 Star。我是個人開發者，Star 是我繼續更新的動力，Star 越多，越有幹勁。</string>
+
+    <string name="about_thanks_title">鳴謝名單</string>
+    <string name="about_thanks_expand">點擊展開</string>
+    <string name="about_thanks_collapse">點擊收起</string>
+    <string name="about_thanks_cd_expand">展開鳴謝名單</string>
+    <string name="about_thanks_cd_collapse">收起鳴謝名單</string>
+    <string name="about_thanks_usage_format">%1$s（%2$s）</string>
+    <string name="about_thanks_footer">以上均為其各自作者的作品，本應用程式僅參考/使用其成果，感謝開源。</string>
+
+    <!-- 鳴謝名單各條的用途說明，順序與 ProfileScreen.kt 裡的 Thanks 清單一致 -->
+    <string name="about_thanks_usage_1">B 站接口文檔與 wbi 簽名算法配方參考（原儲存庫已停止維護）</string>
+    <string name="about_thanks_usage_2">原儲存庫刪庫後仍在參考的接口文檔鏡像</string>
+    <string name="about_thanks_usage_3">wbi 簽名核對、多平台解析與字幕擷取流程參考</string>
+    <string name="about_thanks_usage_4">wbi 簽名核對與 B 站下載流程參考</string>
+    <string name="about_thanks_usage_5">字幕地址 https 修正等播放實現參考</string>
+    <string name="about_thanks_usage_6">字幕接口與下載流程調研對照</string>
+    <string name="about_thanks_usage_7">線上預覽播放、音影片流合並與剪輯轉碼</string>
+    <string name="about_thanks_usage_8">網路請求與接口調用</string>
+    <string name="about_thanks_usage_9">接口返回 JSON 解析</string>
+    <string name="about_thanks_usage_10">異步任務與背景下載調度</string>
+    <string name="about_thanks_usage_11">介面與主題</string>
+    <string name="about_thanks_usage_12">補幀 / 超解析度推論後端（目前構建為 CPU 推論）</string>
+    <string name="about_thanks_usage_13">RIFE 補幀模型的 ncnn 實現與權重</string>
+    <string name="about_thanks_usage_14">RIFE v4.6 補幀模型權重</string>
+    <string name="about_thanks_usage_15">realesr-general-x4v3 超解析度模型權重</string>
+    <string name="about_thanks_usage_16">上述超解析度權重的 ncnn 轉換版本</string>
+    <string name="about_thanks_usage_17">共享軸轉場動效參考</string>
+    <string name="about_thanks_usage_18">圖片載入思路參考：記憶體 LRU、並發請求去重、磁碟快取淘汰（僅借鑑思路，未引入依賴）</string>
+    <string name="about_thanks_usage_19">清單穩定 key、不可變資料標注與首幀後延後重活寫法參考</string>
+</resources>

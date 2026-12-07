@@ -2,4 +2,6 @@
 <paths>
     <!-- 只暴露应用内更新用的安装包目录 cacheDir/update/（UpdateManager.installIntent 走 FileProvider 分享） -->
     <cache-path name="update" path="update/" />
+    <external-files-path name="diagnostics" path="diagnostics/" />
+    <cache-path name="diagnostics_cache" path="diagnostics/" />
 </paths>

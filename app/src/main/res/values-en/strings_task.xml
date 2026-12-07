@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_background_run">Run in background</string>
+    <string name="task_kind_download">Download</string>
+    <string name="task_kind_parse">Parse</string>
+    <string name="task_kind_enhance">Enhance</string>
+    <string name="task_kind_export">Export</string>
+    <string name="task_kind_import">Import</string>
+    <string name="task_kind_other">Task</string>
+    <string name="task_float_title">Background task bubble</string>
+    <string name="task_float_desc">Shrink a running task into a small bubble and keep browsing; tap it to return, long-press to cancel</string>
+    <string name="task_float_snap_title">Snap to screen edge</string>
+    <string name="task_float_snap_desc">The bubble sticks to the nearest left or right edge after you let go</string>
+</resources>

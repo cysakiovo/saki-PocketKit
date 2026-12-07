@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -58,6 +60,8 @@ import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.update.UpdateSource
 import com.saki.videocut.util.DiagnosticsInput
+import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.util.ErrorKind
 import com.saki.videocut.util.ErrorRecord
 import com.saki.videocut.util.LocaleManager
 import com.saki.videocut.util.androidDiagnosticsCollector
@@ -82,7 +86,9 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
     val hintStyle = MaterialTheme.typography.bodySmall
     var collecting by remember { mutableStateOf(false) }
     var confirmClearHistory by remember { mutableStateOf(false) }
+    var langPickerOpen by remember { mutableStateOf(false) }
     val diagnosticsCollector = remember(context) { androidDiagnosticsCollector(context) }
+    val diagActions = rememberDiagnosticsActions(state)
 
     LaunchedEffect(Unit) { vm.refreshImageCacheSize() }
 
@@ -96,8 +102,12 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                         generatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()),
                         userThreadChoice = state.enhanceThreads,
                         errors = listOfNotNull(
-                            state.error?.let { ErrorRecord("解析", it.title, it.reason, it.detail, it.advice) },
-                            state.enhanceError?.let { ErrorRecord("补帧 / 增强", it.title, it.reason, it.detail, it.advice) }
+                            state.error?.let {
+                                ErrorRecord(context.getString(R.string.app_diag_parse), it.title, it.reason, it.detail, it.advice)
+                            },
+                            state.enhanceError?.let {
+                                ErrorRecord(context.getString(R.string.app_diag_enhance), it.title, it.reason, it.detail, it.advice)
+                            }
                         )
                     )
                     val text = withContext(Dispatchers.IO) { diagnosticsCollector.collect(input) }
@@ -143,35 +153,30 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inner),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
                 SectionCard(stringResource(R.string.settings_language)) {
+                    val currentTag = LocaleManager.normalize(state.language)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { langPickerOpen = true }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LocaleManager.SUPPORTED.forEach { tag ->
-                            val label = when (tag) {
-                                LocaleManager.SYSTEM -> stringResource(R.string.settings_language_system)
-                                "zh-CN" -> "简体中文"
-                                "en" -> "English"
-                                else -> "日本語"
-                            }
-                            FilterChip(
-                                selected = state.language == tag,
-                                onClick = {
-                                    if (state.language != tag) {
-                                        vm.setLanguage(tag)
-                                        findActivity(context)?.recreate()
-                                    }
-                                },
-                                label = { Text(label) }
-                            )
-                        }
+                        Text(
+                            text = languageName(currentTag),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = hintColor
+                        )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -179,6 +184,56 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                         style = hintStyle,
                         color = hintColor
                     )
+                    if (langPickerOpen) {
+                        AlertDialog(
+                            onDismissRequest = { langPickerOpen = false },
+                            title = { Text(stringResource(R.string.settings_language_select_title)) },
+                            text = {
+                                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                    LocaleManager.SUPPORTED.forEach { tag ->
+                                        val selected = currentTag == tag
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable {
+                                                    langPickerOpen = false
+                                                    if (!selected) {
+                                                        vm.setLanguage(tag)
+                                                        findActivity(context)?.recreate()
+                                                    }
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = languageName(tag),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (selected) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { langPickerOpen = false }) {
+                                    Text(stringResource(R.string.common_cancel))
+                                }
+                            }
+                        )
+                    }
                 }
             }
 
@@ -258,11 +313,16 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                     )
                     state.update.error?.let { err ->
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.settings_update_error, err),
-                            style = hintStyle,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        val updateInfo = remember(err) {
+                            ErrorCatalog.fromKind(
+                                context,
+                                ErrorKind.UPDATE,
+                                ErrorCatalog.SOURCE_UPDATE,
+                                ErrorCatalog.stageLabel(context, R.string.error_stage_update),
+                                raw = err
+                            )
+                        }
+                        ErrorBar(info = updateInfo)
                     }
                 }
             }
@@ -360,6 +420,50 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
             }
 
             item {
+                SectionCard(stringResource(R.string.task_float_title)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.task_float_desc),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Switch(
+                            checked = state.taskFloatEnabled,
+                            onCheckedChange = { vm.setTaskFloatEnabled(it) }
+                        )
+                    }
+                    if (state.taskFloatEnabled) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.task_float_snap_title),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = stringResource(R.string.task_float_snap_desc),
+                                    style = hintStyle,
+                                    color = hintColor
+                                )
+                            }
+                            Switch(
+                                checked = state.taskFloatSnap,
+                                onCheckedChange = { vm.setTaskFloatSnap(it) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
                 SectionCard(stringResource(R.string.settings_notice_privacy)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -448,15 +552,12 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
 
             item {
                 SectionCard(stringResource(R.string.settings_diagnostics)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_diagnostics_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f)
-                        )
+                    Text(
+                        text = stringResource(R.string.settings_diagnostics_hint),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { copyDiagnostics() },
                             enabled = !collecting
@@ -468,6 +569,9 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                                     stringResource(R.string.settings_copy_diagnostics)
                                 }
                             )
+                        }
+                        TextButton(onClick = { diagActions.download() }) {
+                            Text(stringResource(R.string.error_action_download_diagnostics))
                         }
                     }
                 }
@@ -531,6 +635,16 @@ private fun sourceLabelRes(src: UpdateSource): Int = when (src) {
     UpdateSource.MIRROR -> R.string.settings_source_mirror
     UpdateSource.DIRECT -> R.string.settings_source_direct
     UpdateSource.OSS -> R.string.settings_source_oss
+}
+
+/** 语言选项显示名：各语言用固定写法（简体中文 / 繁體中文 / English / 日本語），不随当前语言变化。 */
+@Composable
+private fun languageName(tag: String): String = when (tag) {
+    LocaleManager.SYSTEM -> stringResource(R.string.settings_language_system)
+    "zh-CN" -> stringResource(R.string.settings_language_name_zh_cn)
+    "zh-TW" -> stringResource(R.string.settings_language_name_zh_tw)
+    "en" -> stringResource(R.string.settings_language_name_en)
+    else -> stringResource(R.string.settings_language_name_ja)
 }
 
 /** 向上找到宿主 Activity，语言切换后需要 recreate 才会重新加载资源。 */

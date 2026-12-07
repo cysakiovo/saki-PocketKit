@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tab_home">首頁</string>
+    <string name="app_tab_files">本機</string>
+    <string name="app_tab_tools">工具</string>
+    <string name="app_tab_history">歷史</string>
+    <string name="app_tab_me">我的</string>
+    <string name="app_nav_title_home">saki-VideoCut</string>
+    <string name="app_nav_title_files">本機檔案</string>
+    <string name="app_nav_title_tools">工具</string>
+    <string name="app_nav_title_history">解析歷史</string>
+    <string name="app_nav_title_me">我的</string>
+    <!-- 平台名稱（Platform.nameRes） -->
+    <string name="app_platform_bili">哔哩哔哩</string>
+    <string name="app_platform_douyin">抖音</string>
+    <string name="app_platform_qingtao">抖音精選</string>
+    <string name="app_platform_kuaishou">快手</string>
+    <string name="app_platform_channels">微信視頻號</string>
+    <string name="app_platform_haokan">好看視頻</string>
+    <string name="app_platform_quanmin">全民小視頻</string>
+    <string name="app_platform_pipixia">皮皮蝦</string>
+    <string name="app_platform_miaopai">秒拍</string>
+    <string name="app_platform_acfun">AcFun</string>
+    <string name="app_platform_zhihu">知乎</string>
+    <string name="app_platform_cctv">央視頻</string>
+    <string name="app_platform_fanqie">番茄短劇</string>
+    <string name="app_platform_hongguo">紅果短劇</string>
+    <string name="app_platform_xigua">西瓜視頻</string>
+    <string name="app_platform_weibo">微博</string>
+    <string name="app_platform_xhs">小紅書</string>
+    <string name="app_platform_tencent">騰訊視頻</string>
+    <string name="app_platform_iqiyi">愛奇藝</string>
+    <string name="app_platform_youku">優酷</string>
+    <string name="app_platform_mgtv">芒果TV</string>
+    <string name="app_platform_sohu">搜狐視頻</string>
+    <string name="app_platform_youtube">YouTube</string>
+    <string name="app_platform_twitter">X</string>
+    <string name="app_platform_tiktok">TikTok</string>
+    <string name="app_platform_instagram">Instagram</string>
+    <string name="app_platform_facebook">Facebook</string>
+    <string name="app_platform_vimeo">Vimeo</string>
+    <string name="app_platform_generic">網頁影片</string>
+    <string name="app_platform_bili_short">B 站</string>
+    <!-- 主題色 / 漸變預設名稱 -->
+    <string name="app_accent_sakura">櫻花粉</string>
+    <string name="app_accent_sea">海鹽藍</string>
+    <string name="app_accent_mint">薄荷綠</string>
+    <string name="app_accent_dusk">暮光紫</string>
+    <string name="app_accent_sunset">落日橙</string>
+    <string name="app_gradient_sky">晴空</string>
+    <string name="app_gradient_sakura">櫻花</string>
+    <string name="app_gradient_mint">薄荷</string>
+    <string name="app_gradient_sunset">晚霞</string>
+    <string name="app_gradient_deepsea">深海</string>
+    <string name="app_gradient_polar">極夜</string>
+    <!-- 計數與相對時間（app_count_yi / app_count_wan 僅 zh / ja 使用） -->
+    <string name="app_count_yi">%1$.1f億</string>
+    <string name="app_count_wan">%1$.1f萬</string>
+    <string name="app_count_b">%1$.1fB</string>
+    <string name="app_count_m">%1$.1fM</string>
+    <string name="app_count_k">%1$.1fK</string>
+    <string name="app_time_just_now">剛剛</string>
+    <string name="app_time_minutes_ago">%1$d 分鐘前</string>
+    <string name="app_time_hours_ago">%1$d 小時前</string>
+    <string name="app_diag_parse">解析</string>
+    <string name="app_diag_enhance">補幀 / 增強</string>
+    <string name="app_color_hex">十六進制</string>
+
+    <string name="app_rail_expand">展開側邊欄</string>
+    <string name="app_rail_collapse">收合側邊欄</string>
+</resources>

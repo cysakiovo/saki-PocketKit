@@ -203,9 +203,15 @@ class UpdateSourceTest {
         assertEquals("mirror", UpdateSource.MIRROR.id)
         assertEquals("direct", UpdateSource.DIRECT.id)
         assertEquals("oss", UpdateSource.OSS.id)
-        assertEquals("国内镜像", UpdateSource.MIRROR.label)
-        assertEquals("GitHub 直连", UpdateSource.DIRECT.label)
-        assertEquals("阿里云 OSS", UpdateSource.OSS.label)
+        // 展示名改为按当前语言取资源：单测没有注入 Context，兼容 getter 返回空串
+        assertEquals("", UpdateSource.MIRROR.label)
+        assertEquals("", UpdateSource.DIRECT.label)
+        assertEquals("", UpdateSource.OSS.label)
+        assertTrue(UpdateSource.MIRROR.labelRes != 0)
+        assertTrue(UpdateSource.DIRECT.labelRes != 0)
+        assertTrue(UpdateSource.OSS.labelRes != 0)
+        assertTrue(UpdateSource.MIRROR.labelRes != UpdateSource.DIRECT.labelRes)
+        assertTrue(UpdateSource.DIRECT.labelRes != UpdateSource.OSS.labelRes)
         assertEquals(UpdateConfig.PLACEHOLDER_HOST, "update.example.invalid")
     }
 }

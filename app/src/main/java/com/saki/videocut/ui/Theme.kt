@@ -25,15 +25,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.Appearance
+import com.saki.videocut.R
 import androidx.compose.ui.graphics.lerp
 
-/** 主题色预设。第 0 项是默认色（B 站粉）。 */
-val AccentPresets: List<Pair<String, Color>> = listOf(
-    "樱花粉" to Color(0xFFFB7299),
-    "海盐蓝" to Color(0xFF00A1D6),
-    "薄荷绿" to Color(0xFF2CB67D),
-    "暮光紫" to Color(0xFF7C5CFF),
-    "落日橙" to Color(0xFFFF8A3D)
+/** 主题色预设。第 0 项是默认色（B 站粉）。first 是名称资源 id，UI 层用 stringResource 取本地化名。 */
+val AccentPresets: List<Pair<Int, Color>> = listOf(
+    R.string.app_accent_sakura to Color(0xFFFB7299),
+    R.string.app_accent_sea to Color(0xFF00A1D6),
+    R.string.app_accent_mint to Color(0xFF2CB67D),
+    R.string.app_accent_dusk to Color(0xFF7C5CFF),
+    R.string.app_accent_sunset to Color(0xFFFF8A3D)
 )
 
 /** accentIndex 在预设范围内用预设；-1（或越界）表示「自定义颜色」，取 appearance.customAccent。 */
@@ -49,13 +50,14 @@ fun onAccentColor(accent: Color): Color {
     return if (lum > 0.6f) Color(0xFF18191C) else Color.White
 }
 
-val GradientPresets: List<Pair<String, List<Color>>> = listOf(
-    "晴空" to listOf(Color(0xFF8EC5FC), Color(0xFFE0C3FC)),
-    "樱花" to listOf(Color(0xFFFFDEE9), Color(0xFFB5FFFC)),
-    "薄荷" to listOf(Color(0xFFA8EDEA), Color(0xFFFED6E3)),
-    "晚霞" to listOf(Color(0xFFFFB199), Color(0xFFFF0844)),
-    "深海" to listOf(Color(0xFF0F2027), Color(0xFF2C5364)),
-    "极夜" to listOf(Color(0xFF232526), Color(0xFF414345))
+/** 渐变背景预设。first 是名称资源 id，UI 层用 stringResource 取本地化名。 */
+val GradientPresets: List<Pair<Int, List<Color>>> = listOf(
+    R.string.app_gradient_sky to listOf(Color(0xFF8EC5FC), Color(0xFFE0C3FC)),
+    R.string.app_gradient_sakura to listOf(Color(0xFFFFDEE9), Color(0xFFB5FFFC)),
+    R.string.app_gradient_mint to listOf(Color(0xFFA8EDEA), Color(0xFFFED6E3)),
+    R.string.app_gradient_sunset to listOf(Color(0xFFFFB199), Color(0xFFFF0844)),
+    R.string.app_gradient_deepsea to listOf(Color(0xFF0F2027), Color(0xFF2C5364)),
+    R.string.app_gradient_polar to listOf(Color(0xFF232526), Color(0xFF414345))
 )
 
 /** 卡片不透明度：让自定义背景能透出来 */

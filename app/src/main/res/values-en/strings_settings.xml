@@ -5,6 +5,11 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Follow system</string>
     <string name="settings_language_hint">The interface rebuilds right after switching; some notices and error details stay in Chinese.</string>
+    <string name="settings_language_select_title">Select language</string>
+    <string name="settings_language_name_zh_cn">简体中文</string>
+    <string name="settings_language_name_zh_tw">繁體中文</string>
+    <string name="settings_language_name_en">English</string>
+    <string name="settings_language_name_ja">日本語</string>
     <string name="settings_update">Update</string>
     <string name="settings_current_version">Current version %1$s</string>
     <string name="settings_version_code">Build %1$d</string>

@@ -8,9 +8,12 @@ import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import com.google.gson.JsonObject
 import com.saki.videocut.BuildConfig
+import com.saki.videocut.R
+import com.saki.videocut.util.LocaleManager
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.CancellationException
@@ -49,6 +52,26 @@ object UpdateManager {
     private val HEX_CHARS = "0123456789abcdef".toCharArray()
     private val UNSAFE_NAME_CHARS = Regex("[^A-Za-z0-9._-]")
 
+    /** 由 AppViewModel 初始化时注入；单测等拿不到 Context 的场景保持 null，文案退化为空串。 */
+    private var appContext: Context? = null
+
+    /** 注入应用 Context，供异常文案按当前语言取资源。 */
+    fun attach(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** 按当前应用语言取字符串资源；未注入 Context 时返回空串（不抛异常）。 */
+    internal fun str(@StringRes res: Int, vararg args: Any): String {
+        val base = appContext ?: return ""
+        val ctx = runCatching { LocaleManager.wrap(base) }.getOrDefault(base)
+        return runCatching {
+            if (args.isEmpty()) ctx.getString(res) else ctx.getString(res, *args)
+        }.getOrDefault("")
+    }
+
+    /** 更新源展示名（本地化）。 */
+    private fun sourceLabel(source: UpdateSource): String = str(source.labelRes)
+
     /** 更新专用客户端，独立于 bili / extract 包的客户端 */
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -81,20 +104,20 @@ object UpdateManager {
     suspend fun fetchVersionFrom(source: UpdateSource): UpdateInfo = withContext(Dispatchers.IO) {
         val scope = this
         if (source == UpdateSource.OSS && !UpdateConfig.isConfigured) {
-            throw UpdateException("更新服务未配置：未填写 update.host")
+            throw UpdateException(str(R.string.vm_update_err_no_host))
         }
         val url = UpdateConfig.versionUrlOf(source)
         val request = try {
             Request.Builder().url(url).get().build()
         } catch (e: IllegalArgumentException) {
-            throw UpdateException("更新地址非法：" + url)
+            throw UpdateException(str(R.string.vm_update_err_bad_url, url))
         }
         val json = try {
             executeCancellable(request) { response ->
                 if (!response.isSuccessful) {
-                    throw UpdateException("检查更新失败：HTTP " + response.code, response.code)
+                    throw UpdateException(str(R.string.vm_update_err_check_http, response.code), response.code)
                 }
-                response.body?.string() ?: throw UpdateException("检查更新失败：响应为空")
+                response.body?.string() ?: throw UpdateException(str(R.string.vm_update_err_check_empty))
             }
         } catch (e: CancellationException) {
             throw e
@@ -102,7 +125,7 @@ object UpdateManager {
             throw e
         } catch (e: IOException) {
             scope.ensureActive()
-            throw UpdateException("检查更新失败：" + (e.message ?: e.javaClass.simpleName))
+            throw UpdateException(str(R.string.vm_update_err_check_reason, e.message ?: e.javaClass.simpleName))
         }
         parseVersionJson(json)
     }
@@ -113,7 +136,7 @@ object UpdateManager {
      */
     suspend fun fetchVersionAuto(preferred: UpdateSource): Pair<UpdateInfo, UpdateSource> {
         val chain = UpdateConfig.chainFor(preferred)
-        if (chain.isEmpty()) throw UpdateException("检查更新失败：没有可用的更新源")
+        if (chain.isEmpty()) throw UpdateException(str(R.string.vm_update_err_no_source))
         val errors = ArrayList<String>()
         for (source in chain) {
             try {
@@ -121,12 +144,11 @@ object UpdateManager {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                errors.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+                errors.add(str(R.string.vm_update_err_source_failed, sourceLabel(source), e.message ?: e.javaClass.simpleName))
             }
         }
         throw UpdateException(
-            "检查更新失败：已尝试 " + chain.joinToString("、") { it.label } +
-                "；" + errors.joinToString("；")
+            str(R.string.vm_update_err_check_tried, chain.joinToString(str(R.string.vm_sep_enum)) { sourceLabel(it) }, errors.joinToString(str(R.string.vm_sep_items)))
         )
     }
 
@@ -139,28 +161,28 @@ object UpdateManager {
 
     /** 解析 version.json；缺字段、类型不对、versionCode <= 0、apkUrl 不以 http 开头都抛 [UpdateException] */
     internal fun parseVersionJson(json: String): UpdateInfo {
-        if (json.isBlank()) throw UpdateException("版本信息为空")
+        if (json.isBlank()) throw UpdateException(str(R.string.vm_update_err_version_empty))
         val root = try {
             JsonParser.parseString(json)
         } catch (e: Exception) {
-            throw UpdateException("版本信息解析失败：" + (e.message ?: e.javaClass.simpleName))
+            throw UpdateException(str(R.string.vm_update_err_version_parse, e.message ?: e.javaClass.simpleName))
         }
         if (root == null || !root.isJsonObject) {
-            throw UpdateException("版本信息格式错误：根节点不是 JSON 对象")
+            throw UpdateException(str(R.string.vm_update_err_version_not_object))
         }
         val obj = root.asJsonObject
 
         val versionCode = requireInt(obj, "versionCode")
-        if (versionCode <= 0) throw UpdateException("版本信息非法：versionCode=" + versionCode)
+        if (versionCode <= 0) throw UpdateException(str(R.string.vm_update_err_bad_version_code, versionCode))
 
         val versionName = requireString(obj, "versionName")
         val apkUrl = requireString(obj, "apkUrl")
         if (!apkUrl.startsWith("http", ignoreCase = true)) {
-            throw UpdateException("版本信息非法：apkUrl 必须以 http 开头")
+            throw UpdateException(str(R.string.vm_update_err_bad_apk_url))
         }
         val sha256 = requireString(obj, "sha256")
         val size = optionalLong(obj, "size", 0L)
-        if (size < 0L) throw UpdateException("版本信息非法：size=" + size)
+        if (size < 0L) throw UpdateException(str(R.string.vm_update_err_bad_size, size))
         val changelog = optionalString(obj, "changelog", "")
         val force = optionalBoolean(obj, "force", false)
 
@@ -242,19 +264,19 @@ object UpdateManager {
         val scope = this
         val dir = File(context.cacheDir, UPDATE_DIR)
         if (!dir.isDirectory && !dir.mkdirs()) {
-            throw UpdateException("无法创建更新目录：" + dir.absolutePath)
+            throw UpdateException(str(R.string.vm_update_err_mkdir, dir.absolutePath))
         }
         val target = File(dir, APK_PREFIX + safeVersionName(info.versionName) + APK_SUFFIX)
         val part = File(dir, target.name + PART_SUFFIX)
         if (target.exists()) target.delete()
 
         val chain = UpdateConfig.chainFor(preferred)
-        if (chain.isEmpty()) throw UpdateException("下载失败：没有可用的更新源")
+        if (chain.isEmpty()) throw UpdateException(str(R.string.vm_update_err_download_no_source))
 
         val expected = info.sha256.trim()
         if (expected.isEmpty()) {
             part.delete()
-            throw UpdateException("校验失败：版本信息缺少 sha256")
+            throw UpdateException(str(R.string.vm_update_err_missing_sha256))
         }
 
         var resumedAny = false
@@ -281,22 +303,21 @@ object UpdateManager {
                         // 保留 .part，下次可以续传
                         throw e
                     } catch (e: UpdateException) {
-                        failures.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+                        failures.add(str(R.string.vm_update_err_source_failed, sourceLabel(source), e.message ?: e.javaClass.simpleName))
                         break
                     } catch (e: IOException) {
                         scope.ensureActive()
-                        failures.add(source.label + "：" + (e.message ?: e.javaClass.simpleName))
+                        failures.add(str(R.string.vm_update_err_source_failed, sourceLabel(source), e.message ?: e.javaClass.simpleName))
                         break
                     } catch (e: IllegalArgumentException) {
-                        failures.add(source.label + "：地址非法")
+                        failures.add(str(R.string.vm_update_err_source_bad_url, sourceLabel(source)))
                         break
                     }
                 }
             }
             if (!done) {
                 throw UpdateException(
-                    "下载失败：已尝试 " + chain.joinToString("、") { it.label } +
-                        "；" + failures.joinToString("；")
+                    str(R.string.vm_update_err_download_tried, chain.joinToString(str(R.string.vm_sep_enum)) { sourceLabel(it) }, failures.joinToString(str(R.string.vm_sep_items)))
                 )
             }
 
@@ -311,7 +332,7 @@ object UpdateManager {
             }
             part.delete()
             target.delete()
-            throw UpdateException("校验失败：期望 " + expected + "，实际 " + actual)
+            throw UpdateException(str(R.string.vm_update_err_sha_mismatch, expected, actual))
         }
 
         // 安装前签名一致性自检：SHA-256 与安装包同源，只能防传输损坏；
@@ -321,22 +342,22 @@ object UpdateManager {
             SignatureVerdict.MISMATCH -> {
                 part.delete()
                 target.delete()
-                throw UpdateException("签名不同，需卸载后重装")
+                throw UpdateException(str(R.string.vm_update_err_signature_diff))
             }
             SignatureVerdict.UNKNOWN -> {
                 part.delete()
                 target.delete()
-                throw UpdateException("无法读取更新包签名，已取消安装")
+                throw UpdateException(str(R.string.vm_update_err_signature_unreadable))
             }
         }
 
         if (target.exists() && !target.delete()) {
             part.delete()
-            throw UpdateException("无法替换旧更新包：" + target.absolutePath)
+            throw UpdateException(str(R.string.vm_update_err_replace_failed, target.absolutePath))
         }
         if (!part.renameTo(target)) {
             part.delete()
-            throw UpdateException("无法保存更新包：" + target.absolutePath)
+            throw UpdateException(str(R.string.vm_update_err_save_failed, target.absolutePath))
         }
         target
     }
@@ -357,7 +378,7 @@ object UpdateManager {
         return executeCancellable(builder.get().build()) { response ->
             val code = response.code
             if (code != 200 && code != 206 && code != 416) {
-                throw UpdateException("下载失败：HTTP " + code, code)
+                throw UpdateException(str(R.string.vm_update_err_download_http, code), code)
             }
             when (resumePlan(existing, code, expectedSize).action) {
                 ResumeAction.COMPLETE -> {
@@ -393,7 +414,7 @@ object UpdateManager {
         expectedSize: Long,
         onProgress: (Long, Long) -> Unit
     ) {
-        val body = response.body ?: throw UpdateException("下载失败：响应为空")
+        val body = response.body ?: throw UpdateException(str(R.string.vm_update_err_download_empty))
         val contentLength = body.contentLength()
         val total = if (contentLength > 0L) startAt + contentLength else expectedSize
         var downloaded = startAt
@@ -417,7 +438,7 @@ object UpdateManager {
             }
         }
         onProgress(downloaded, if (total > 0L) total else downloaded)
-        if (downloaded <= 0L) throw UpdateException("下载失败：文件为空")
+        if (downloaded <= 0L) throw UpdateException(str(R.string.vm_update_err_download_empty_file))
     }
 
     /** 删除 cacheDir/update 下所有 .apk / .part（启动时调用） */
@@ -581,14 +602,14 @@ object UpdateManager {
     private fun primitive(obj: JsonObject, name: String): JsonPrimitive? {
         val element = obj.get(name) ?: return null
         if (element.isJsonNull) return null
-        if (!element.isJsonPrimitive) throw UpdateException("版本信息字段类型错误：" + name)
+        if (!element.isJsonPrimitive) throw UpdateException(str(R.string.vm_update_err_field_type, name))
         return element.asJsonPrimitive
     }
 
     private fun requireString(obj: JsonObject, name: String): String {
-        val prim = primitive(obj, name) ?: throw UpdateException("版本信息缺字段：" + name)
+        val prim = primitive(obj, name) ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name))
         val value = prim.asString.trim()
-        if (value.isEmpty()) throw UpdateException("版本信息字段为空：" + name)
+        if (value.isEmpty()) throw UpdateException(str(R.string.vm_update_err_field_empty, name))
         return value
     }
 
@@ -598,7 +619,7 @@ object UpdateManager {
     }
 
     private fun requireInt(obj: JsonObject, name: String): Int {
-        val prim = primitive(obj, name) ?: throw UpdateException("版本信息缺字段：" + name)
+        val prim = primitive(obj, name) ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name))
         val text = prim.asString.trim()
         return text.toIntOrNull()
             ?: text.toDoubleOrNull()?.let { d ->
@@ -608,7 +629,7 @@ object UpdateManager {
                     null
                 }
             }
-            ?: throw UpdateException("版本信息非法：" + name + "=" + text)
+            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text))
     }
 
     private fun optionalLong(obj: JsonObject, name: String, defaultValue: Long): Long {
@@ -622,7 +643,7 @@ object UpdateManager {
                     null
                 }
             }
-            ?: throw UpdateException("版本信息非法：" + name + "=" + text)
+            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text))
     }
 
     private fun optionalBoolean(obj: JsonObject, name: String, defaultValue: Boolean): Boolean {
@@ -632,10 +653,10 @@ object UpdateManager {
             return when (prim.asString.trim().lowercase()) {
                 "true" -> true
                 "false" -> false
-                else -> throw UpdateException("版本信息非法：" + name + "=" + prim.asString)
+                else -> throw UpdateException(str(R.string.vm_update_err_field_invalid, name, prim.asString))
             }
         }
-        throw UpdateException("版本信息非法：" + name + "=" + prim.asString)
+        throw UpdateException(str(R.string.vm_update_err_field_invalid, name, prim.asString))
     }
 }
 

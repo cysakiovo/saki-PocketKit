@@ -1,8 +1,11 @@
 package com.saki.videocut.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -78,10 +82,17 @@ private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
 /** 源码仓库地址 */
 private const val REPO_URL = "https://github.com/cysakiovo/saki-videocut"
 
+/** 「关于」区块的本地记忆用 SharedPreferences（只存展开 / 收起状态，不碰 SettingsStore） */
+private const val ABOUT_PREFS_NAME = "saki_videocut_about"
+
+/** 「个人开发者的话」是否展开；默认收起，用户主动展开 / 收起后记住 */
+private const val KEY_ABOUT_DEV_NOTE = "about_dev_note_expanded"
+
 private data class ThanksItem(
     val name: String,
     val author: String,
-    val usage: String,
+    /** 用途说明的字符串资源 id（about_thanks_usage_*） */
+    val usageRes: Int,
     val license: String
 )
 
@@ -89,115 +100,115 @@ private val Thanks: List<ThanksItem> = listOf(
     ThanksItem(
         "bilibili-API-collect",
         "SocialSisterYi",
-        "B 站接口文档与 wbi 签名算法配方参考（原仓库已停止维护）",
+        R.string.about_thanks_usage_1,
         "CC-BY-NC-4.0"
     ),
     ThanksItem(
         "bilibili-api-collect（fork）",
         "afiuh",
-        "原仓库删库后仍在参考的接口文档镜像",
+        R.string.about_thanks_usage_2,
         "CC-BY-NC-4.0"
     ),
     ThanksItem(
         "yt-dlp",
-        "pukkandan（作者）与 Grub4K、bashonly、coletdjnz（维护者）",
-        "wbi 签名核对、多平台解析与字幕提取流程参考",
+        "pukkandan (author), Grub4K, bashonly, coletdjnz (maintainers)",
+        R.string.about_thanks_usage_3,
         "Unlicense"
     ),
     ThanksItem(
         "yutto",
         "Nyakku Shigure（yutto-dev）",
-        "wbi 签名核对与 B 站下载流程参考",
+        R.string.about_thanks_usage_4,
         "GPL-3.0"
     ),
     ThanksItem(
         "bilimiao2",
         "10miaomiao",
-        "字幕地址 https 修正等播放实现参考",
+        R.string.about_thanks_usage_5,
         "GPL-3.0"
     ),
     ThanksItem(
         "BBDown",
         "nilaoda",
-        "字幕接口与下载流程调研对照",
+        R.string.about_thanks_usage_6,
         "MIT"
     ),
     ThanksItem(
         "AndroidX Media3（ExoPlayer / Transformer）",
         "Google AndroidX",
-        "在线预览播放、音视频流合并与剪辑转码",
+        R.string.about_thanks_usage_7,
         "Apache-2.0"
     ),
     ThanksItem(
         "OkHttp",
         "Square",
-        "网络请求与接口调用",
+        R.string.about_thanks_usage_8,
         "Apache-2.0"
     ),
     ThanksItem(
         "Gson",
         "Google",
-        "接口返回 JSON 解析",
+        R.string.about_thanks_usage_9,
         "Apache-2.0"
     ),
     ThanksItem(
         "kotlinx.coroutines",
         "JetBrains",
-        "异步任务与后台下载调度",
+        R.string.about_thanks_usage_10,
         "Apache-2.0"
     ),
     ThanksItem(
         "Jetpack Compose / Material3",
         "Google AndroidX",
-        "界面与主题",
+        R.string.about_thanks_usage_11,
         "Apache-2.0"
     ),
     ThanksItem(
         "ncnn",
         "Tencent",
-        "补帧 / 超分推理后端（当前构建为 CPU 推理）",
+        R.string.about_thanks_usage_12,
         "BSD 3-Clause"
     ),
     ThanksItem(
         "rife-ncnn-vulkan",
         "nihui",
-        "RIFE 补帧模型的 ncnn 实现与权重",
+        R.string.about_thanks_usage_13,
         "MIT"
     ),
     ThanksItem(
         "Practical-RIFE",
         "hzwer",
-        "RIFE v4.6 补帧模型权重",
+        R.string.about_thanks_usage_14,
         "MIT"
     ),
     ThanksItem(
         "Real-ESRGAN",
         "Xintao Wang",
-        "realesr-general-x4v3 超分模型权重",
+        R.string.about_thanks_usage_15,
         "BSD 3-Clause"
     ),
     ThanksItem(
         "realesrgan-mobile",
         "Ibrahim Ghadre",
-        "上述超分权重的 ncnn 转换版本",
+        R.string.about_thanks_usage_16,
         "MIT"
     ),
     ThanksItem(
         "android/snippets",
         "Android Open Source Project",
-        "共享轴转场动效参考",
+        R.string.about_thanks_usage_17,
         "Apache-2.0"
     ),
     ThanksItem(
         "Coil",
         "Coil Contributors",
-        "图片加载思路参考：内存 LRU、并发请求去重、磁盘缓存淘汰（仅借鉴思路，未引入依赖）",
+        R.string.about_thanks_usage_18,
         "Apache-2.0"
     ),
     ThanksItem(
         "nowinandroid",
         "Google / Android Open Source Project",
-        "列表稳定 key、不可变数据标注与首帧后延后重活写法参考",
+        R.string.about_thanks_usage_19,
         "Apache-2.0"
     )
 )
@@ -220,6 +231,14 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
     val settingsStore = remember(context) { SettingsStore(context) }
     var privacyExpanded by remember { mutableStateOf(settingsStore.credentialPrivacyExpanded) }
 
+    // 「关于」里「个人开发者的话」：默认收起，用户主动展开 / 收起后记住（存本机，不改 ViewModel）
+    val aboutPrefs = remember(context) {
+        context.getSharedPreferences(ABOUT_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+    var devNoteExpanded by remember {
+        mutableStateOf(aboutPrefs.getBoolean(KEY_ABOUT_DEV_NOTE, false))
+    }
+
     // SESSDATA 加密读写状态：Keystore 不可用 / 解密失败时按未登录处理，并提示用户重填
     var credentialIssue by remember { mutableStateOf(settingsStore.sessdataStatus()) }
 
@@ -231,7 +250,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }.onFailure {
-            vm.notify("没找到能打开链接的浏览器，请复制链接后手动打开")
+            vm.notify(context.getString(R.string.about_repo_open_failed))
         }
     }
 
@@ -241,19 +260,19 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(pad),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                SectionCard("账号") {
+                SectionCard(stringResource(R.string.profile_account_section)) {
                     OutlinedTextField(
                         value = state.sessdata,
                         onValueChange = {
                             vm.setSessdata(it)
                             credentialIssue = settingsStore.sessdataStatus()
                         },
-                        label = { Text("SESSDATA（可选，仅 B 站高清用）") },
-                        placeholder = { Text("粘进来就好，不填也行") },
+                        label = { Text(stringResource(R.string.profile_sessdata_label)) },
+                        placeholder = { Text(stringResource(R.string.profile_sessdata_placeholder)) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         visualTransformation = if (showSess) {
@@ -269,7 +288,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                                     } else {
                                         Icons.Outlined.Visibility
                                     },
-                                    contentDescription = if (showSess) "隐藏" else "显示"
+                                    contentDescription = if (showSess) stringResource(R.string.profile_sessdata_cd_hide) else stringResource(R.string.profile_sessdata_cd_show)
                                 )
                             }
                         },
@@ -279,9 +298,9 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (credentialIssue == SessdataIssue.READ_FAILED) {
-                                "本机安全存储不可用，或已保存的 SESSDATA 解密失败，当前按未登录处理，请重新填写 SESSDATA。"
+                                stringResource(R.string.profile_sessdata_issue_read_failed)
                             } else {
-                                "本机安全存储不可用，SESSDATA 没能加密保存，请重新填写。"
+                                stringResource(R.string.profile_sessdata_issue_save_failed)
                             },
                             style = hintStyle,
                             color = MaterialTheme.colorScheme.error
@@ -289,8 +308,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "只有 B 站高清才需要它：浏览器登录 bilibili.com，按 F12 → Application → Cookies，" +
-                            "复制 SESSDATA 的值粘进来。填了才有 1080P 及以上清晰度，不填最高 480P 也够看。",
+                        text = stringResource(R.string.profile_sessdata_hint),
                         style = hintStyle,
                         color = hintColor
                     )
@@ -314,7 +332,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "隐私与安全",
+                            text = stringResource(R.string.profile_privacy_title),
                             style = hintStyle,
                             color = hintColor,
                             modifier = Modifier.weight(1f)
@@ -325,7 +343,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             } else {
                                 Icons.Filled.ExpandMore
                             },
-                            contentDescription = if (privacyExpanded) "收起" else "展开",
+                            contentDescription = if (privacyExpanded) stringResource(R.string.error_detail_collapse) else stringResource(R.string.error_detail_expand),
                             tint = hintColor,
                             modifier = Modifier.size(18.dp)
                         )
@@ -334,26 +352,19 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，我们也不收集、不统计；" +
-                                    "它只在你解析 B 站高清时，随请求发给 B 站官方接口。" +
-                                    "本机保存时用 Android 密钥库（AndroidKeyStore）做 AES/GCM 加密存储，密钥不出本机；" +
-                                    "应用已关闭系统备份（allowBackup=false），SESSDATA 不参与任何备份与迁移。" +
-                                    "卸载应用或清除应用数据即可彻底删除。",
+                                text = stringResource(R.string.profile_privacy_storage),
                                 style = hintStyle,
                                 color = hintColor
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "SESSDATA 相当于你 B 站账号的登录凭证。如果泄露，不法分子可能冒用你的账号发布内容、群发私信、" +
-                                    "刷赞刷量，甚至用来从事违法行为，账号本人往往要承担后果。所以不要把它发到群里、截图分享，" +
-                                    "也不要填进来历不明的应用。",
+                                text = stringResource(R.string.profile_privacy_risk),
                                 style = hintStyle,
                                 color = hintColor
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "一旦怀疑泄露，请立刻在 B 站「设置 → 安全中心」退出全部登录设备、修改密码并开启二次验证，" +
-                                    "检查账号有没有异常动态；如果已经被盗用或情况严重，请尽快联系 B 站客服申诉处理。",
+                                text = stringResource(R.string.profile_privacy_leak_action),
                                 style = hintStyle,
                                 color = hintColor
                             )
@@ -374,16 +385,16 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("个性化", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.personalize_title), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "外观 · 背景 · 导航 · 沉浸式",
+                                text = stringResource(R.string.profile_personalize_desc),
                                 style = hintStyle,
                                 color = hintColor
                             )
                         }
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "进入个性化",
+                            contentDescription = stringResource(R.string.profile_personalize_cd),
                             tint = hintColor
                         )
                     }
@@ -421,7 +432,7 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
 
 
                         item {
-                SectionCard("关于") {
+                SectionCard(stringResource(R.string.about_section_title)) {
                     var copied by remember { mutableStateOf(false) }
                     LaunchedEffect(copied) {
                         if (copied) {
@@ -437,24 +448,24 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             onClick = { showNotice = true },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("查看公告")
+                            Text(stringResource(R.string.about_notice_button))
                         }
                         OutlinedButton(
                             onClick = { showSecurity = true },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("安全声明")
+                            Text(stringResource(R.string.about_security_button))
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Bug 反馈 / 交流群", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.about_feedback_title), style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "QQ 群：" + FEEDBACK_QQ,
+                            text = stringResource(R.string.about_feedback_qq_label, FEEDBACK_QQ),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -462,105 +473,170 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             onClick = {
                                 clipboard.setText(AnnotatedString(FEEDBACK_QQ))
                                 copied = true
-                                vm.notify("已复制群号 " + FEEDBACK_QQ)
+                                vm.notify(context.getString(R.string.about_feedback_copy_toast, FEEDBACK_QQ))
                             }
                         ) {
-                            Text(if (copied) "已复制" else "复制群号")
+                            Text(stringResource(if (copied) R.string.about_feedback_copied else R.string.about_feedback_copy))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "进群验证请完整填写应用名称：saki-VideoCut（注意区分大小写）",
+                        text = stringResource(R.string.about_feedback_verify_hint),
                         style = hintStyle,
                         color = hintColor
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("个人开发者说明", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "本应用是个人开发作品，仅供学习交流使用。\n" +
-                            "软件完全免费，不收集、不上传任何个人信息，你填写的内容只保存在本机。\n" +
-                            "解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。\n" +
-                            "遇到解析失效或 Bug，欢迎进群反馈，我会在业余时间处理。",
-                        style = hintStyle,
-                        color = hintColor
+                    // 「个人开发者的话」：默认收起，只留一行标题 + 展开提示；展开后才是说明、仓库、求 Star 与鸣谢名单
+                    val devNoteArrow by animateFloatAsState(
+                        targetValue = if (devNoteExpanded) 180f else 0f,
+                        animationSpec = tween(220),
+                        label = "devNoteArrow"
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("源码仓库", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { openRepo() },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = REPO_URL,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 6.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                clipboard.setText(AnnotatedString(REPO_URL))
-                                vm.notify("已复制仓库地址")
-                            }
-                        ) {
-                            Text("复制链接")
-                        }
-                    }
-                    Text(
-                        text = "ฅ^•ﻌ•^ฅ 如果它帮到你了，就去仓库点个 Star 吧，星星越多主人更新越有劲喵~",
-                        style = hintStyle,
-                        color = hintColor
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    var thanksExpanded by remember { mutableStateOf(false) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { thanksExpanded = !thanksExpanded }
+                            .clickable {
+                                devNoteExpanded = !devNoteExpanded
+                                aboutPrefs.edit()
+                                    .putBoolean(KEY_ABOUT_DEV_NOTE, devNoteExpanded)
+                                    .apply()
+                            }
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("鸣谢名单", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = if (thanksExpanded) "点击收起" else "点击展开",
-                                style = hintStyle,
-                                color = hintColor
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.about_dev_note_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (devNoteExpanded) R.string.about_dev_note_collapse
+                                else R.string.about_dev_note_expand
+                            ),
+                            style = hintStyle,
+                            color = hintColor,
+                            modifier = Modifier.weight(1f)
+                        )
                         Icon(
-                            imageVector = if (thanksExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (thanksExpanded) "收起鸣谢名单" else "展开鸣谢名单",
-                            tint = hintColor
+                            imageVector = Icons.Filled.ExpandMore,
+                            contentDescription = stringResource(
+                                if (devNoteExpanded) R.string.about_dev_note_cd_collapse
+                                else R.string.about_dev_note_cd_expand
+                            ),
+                            tint = hintColor,
+                            modifier = Modifier.rotate(devNoteArrow)
                         )
                     }
-                    AnimatedVisibility(visible = thanksExpanded) {
+                    AnimatedVisibility(visible = devNoteExpanded) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Thanks.forEach { t ->
-                                Text(
-                                    text = "${t.name} — ${t.author}",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Text(
-                                    text = "${t.usage}（${t.license}）",
-                                    style = hintStyle,
-                                    color = hintColor
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                            }
                             Text(
-                                text = "以上均为其各自作者的作品，本应用仅参考/使用其成果，感谢开源。",
+                                text = stringResource(R.string.about_dev_note_body),
                                 style = hintStyle,
                                 color = hintColor
                             )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(R.string.about_repo_title),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { openRepo() },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = REPO_URL,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 6.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(REPO_URL))
+                                        vm.notify(context.getString(R.string.about_repo_copy_toast))
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.about_repo_copy))
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.about_star_note),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            var thanksExpanded by rememberSaveable { mutableStateOf(false) }
+                            val thanksArrow by animateFloatAsState(
+                                targetValue = if (thanksExpanded) 180f else 0f,
+                                animationSpec = tween(220),
+                                label = "thanksArrow"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { thanksExpanded = !thanksExpanded }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.about_thanks_title),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (thanksExpanded) R.string.about_thanks_collapse
+                                        else R.string.about_thanks_expand
+                                    ),
+                                    style = hintStyle,
+                                    color = hintColor,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Filled.ExpandMore,
+                                    contentDescription = stringResource(
+                                        if (thanksExpanded) R.string.about_thanks_cd_collapse
+                                        else R.string.about_thanks_cd_expand
+                                    ),
+                                    tint = hintColor,
+                                    modifier = Modifier.rotate(thanksArrow)
+                                )
+                            }
+                            AnimatedVisibility(visible = thanksExpanded) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Thanks.forEach { t ->
+                                        Text(
+                                            text = "${t.name} — ${t.author}",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.about_thanks_usage_format,
+                                                stringResource(t.usageRes),
+                                                t.license
+                                            ),
+                                            style = hintStyle,
+                                            color = hintColor
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.about_thanks_footer),
+                                        style = hintStyle,
+                                        color = hintColor
+                                    )
+                                }
+                            }
                         }
                     }
                 }

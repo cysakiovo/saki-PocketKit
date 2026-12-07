@@ -45,32 +45,10 @@ fun platformColor(id: String): Color = when (id) {
 
 /**
  * 平台缩写（1~2 个字符），用于小徽标。
+ * 本地化短名统一走 PlatformNames.shortName()（ASCII 平台用固定缩写，其余取本地化名首字）。
  */
-fun platformShort(p: Platform): String = when (p.id) {
-    "bili" -> "B"
-    "kuaishou" -> "快"
-    "douyin" -> "抖"
-    "tencent" -> "腾"
-    "iqiyi" -> "爱"
-    "youku" -> "优"
-    "mgtv" -> "芒"
-    "sohu" -> "搜"
-    "weibo" -> "微"
-    "xhs" -> "红"
-    "youtube" -> "YT"
-    "twitter" -> "X"
-    "tiktok" -> "TT"
-    "instagram" -> "IG"
-    "facebook" -> "FB"
-    "vimeo" -> "V"
-    "cctv" -> "央"
-    "pipixia" -> "皮"
-    "acfun" -> "A"
-    "zhihu" -> "知"
-    "haokan" -> "好"
-    "generic" -> "网"
-    else -> p.label.take(1).ifBlank { "?" }
-}
+@Composable
+fun platformShort(p: Platform): String = p.shortName()
 
 /**
  * 平台图标资源（res/drawable-nodpi/plat_<id>.png）。
@@ -114,7 +92,7 @@ fun platformIconRes(id: String): Int = when (id) {
 fun PlatformBadge(platform: Platform, size: Dp = 20.dp, modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(platformIconRes(platform.id)),
-        contentDescription = platform.label,
+        contentDescription = platform.displayName(),
         contentScale = ContentScale.Crop,
         modifier = modifier
             .size(size)

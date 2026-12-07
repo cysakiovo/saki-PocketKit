@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ProfileScreen.kt: About section -->
+    <string name="about_section_title">About</string>
+    <string name="about_notice_button">Announcements</string>
+    <string name="about_security_button">Security statement</string>
+    <string name="about_feedback_title">Bug reports / Community group</string>
+    <string name="about_feedback_qq_label">QQ group: %1$s</string>
+    <string name="about_feedback_copy">Copy group number</string>
+    <string name="about_feedback_copied">Copied</string>
+    <string name="about_feedback_copy_toast">Group number copied: %1$s</string>
+    <string name="about_feedback_verify_hint">To pass the group verification, enter the full app name: saki-VideoCut (case-sensitive)</string>
+
+    <!-- Developer note: collapsed by default, remembers the user choice -->
+    <string name="about_dev_note_title">A note from the developer</string>
+    <string name="about_dev_note_expand">Expand</string>
+    <string name="about_dev_note_collapse">Collapse</string>
+    <string name="about_dev_note_cd_expand">Expand the developer note</string>
+    <string name="about_dev_note_cd_collapse">Collapse the developer note</string>
+    <string name="about_dev_note_body">This app is a personal project made for learning and sharing.\nIt is completely free and collects or uploads no personal data; whatever you enter stays on this device.\nParsing relies on the public APIs of each platform, so availability may change when those platforms change their policies.\nIf parsing breaks or you find a bug, feel free to report it in the group. I handle these in my spare time.</string>
+
+    <string name="about_repo_title">Source repository</string>
+    <string name="about_repo_copy">Copy link</string>
+    <string name="about_repo_copy_toast">Repository URL copied</string>
+    <string name="about_repo_open_failed">No browser found to open the link. Copy the link and open it manually.</string>
+    <string name="about_star_note">If this app has been useful to you, a Star on the repository would be very welcome. I develop it alone, and Stars are what keep me going: the more of them, the more motivation I have to keep updating.</string>
+
+    <string name="about_thanks_title">Acknowledgements</string>
+    <string name="about_thanks_expand">Tap to expand</string>
+    <string name="about_thanks_collapse">Tap to collapse</string>
+    <string name="about_thanks_cd_expand">Expand acknowledgements</string>
+    <string name="about_thanks_cd_collapse">Collapse acknowledgements</string>
+    <string name="about_thanks_usage_format">%1$s (%2$s)</string>
+    <string name="about_thanks_footer">All of the above are works of their respective authors. This app only references or uses their results. Thanks to the open-source community.</string>
+
+    <!-- Usage notes of the acknowledgement entries, in the same order as the Thanks list in ProfileScreen.kt -->
+    <string name="about_thanks_usage_1">Reference for the Bilibili API docs and the wbi signature recipe (the original repository is no longer maintained)</string>
+    <string name="about_thanks_usage_2">Mirror of the API docs still referenced after the original repository was taken down</string>
+    <string name="about_thanks_usage_3">Reference for wbi signature verification, multi-platform parsing and subtitle extraction</string>
+    <string name="about_thanks_usage_4">Reference for wbi signature verification and the Bilibili download flow</string>
+    <string name="about_thanks_usage_5">Reference for playback details such as fixing subtitle URLs to https</string>
+    <string name="about_thanks_usage_6">Used for comparison while researching the subtitle API and the download flow</string>
+    <string name="about_thanks_usage_7">Online preview playback, audio and video stream merging, clip transcoding</string>
+    <string name="about_thanks_usage_8">Network requests and API calls</string>
+    <string name="about_thanks_usage_9">Parsing JSON returned by the APIs</string>
+    <string name="about_thanks_usage_10">Asynchronous tasks and background download scheduling</string>
+    <string name="about_thanks_usage_11">UI and theming</string>
+    <string name="about_thanks_usage_12">Inference backend for frame interpolation and upscaling (this build runs on CPU)</string>
+    <string name="about_thanks_usage_13">ncnn implementation and weights of the RIFE interpolation model</string>
+    <string name="about_thanks_usage_14">Weights of the RIFE v4.6 interpolation model</string>
+    <string name="about_thanks_usage_15">Weights of the realesr-general-x4v3 upscaling model</string>
+    <string name="about_thanks_usage_16">ncnn conversion of the upscaling weights above</string>
+    <string name="about_thanks_usage_17">Reference for the shared-axis transition animation</string>
+    <string name="about_thanks_usage_18">Reference for image loading ideas: in-memory LRU, request deduplication, disk cache eviction (ideas only, no dependency used)</string>
+    <string name="about_thanks_usage_19">Reference for stable list keys, immutable data annotations and deferring heavy work after the first frame</string>
+</resources>

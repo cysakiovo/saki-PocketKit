@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_background_run">バックグラウンドで実行</string>
+    <string name="task_kind_download">ダウンロード</string>
+    <string name="task_kind_parse">解析</string>
+    <string name="task_kind_enhance">補間</string>
+    <string name="task_kind_export">書き出し</string>
+    <string name="task_kind_import">取り込み</string>
+    <string name="task_kind_other">タスク</string>
+    <string name="task_float_title">バックグラウンドタスクのフロート</string>
+    <string name="task_float_desc">実行中のタスクを小さな吹き出しに縮めて他の画面を見られます。タップで戻り、長押しで取り消します</string>
+    <string name="task_float_snap_title">画面の端に自動吸着</string>
+    <string name="task_float_snap_desc">指を離すと近い側の左右の端に張り付きます</string>
+</resources>

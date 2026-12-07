@@ -74,7 +74,10 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saki.videocut.AppViewModel
+import com.saki.videocut.ErrorInfo
 import com.saki.videocut.R
+import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.util.ErrorKind
 import com.saki.videocut.PlaySource
 import com.saki.videocut.UiState
 import com.saki.videocut.media.LocalFileInfo
@@ -90,14 +93,19 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
     val configuration = LocalConfiguration.current
     // 横屏：左播放器 + 右信息栏；竖屏：上播放器 + 下信息
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var error by remember(source) { mutableStateOf<String?>(null) }
+    var error by remember(source) { mutableStateOf<ErrorInfo?>(null) }
     var fullscreen by remember(source) { mutableStateOf(false) }
 
     val player = remember(source) {
         ExoPlayer.Builder(context).build().apply {
             addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
-                    error = "播放失败：" + (e.cause?.message ?: e.message ?: e.errorCodeName)
+                    error = ErrorCatalog.fromThrowable(
+                        context,
+                        e,
+                        ErrorCatalog.SOURCE_PLAYER,
+                        ErrorCatalog.stageLabel(context, R.string.error_stage_playback)
+                    )
                 }
             })
         }
@@ -139,7 +147,12 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
             player.prepare()
             player.playWhenReady = true
         } else {
-            error = "没有可播放的地址"
+            error = ErrorCatalog.fromKind(
+                context,
+                ErrorKind.NO_PLAYABLE_URL,
+                ErrorCatalog.SOURCE_PLAYER,
+                ErrorCatalog.stageLabel(context, R.string.error_stage_playback)
+            )
         }
     }
 
@@ -312,7 +325,7 @@ private fun PageSwitchCard(source: PlaySource, state: UiState, vm: AppViewModel)
 @Composable
 private fun PlayerArea(
     player: ExoPlayer,
-    error: String?,
+    error: ErrorInfo?,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     modifier: Modifier
@@ -330,10 +343,8 @@ private fun PlayerArea(
         )
         val err = error
         if (err != null) {
-            Text(
-                text = err,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
+            ErrorBar(
+                info = err,
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(16.dp)
@@ -396,8 +407,9 @@ private fun PlayerInfo(source: PlaySource, state: UiState) {
         ) {
             Text(info.title, style = MaterialTheme.typography.titleLarge, color = onBg)
 
+            val platformName = info.platform.displayName()
             val meta = buildString {
-                append(info.platform.label)
+                append(platformName)
                 if (info.ownerName.isNotBlank()) append(" · ").append(info.ownerName)
                 if (info.durationSec > 0) append(" · ").append(formatDuration(info.durationSec * 1000L))
                 if (info.pages.size > 1) {

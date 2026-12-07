@@ -153,7 +153,7 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                                 FilterChip(
                                     selected = activeSource == id,
                                     onClick = { vm.setHistorySource(id) },
-                                    label = { Text(Platform.fromId(id).label) }
+                                    label = { Text(Platform.fromId(id).displayName()) }
                                 )
                             }
                         }
@@ -314,11 +314,12 @@ private fun HistoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                val platformName = Platform.fromId(entry.platform).displayName()
                 Text(
                     text = buildString {
                         append(entry.ownerName)
                         append(" · ")
-                        append(Platform.fromId(entry.platform).label)
+                        append(platformName)
                         append(" · ")
                         append(entry.bvid)
                         if (entry.pageCount > 1) {
@@ -400,20 +401,17 @@ private fun EmptyHint(text: String) {
     }
 }
 
+@Composable
 private fun relativeTime(ts: Long): String {
     val diff = System.currentTimeMillis() - ts
     return when {
-        diff < 60_000L -> "刚刚"
-        diff < 3_600_000L -> (diff / 60_000L).toString() + " 分钟前"
-        diff < 86_400_000L -> (diff / 3_600_000L).toString() + " 小时前"
+        diff < 60_000L -> stringResource(R.string.app_time_just_now)
+        diff < 3_600_000L -> stringResource(R.string.app_time_minutes_ago, (diff / 60_000L).toInt())
+        diff < 86_400_000L -> stringResource(R.string.app_time_hours_ago, (diff / 3_600_000L).toInt())
         else -> SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(ts))
     }
 }
 
-/** 排序键的本地化文案（枚举自带的 label 仍是中文，只在 UI 层取资源）。 */
+/** 排序键的本地化文案（直接用枚举自带的 labelRes 资源 id）。 */
 @Composable
-private fun sortLabel(key: HistorySortKey): String = when (key) {
-    HistorySortKey.TIME -> stringResource(R.string.history_sort_time)
-    HistorySortKey.DURATION -> stringResource(R.string.history_sort_duration)
-    HistorySortKey.SIZE -> stringResource(R.string.history_sort_size)
-}
+private fun sortLabel(key: HistorySortKey): String = stringResource(key.labelRes)

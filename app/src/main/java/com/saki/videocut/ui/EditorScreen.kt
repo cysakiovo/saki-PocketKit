@@ -3,6 +3,7 @@
 package com.saki.videocut.ui
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -77,13 +78,13 @@ import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.ui.platform.LocalConfiguration
 
-private enum class EditorTool(val title: String) {
-    CLIP("剪辑"),
-    PICTURE("画面"),
-    COLOR("调色"),
-    SPEED_AUDIO("速度与音频"),
-    WATERMARK("水印"),
-    CONCAT("拼接")
+private enum class EditorTool(@StringRes val titleRes: Int) {
+    CLIP(R.string.editor_section_clip),
+    PICTURE(R.string.editor_section_picture),
+    COLOR(R.string.editor_section_color),
+    SPEED_AUDIO(R.string.editor_section_speed_audio),
+    WATERMARK(R.string.editor_section_watermark),
+    CONCAT(R.string.editor_section_concat)
 }
 
 @Composable
@@ -224,7 +225,12 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
         bottomBar = {
             // 任务条出现时垫一层不透明工具条底色；没有任务时高度为零
             Column(modifier = Modifier.background(LocalBarColor.current)) {
-                TaskBar(state.task, onCancel = { vm.cancelTask() })
+                TaskBar(
+                    task = state.task,
+                    onCancel = { vm.cancelTask() },
+                    minimized = state.taskMinimized,
+                    onMinimize = if (state.taskFloatEnabled) ({ vm.minimizeTask() }) else null
+                )
             }
         }
     ) { pad ->
@@ -592,7 +598,7 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
                     FilterChip(
                         selected = tool == t,
                         onClick = { tool = t },
-                        label = { Text(t.title, maxLines = 1, softWrap = false) },
+                        label = { Text(stringResource(t.titleRes), maxLines = 1, softWrap = false) },
                         colors = FilterChipDefaults.filterChipColors(
                             // 未选中：透明底 + 工具条文字色；选中：提示色底 + 提示色上的可读色
                             containerColor = Color.Transparent,

@@ -36,7 +36,7 @@
     <string name="personalize_bar_alpha">顶栏 / 底栏不透明度</string>
     <string name="personalize_bar_alpha_hint">调低后自定义背景会从顶栏和底栏透出来，不再和页面割裂</string>
 
-    <!-- Dialogs.kt -->
+    <!-- AppDialogs.kt -->
     <string name="dialog_privacy_link">隐私协议</string>
     <string name="dialog_no_browser">没找到能打开链接的浏览器，请手动访问仓库里的 PRIVACY.md</string>
     <string name="dialog_privacy_hint">点击「隐私协议」可跳转到浏览器查看完整说明。</string>
@@ -74,6 +74,29 @@
     <string name="subtitle_download_txt">下载 txt</string>
     <string name="subtitle_close">关闭</string>
 
-    <!-- Common.kt -->
+    <!-- CommonComponents.kt -->
     <string name="common_cancel">取消</string>
+    <string name="dialog_security_title">安全声明</string>
+    <string name="dialog_security_body">本应用是个人开发的源码公开工具，仅供学习交流与技术研究使用。\n\n1. 源码公开与授权：本应用源码公开，仅限非商业用途；应用内使用的第三方开源程序、模型与接口资料均已获各自作者授权或遵循其开源许可，详见「我的 → 鸣谢名单」。\n\n2. 隐私保护：你在应用内填写的所有内容都只保存在本机，包括登录凭证（SESSDATA）、解析历史、下载的文件、自定义背景与外观设置等。应用不会上传、不会收集、不会统计任何个人信息；联网只发生在你主动发起的解析、下载与检查更新请求上。\n\n3. 内容版权：解析与下载的视频版权归原平台及权利人所有，请勿用于商业用途或侵犯他人权益，使用者需自行遵守相关法律法规。\n\n4. 免责声明：解析功能依赖第三方平台的公开接口，可能因平台调整而失效；因使用本应用产生的任何纠纷由使用者自行承担。\n\n5. 非商用声明：本应用及源码适用 PolyForm Noncommercial License 1.0.0，仅限非商业用途，商用需获得作者书面授权；1.0.1 及更早版本仍按 MIT 使用。请勿将其打包售卖、嵌入商业产品或用于二次分发牟利。\n\n6. 提取限制：解析功能依赖各平台的公开接口，可能因平台改版、风控或网络原因提取失败；涉及版权、敏感或受保护的内容请勿提取，提取失败属于正常现象，敬请谅解。\n\n继续使用即表示你已阅读并知悉上述内容。</string>
+    <string name="dialog_notice_title">公告</string>
+    <string name="dialog_notice_body">欢迎使用 saki-VideoCut 1.4.0。\n\n本次更新：\n· 新增「设置」页（我的 → 设置）：语言、更新、外观、补帧 / 增强、通知与隐私、存储、诊断集中在一处，「检查更新」已移入\n· 支持英文与日文界面：设置 → 语言，可选 跟随系统 / 简体中文 / English / 日本語\n· 工具页卡片新增线路标注：有海外渠道的标「海外渠道 ✓」，只走国内线路的标「仅国内线路」\n· 历史页支持按来源筛选，并可按 时间 / 时长 / 视频大小 升序或降序排序\n· 「本地」视频进入播放页后，空白区域会显示储存位置、文件大小与最后修改时间\n· 「复制诊断信息」已移入设置页：一键复制机型、ABI、线程规划、模型版本、最近错误与最近 200 行日志\n· 补帧 / 增强期间的屏幕常亮改为自动续期，长时间任务不会中途熄屏\n\n使用提示：\n· 补帧 / 增强对性能要求较高：会长时间满负荷运算，耗电快、发热明显；视频较大或时长较久时还会消耗大量流量，建议连 Wi-Fi 并接通电源\n· 粘贴链接或分享文案即可解析；高清晰度与字幕提取需要填写对应平台的登录凭证\n· 你填写的所有内容只保存在本机，不会上传\n\n欢迎反馈：\n· 这是个人作品，非常需要真实使用反馈：哪个平台解析不了、补帧 / 增强在你的机型上要跑多久、发热和耗电如何、界面哪里别扭，都欢迎来说\n· 反馈时顺手点「设置 → 诊断 → 复制诊断信息」把内容一起发来（机型、ABI、线程规划、模型版本、最近错误与最近 200 行日志），定位问题会快很多\n· 反馈渠道：「我的 → 关于」里的 QQ 群，或 GitHub 仓库的 Issues（仓库地址也在「关于」里）</string>
+    <string name="dialog_sessdata_guide_title">该清晰度需要登录 B 站账号</string>
+    <string name="dialog_sessdata_guide_body">1080P 及以上的高清清晰度需要登录 B 站账号才能获取。\n\n请前往「我的 → 账号」填写 SESSDATA，填好后回到首页重新解析一次，就能选择该清晰度。\n\n获取教程：\n\n1. 用浏览器（电脑更方便）登录 bilibili.com\n\n2. 按 F12 打开开发者工具，切到 Application（应用）标签\n\n3. 在左侧展开 Cookies，点 https://www.bilibili.com\n\n4. 找到名为 SESSDATA 的一行，复制它的值\n\n5. 回到本应用「我的 → 账号」，粘贴并保存</string>
+    <string name="dialog_sessdata_guide_privacy">隐私与安全：SESSDATA 只保存在你的手机本机，不会上传到任何服务器，只在你解析 B 站高清时随请求发给 B 站官方接口。</string>
+    <string name="dialog_sessdata_guide_group">如果还是不会，可以加交流群咨询：QQ 群 1139161107（进群验证请完整填写应用名称：saki-VideoCut，注意区分大小写）</string>
+    <string name="profile_account_section">账号</string>
+    <string name="profile_sessdata_label">SESSDATA（可选，仅 B 站高清用）</string>
+    <string name="profile_sessdata_placeholder">粘进来就好，不填也行</string>
+    <string name="profile_sessdata_cd_hide">隐藏</string>
+    <string name="profile_sessdata_cd_show">显示</string>
+    <string name="profile_sessdata_issue_read_failed">本机安全存储不可用，或已保存的 SESSDATA 解密失败，当前按未登录处理，请重新填写 SESSDATA。</string>
+    <string name="profile_sessdata_issue_save_failed">本机安全存储不可用，SESSDATA 没能加密保存，请重新填写。</string>
+    <string name="profile_sessdata_hint">只有 B 站高清才需要它：浏览器登录 bilibili.com，按 F12 → Application → Cookies，复制 SESSDATA 的值粘进来。填了才有 1080P 及以上清晰度，不填最高 480P 也够看。</string>
+    <string name="profile_privacy_title">隐私与安全</string>
+    <string name="profile_privacy_storage">SESSDATA 只保存在本机的应用私有存储里，不会上传到任何服务器，我们也不收集、不统计；它只在你解析 B 站高清时，随请求发给 B 站官方接口。本机保存时用 Android 密钥库（AndroidKeyStore）做 AES/GCM 加密存储，密钥不出本机；应用已关闭系统备份（allowBackup=false），SESSDATA 不参与任何备份与迁移。卸载应用或清除应用数据即可彻底删除。</string>
+    <string name="profile_privacy_risk">SESSDATA 相当于你 B 站账号的登录凭证。如果泄露，不法分子可能冒用你的账号发布内容、群发私信、刷赞刷量，甚至用来从事违法行为，账号本人往往要承担后果。所以不要把它发到群里、截图分享，也不要填进来历不明的应用。</string>
+    <string name="profile_privacy_leak_action">一旦怀疑泄露，请立刻在 B 站「设置 → 安全中心」退出全部登录设备、修改密码并开启二次验证，检查账号有没有异常动态；如果已经被盗用或情况严重，请尽快联系 B 站客服申诉处理。</string>
+    <string name="profile_personalize_desc">外观 · 背景 · 导航 · 沉浸式</string>
+    <string name="profile_personalize_cd">进入个性化</string>
+    <string name="enhance_backend_unavailable">不可用</string>
 </resources>

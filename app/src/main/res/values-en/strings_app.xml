@@ -10,4 +10,62 @@
     <string name="app_nav_title_tools">Tools</string>
     <string name="app_nav_title_history">Parse history</string>
     <string name="app_nav_title_me">Profile</string>
+    <!-- 平台名称（Platform.nameRes） -->
+    <string name="app_platform_bili">Bilibili</string>
+    <string name="app_platform_douyin">Douyin</string>
+    <string name="app_platform_qingtao">Douyin Select</string>
+    <string name="app_platform_kuaishou">Kuaishou</string>
+    <string name="app_platform_channels">WeChat Channels</string>
+    <string name="app_platform_haokan">Haokan Video</string>
+    <string name="app_platform_quanmin">Quanmin Video</string>
+    <string name="app_platform_pipixia">Pipixia</string>
+    <string name="app_platform_miaopai">Miaopai</string>
+    <string name="app_platform_acfun">AcFun</string>
+    <string name="app_platform_zhihu">Zhihu</string>
+    <string name="app_platform_cctv">CCTV Video</string>
+    <string name="app_platform_fanqie">Fanqie Drama</string>
+    <string name="app_platform_hongguo">Hongguo Drama</string>
+    <string name="app_platform_xigua">Xigua Video</string>
+    <string name="app_platform_weibo">Weibo</string>
+    <string name="app_platform_xhs">Xiaohongshu</string>
+    <string name="app_platform_tencent">Tencent Video</string>
+    <string name="app_platform_iqiyi">iQIYI</string>
+    <string name="app_platform_youku">Youku</string>
+    <string name="app_platform_mgtv">MGTV</string>
+    <string name="app_platform_sohu">Sohu Video</string>
+    <string name="app_platform_youtube">YouTube</string>
+    <string name="app_platform_twitter">X</string>
+    <string name="app_platform_tiktok">TikTok</string>
+    <string name="app_platform_instagram">Instagram</string>
+    <string name="app_platform_facebook">Facebook</string>
+    <string name="app_platform_vimeo">Vimeo</string>
+    <string name="app_platform_generic">Web video</string>
+    <string name="app_platform_bili_short">Bilibili</string>
+    <!-- 主题色 / 渐变预设名称 -->
+    <string name="app_accent_sakura">Sakura pink</string>
+    <string name="app_accent_sea">Sea salt blue</string>
+    <string name="app_accent_mint">Mint green</string>
+    <string name="app_accent_dusk">Twilight purple</string>
+    <string name="app_accent_sunset">Sunset orange</string>
+    <string name="app_gradient_sky">Clear sky</string>
+    <string name="app_gradient_sakura">Sakura</string>
+    <string name="app_gradient_mint">Mint</string>
+    <string name="app_gradient_sunset">Sunset glow</string>
+    <string name="app_gradient_deepsea">Deep sea</string>
+    <string name="app_gradient_polar">Polar night</string>
+    <!-- 计数与相对时间（app_count_yi / app_count_wan 仅 zh / ja 使用） -->
+    <string name="app_count_yi">%1$.1fB</string>
+    <string name="app_count_wan">%1$.1fM</string>
+    <string name="app_count_b">%1$.1fB</string>
+    <string name="app_count_m">%1$.1fM</string>
+    <string name="app_count_k">%1$.1fK</string>
+    <string name="app_time_just_now">Just now</string>
+    <string name="app_time_minutes_ago">%1$d min ago</string>
+    <string name="app_time_hours_ago">%1$d h ago</string>
+    <string name="app_diag_parse">Parse</string>
+    <string name="app_diag_enhance">Interpolation and enhance</string>
+    <string name="app_color_hex">Hex</string>
+
+    <string name="app_rail_expand">Expand sidebar</string>
+    <string name="app_rail_collapse">Collapse sidebar</string>
 </resources>

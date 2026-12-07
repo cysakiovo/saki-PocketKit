@@ -122,7 +122,7 @@ object WebViewExtractor : Extractor {
         val context = requireContext()
         val result = WebViewSniffer.sniff(context, pageUrlOf(ref))
         val rawTitle = result.ogTitle.ifBlank { result.title }
-        val title = cleanTitle(rawTitle).ifBlank { ref.platform.label + "视频" }
+        val title = cleanTitle(rawTitle).ifBlank { ref.platform.label + " video" }
         val durationSec = (result.durationMs / 1000L).toInt()
         return VideoInfo(
             bvid = "",

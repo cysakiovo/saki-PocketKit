@@ -49,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.R
 import com.saki.videocut.ErrorInfo
-import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.LocalFile
 import com.saki.videocut.TaskProgress
 import com.saki.videocut.UiState
@@ -78,7 +76,7 @@ private const val CUSTOM_FPS = -1
 private val FPS_PRESETS = listOf(60, 90, 120)
 
 /** 超分倍率：0 表示关闭 */
-private val UPSCALE_OPTIONS = listOf(0f to "关闭", 1.5f to "1.5x", 2.0f to "2.0x")
+private val UPSCALE_OPTIONS = listOf(0f, 1.5f, 2.0f)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -193,7 +191,12 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         .background(LocalHintColor.current)
                 )
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    TaskBar(task = state.task, onCancel = { vm.cancelEnhance() })
+                    TaskBar(
+                        task = state.task,
+                        onCancel = { vm.cancelEnhance() },
+                        minimized = state.taskMinimized,
+                        onMinimize = if (state.taskFloatEnabled) ({ vm.minimizeTask() }) else null
+                    )
                     // 失败态：进度条停在最后一次的阶段与百分比，下方给红色错误卡片（不消失、不走全局 Snackbar）
                     val enhanceError = state.enhanceError
                     if (enhanceError != null) {
@@ -366,8 +369,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        UPSCALE_OPTIONS.forEach { option ->
-                            val factor = option.first
+                        UPSCALE_OPTIONS.forEach { factor ->
                             FilterChip(
                                 selected = upscale == factor,
                                 onClick = {
@@ -375,7 +377,7 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                                     if (factor <= 0f) denoise = false
                                 },
                                 enabled = !busy,
-                                label = { Text(option.second) },
+                                label = { Text(if (factor <= 0f) stringResource(R.string.enhance_off) else "${factor}x") },
                                 // 选中态用提示色做底，文字取提示色上的可读色
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = LocalHintColor.current,
@@ -578,10 +580,11 @@ private fun HintText(text: String) {
     )
 }
 
+@Composable
 private fun backendName(backend: Int): String = when (backend) {
     EnhanceNative.BACKEND_VULKAN -> "Vulkan"
     EnhanceNative.BACKEND_CPU -> "CPU"
-    else -> "不可用"
+    else -> stringResource(R.string.enhance_backend_unavailable)
 }
 
 /**
@@ -596,10 +599,7 @@ private fun EnhanceFailurePanel(
     onRestart: () -> Unit,
     onClear: () -> Unit
 ) {
-    val clipboard = LocalClipboardManager.current
-    var copied by remember { mutableStateOf(false) }
     val red = MaterialTheme.colorScheme.error
-    val onRed = MaterialTheme.colorScheme.onErrorContainer
     Column(modifier = Modifier.fillMaxWidth()) {
         // 失败态进度条：不再瞬间消失，停在最后一次的阶段与百分比
         if (frozen != null) {
@@ -623,68 +623,23 @@ private fun EnhanceFailurePanel(
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
-        // 红色错误卡片：标题 + 原因 + 报错原文 + 复制群号 + 进群提示
+        // 红色错误卡片：统一报错排版（结论 / 原因 / 建议 / 技术细节）+ 复制 / 下载诊断
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 240.dp)
+                .heightIn(max = 320.dp)
                 .verticalScroll(rememberScrollState())
                 .border(1.dp, red, RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
                 .padding(12.dp)
         ) {
-            Text(
-                text = error.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = onRed
+            ErrorPanel(
+                info = error,
+                onRetry = onRestart,
+                retryText = stringResource(R.string.enhance_restart),
+                onDismiss = onClear,
+                dismissText = stringResource(R.string.enhance_clear_error)
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = error.reason,
-                style = MaterialTheme.typography.bodyMedium,
-                color = onRed
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.enhance_error_detail, error.detail),
-                style = MaterialTheme.typography.bodySmall,
-                color = onRed
-            )
-            if (error.advice.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = error.advice,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = onRed
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.enhance_feedback_qq, FEEDBACK_QQ),
-                style = MaterialTheme.typography.bodySmall,
-                color = onRed
-            )
-            Text(
-                text = stringResource(R.string.enhance_feedback_join_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = onRed
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(FEEDBACK_QQ))
-                        copied = true
-                    }
-                ) {
-                    Text(if (copied) stringResource(R.string.enhance_copied) else stringResource(R.string.enhance_copy_qq))
-                }
-                Button(onClick = onRestart) { Text(stringResource(R.string.enhance_restart)) }
-                TextButton(onClick = onClear) { Text(stringResource(R.string.enhance_clear_error)) }
-            }
         }
     }
 }

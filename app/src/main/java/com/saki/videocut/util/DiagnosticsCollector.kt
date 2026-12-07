@@ -107,20 +107,20 @@ class DiagnosticsCollector(
 
     private fun appendHeader(sb: StringBuilder, input: DiagnosticsInput) {
         sb.append(HEADER).append('\n')
-        if (input.appVersion.isNotBlank()) sb.append("应用版本：").append(input.appVersion).append('\n')
-        if (input.generatedAt.isNotBlank()) sb.append("采集时间：").append(input.generatedAt).append('\n')
+        if (input.appVersion.isNotBlank()) sb.append("App version: ").append(input.appVersion).append('\n')
+        if (input.generatedAt.isNotBlank()) sb.append("Generated at: ").append(input.generatedAt).append('\n')
         sb.append('\n')
     }
 
     private fun appendDevice(sb: StringBuilder) {
         sb.append(SECTION_DEVICE).append('\n')
-        val vendor = safeText("未知") { device.manufacturer() }.ifBlank { "未知" }
-        val model = safeText("未知") { device.model() }.ifBlank { "未知" }
-        val release = safeText("未知") { device.androidRelease() }.ifBlank { "未知" }
+        val vendor = safeText("unknown") { device.manufacturer() }.ifBlank { "unknown" }
+        val model = safeText("unknown") { device.model() }.ifBlank { "unknown" }
+        val release = safeText("unknown") { device.androidRelease() }.ifBlank { "unknown" }
         val sdk = safeInt(-1) { device.sdkInt() }
         sb.append(vendor).append(' ').append(model).append('\n')
-        sb.append("Android ").append(release).append("（SDK ")
-            .append(if (sdk >= 0) sdk.toString() else "未知").append("）").append('\n')
+        sb.append("Android ").append(release).append(" (SDK ")
+            .append(if (sdk >= 0) sdk.toString() else "unknown").append(")").append('\n')
         sb.append('\n')
     }
 
@@ -132,61 +132,61 @@ class DiagnosticsCollector(
             emptyList()
         }
         val text = abis.filter { it.isNotBlank() }.joinToString(", ")
-        sb.append(if (text.isEmpty()) "未知" else text).append('\n')
+        sb.append(if (text.isEmpty()) "unknown" else text).append('\n')
         sb.append('\n')
     }
 
     private fun appendThreads(sb: StringBuilder, input: DiagnosticsInput) {
         sb.append(SECTION_THREADS).append('\n')
         val effective = safeInt(0) { runtime.effectiveThreads() }
-        sb.append("补帧 / 增强线程：")
+        sb.append("Enhance threads: ")
         if (effective > 0) {
-            sb.append(effective).append("（原生库实际生效值，补帧与超分共用）")
+            sb.append(effective).append(" (native effective value, shared by interpolation and upscaling)")
         } else {
-            sb.append("未知（原生库未加载或查询失败）")
+            sb.append("unknown (native library not loaded or query failed)")
         }
         sb.append('\n')
-        sb.append("用户选择：")
+        sb.append("User choice: ")
         if (input.userThreadChoice <= EnhanceTuning.THREADS_AUTO) {
-            sb.append("自动（按物理大核数规划，夹在 ")
+            sb.append("auto (planned from big cores, clamped to ")
                 .append(EnhanceTuning.MIN_THREADS).append("–").append(EnhanceTuning.MAX_THREADS)
-                .append("）")
+                .append(")")
         } else {
-            sb.append("手动指定 ").append(input.userThreadChoice)
+            sb.append("manual ").append(input.userThreadChoice)
         }
         sb.append('\n')
         val cores = safeInt(0) { runtime.detectedCores() }
-        sb.append("检测到的逻辑核数：").append(if (cores > 0) cores.toString() else "未知").append('\n')
+        sb.append("Detected logical cores: ").append(if (cores > 0) cores.toString() else "unknown").append('\n')
         sb.append('\n')
     }
 
     private fun appendModels(sb: StringBuilder) {
         sb.append(SECTION_MODELS).append('\n')
         val version = safeInt(-1) { models.modelVersion() }
-        sb.append("模型版本：").append(if (version >= 0) version.toString() else "未知").append('\n')
+        sb.append("Model version: ").append(if (version >= 0) version.toString() else "unknown").append('\n')
         val installed = try {
             models.installed()
         } catch (t: Throwable) {
             false
         }
-        sb.append("安装状态：").append(if (installed) "已安装" else "未安装").append('\n')
+        sb.append("Install state: ").append(if (installed) "installed" else "not installed").append('\n')
         val stamp = try {
             models.installedStamp()
         } catch (t: Throwable) {
             null
         }
-        sb.append("安装标记：").append(stamp?.takeIf { it.isNotBlank() } ?: "无").append('\n')
+        sb.append("Install stamp: ").append(stamp?.takeIf { it.isNotBlank() } ?: "none").append('\n')
         val files = try {
             models.files()
         } catch (t: Throwable) {
             emptyList()
         }
         if (files.isEmpty()) {
-            sb.append("模型文件：无（尚未安装）").append('\n')
+            sb.append("Model files: none (not installed yet)").append('\n')
         } else {
             for (f in files) {
-                sb.append(f.path).append("：")
-                if (f.sizeBytes >= 0) sb.append(f.sizeBytes).append(" 字节") else sb.append("缺失")
+                sb.append(f.path).append(": ")
+                if (f.sizeBytes >= 0) sb.append(f.sizeBytes).append(" bytes") else sb.append("missing")
                 sb.append('\n')
             }
         }
@@ -202,16 +202,16 @@ class DiagnosticsCollector(
             null
         }
         if (!nativeError.isNullOrBlank()) {
-            records.add(ErrorRecord(source = "原生库", title = nativeError))
+            records.add(ErrorRecord(source = "native", title = nativeError))
         }
         if (records.isEmpty()) {
-            sb.append("无").append('\n')
+            sb.append("none").append('\n')
         } else {
             for (e in records) {
                 sb.append('[').append(e.source).append("] ").append(e.title).append('\n')
-                if (e.reason.isNotBlank()) sb.append("原因：").append(e.reason).append('\n')
-                if (e.detail.isNotBlank()) sb.append("详情：").append(e.detail).append('\n')
-                if (e.advice.isNotBlank()) sb.append("建议：").append(e.advice).append('\n')
+                if (e.reason.isNotBlank()) sb.append("Reason: ").append(e.reason).append('\n')
+                if (e.detail.isNotBlank()) sb.append("Detail: ").append(e.detail).append('\n')
+                if (e.advice.isNotBlank()) sb.append("Advice: ").append(e.advice).append('\n')
             }
         }
         sb.append('\n')
@@ -222,13 +222,13 @@ class DiagnosticsCollector(
         val lines = try {
             logcat.readRecentLines(MAX_LOGCAT_LINES)
         } catch (t: Throwable) {
-            sb.append("logcat 读取失败：").append(reasonOf(t)).append('\n')
+            sb.append("logcat read failed: ").append(reasonOf(t)).append('\n')
             null
         }
         if (lines != null) {
             val recent = recentLines(lines)
             if (recent.isEmpty()) {
-                sb.append("（无日志）").append('\n')
+                sb.append("(no log lines)").append('\n')
             } else {
                 for (line in recent) sb.append(line).append('\n')
             }
@@ -259,13 +259,13 @@ class DiagnosticsCollector(
         /** logcat 段最多保留的最近行数 */
         const val MAX_LOGCAT_LINES = 200
 
-        const val HEADER = "saki-VideoCut 诊断信息"
-        const val SECTION_DEVICE = "【机型】"
-        const val SECTION_ABIS = "【ABI】"
-        const val SECTION_THREADS = "【线程规划】"
-        const val SECTION_MODELS = "【模型版本】"
-        const val SECTION_ERRORS = "【最近一次错误】"
-        const val SECTION_LOGCAT = "【logcat（最近 200 行）】"
+        const val HEADER = "saki-VideoCut diagnostics"
+        const val SECTION_DEVICE = "[Device]"
+        const val SECTION_ABIS = "[ABI]"
+        const val SECTION_THREADS = "[Thread plan]"
+        const val SECTION_MODELS = "[Model version]"
+        const val SECTION_ERRORS = "[Latest error]"
+        const val SECTION_LOGCAT = "[logcat (last 200 lines)]"
     }
 }
 
@@ -352,7 +352,7 @@ class ProcessLogcatSource(
             pump.isDaemon = true
             pump.start()
             if (!awaitExit(process, timeoutSeconds)) {
-                throw IOException("读取超时（" + timeoutSeconds + " 秒）")
+                throw IOException("read timeout (" + timeoutSeconds + " s)")
             }
             pump.join(PUMP_JOIN_MILLIS)
             val exit = process.exitValue()
@@ -362,7 +362,7 @@ class ProcessLogcatSource(
                 } catch (t: Throwable) {
                     ""
                 }
-                throw IOException("logcat 退出码 " + exit + if (err.isEmpty()) "" else "：" + err)
+                throw IOException("logcat exit code " + exit + if (err.isEmpty()) "" else ": " + err)
             }
             return out.toString().split('\n')
         } finally {

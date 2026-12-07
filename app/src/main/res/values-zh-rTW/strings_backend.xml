@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  後端層（update / util / media / model / data）字符串資源。
+  這些包內沒有任何 @Composable，所有中文文案都在非 Composable 上下文
+  （例外訊息、列舉 label、診斷報告拼接、進度/狀態文案），按 i18n 規則保留中文原樣，
+  所以本檔案目前沒有條目。
+  後續若改成 @StringRes 傳參，name 請用 update_ / util_ / media_ / model_ / data_ 前綴，
+  並保持 values / values-en / values-ja 三份 strings_backend.xml 同名同步。
+-->
+<resources>
+</resources>

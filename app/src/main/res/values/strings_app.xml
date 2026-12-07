@@ -10,4 +10,62 @@
     <string name="app_nav_title_tools">工具</string>
     <string name="app_nav_title_history">解析历史</string>
     <string name="app_nav_title_me">我的</string>
+    <!-- 平台名称（Platform.nameRes） -->
+    <string name="app_platform_bili">哔哩哔哩</string>
+    <string name="app_platform_douyin">抖音</string>
+    <string name="app_platform_qingtao">抖音精选</string>
+    <string name="app_platform_kuaishou">快手</string>
+    <string name="app_platform_channels">微信视频号</string>
+    <string name="app_platform_haokan">好看视频</string>
+    <string name="app_platform_quanmin">全民小视频</string>
+    <string name="app_platform_pipixia">皮皮虾</string>
+    <string name="app_platform_miaopai">秒拍</string>
+    <string name="app_platform_acfun">AcFun</string>
+    <string name="app_platform_zhihu">知乎</string>
+    <string name="app_platform_cctv">央视频</string>
+    <string name="app_platform_fanqie">番茄短剧</string>
+    <string name="app_platform_hongguo">红果短剧</string>
+    <string name="app_platform_xigua">西瓜视频</string>
+    <string name="app_platform_weibo">微博</string>
+    <string name="app_platform_xhs">小红书</string>
+    <string name="app_platform_tencent">腾讯视频</string>
+    <string name="app_platform_iqiyi">爱奇艺</string>
+    <string name="app_platform_youku">优酷</string>
+    <string name="app_platform_mgtv">芒果TV</string>
+    <string name="app_platform_sohu">搜狐视频</string>
+    <string name="app_platform_youtube">YouTube</string>
+    <string name="app_platform_twitter">X</string>
+    <string name="app_platform_tiktok">TikTok</string>
+    <string name="app_platform_instagram">Instagram</string>
+    <string name="app_platform_facebook">Facebook</string>
+    <string name="app_platform_vimeo">Vimeo</string>
+    <string name="app_platform_generic">网页视频</string>
+    <string name="app_platform_bili_short">B 站</string>
+    <!-- 主题色 / 渐变预设名称 -->
+    <string name="app_accent_sakura">樱花粉</string>
+    <string name="app_accent_sea">海盐蓝</string>
+    <string name="app_accent_mint">薄荷绿</string>
+    <string name="app_accent_dusk">暮光紫</string>
+    <string name="app_accent_sunset">落日橙</string>
+    <string name="app_gradient_sky">晴空</string>
+    <string name="app_gradient_sakura">樱花</string>
+    <string name="app_gradient_mint">薄荷</string>
+    <string name="app_gradient_sunset">晚霞</string>
+    <string name="app_gradient_deepsea">深海</string>
+    <string name="app_gradient_polar">极夜</string>
+    <!-- 计数与相对时间（app_count_yi / app_count_wan 仅 zh / ja 使用） -->
+    <string name="app_count_yi">%1$.1f亿</string>
+    <string name="app_count_wan">%1$.1f万</string>
+    <string name="app_count_b">%1$.1fB</string>
+    <string name="app_count_m">%1$.1fM</string>
+    <string name="app_count_k">%1$.1fK</string>
+    <string name="app_time_just_now">刚刚</string>
+    <string name="app_time_minutes_ago">%1$d 分钟前</string>
+    <string name="app_time_hours_ago">%1$d 小时前</string>
+    <string name="app_diag_parse">解析</string>
+    <string name="app_diag_enhance">补帧 / 增强</string>
+    <string name="app_color_hex">十六进制</string>
+
+    <string name="app_rail_expand">展开侧边栏</string>
+    <string name="app_rail_collapse">收起侧边栏</string>
 </resources>

@@ -1,5 +1,8 @@
 package com.saki.videocut.media
 
+import androidx.annotation.StringRes
+import com.saki.videocut.R
+
 import android.media.MediaMetadataRetriever
 import java.io.File
 import java.text.SimpleDateFormat
@@ -33,6 +36,10 @@ object LocalVideoInfo {
 
     /** 读不到时界面统一显示这句 */
     const val UNREADABLE = "无法读取"
+
+    /** [UNREADABLE] 对应的字符串资源 id，供 UI 层按当前语言展示。 */
+    @StringRes
+    val UNREADABLE_RES: Int = R.string.vm_unreadable
 
     private const val TIME_PATTERN = "yyyy-MM-dd HH:mm"
 

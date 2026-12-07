@@ -86,8 +86,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
+import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.util.ErrorKind
 
 @Composable
 fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
@@ -105,8 +108,8 @@ fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
         modifier = Modifier
             .fillMaxSize()
             .padding(pad),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        contentPadding = PaddingValues(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "parse") {
             ParseCard(state, vm, Modifier.animateItem())
@@ -123,7 +126,7 @@ fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             Column(modifier = Modifier.animateContentSize()) {
                 Crossfade(targetState = state.info, label = "detail") { info ->
                     if (info != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             VideoDetailCard(state, vm, info)
                             if (info.pages.size > 1) {
                                 PagesCard(state, vm, info)
@@ -228,7 +231,7 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         if (hintPlatform != null) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.home_platform_hint, hintPlatform.label),
+                text = stringResource(R.string.home_platform_hint, hintPlatform.displayName()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -299,10 +302,11 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
 /* ---------------- 支持的平台 ---------------- */
 
 /** 首页气泡里显示的平台名，个别平台用更常见的叫法。 */
+@Composable
 private fun platformChipName(platform: Platform): String = when (platform) {
-    Platform.BILI -> "B 站"
-    Platform.TWITTER -> "X"
-    else -> platform.label
+    Platform.BILI -> stringResource(R.string.app_platform_bili_short)
+    Platform.TWITTER -> stringResource(R.string.app_platform_twitter)
+    else -> platform.displayName()
 }
 
 /** 首页平台顺序：前 6 个固定（B 站 / 快手 / 抖音 / YouTube / Instagram / X），其余按注册表顺序去重追加。 */
@@ -630,7 +634,7 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
             PlatformBadge(platform = info.platform, size = 16.dp)
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = info.ownerName + " · " + info.platform.label + " · " + info.displayId,
+                text = info.ownerName + " · " + info.platform.displayName() + " · " + info.displayId,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -810,11 +814,15 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
         }
         if (hasLocked) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.home_sessdata_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.clickable { showGuide = true }
+            val context = LocalContext.current
+            ErrorBar(
+                info = ErrorCatalog.fromKind(
+                    context,
+                    ErrorKind.SESSDATA_MISSING,
+                    ErrorCatalog.SOURCE_PARSE,
+                    ErrorCatalog.stageLabel(context, R.string.error_stage_parse)
+                ),
+                onClick = { showGuide = true }
             )
         }
     }

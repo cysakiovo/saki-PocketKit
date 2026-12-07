@@ -285,6 +285,20 @@ class SettingsStore internal constructor(
             prefs.edit().putBoolean(KEY_NOTICE_ENABLED, value).commit()
         }
 
+    /** 长任务（下载 / 补帧等）是否允许缩成后台悬浮窗；默认开 */
+    var taskFloatEnabled: Boolean
+        get() = prefs.getBoolean(KEY_TASK_FLOAT_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_TASK_FLOAT_ENABLED, value).commit()
+        }
+
+    /** 后台悬浮窗松手后是否自动吸附到最近的屏幕边缘；默认开 */
+    var taskFloatSnap: Boolean
+        get() = prefs.getBoolean(KEY_TASK_FLOAT_SNAP, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_TASK_FLOAT_SNAP, value).commit()
+        }
+
     fun shouldShowNoticeToday(): Boolean = noticeEnabled && noticeMutedDate != todayString()
 
     fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -344,6 +358,8 @@ class SettingsStore internal constructor(
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
         private const val KEY_NOTICE_ENABLED = "notice_enabled"
+        private const val KEY_TASK_FLOAT_ENABLED = "task_float_enabled"
+        private const val KEY_TASK_FLOAT_SNAP = "task_float_snap"
 
         @Volatile
         private var lastIssue: SessdataIssue = SessdataIssue.NONE

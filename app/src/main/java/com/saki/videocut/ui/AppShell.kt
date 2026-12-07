@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.Screen
 import com.saki.videocut.Tab
+import com.saki.videocut.TaskKind
 import com.saki.videocut.UiState
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
@@ -136,15 +137,24 @@ fun AppShell(state: UiState, vm: AppViewModel) {
         }
         val shellWidth = maxWidth
         when (val s = state.screen) {
-            is Screen.Home, is Screen.Personalize -> AnimatedContent(
-                targetState = state.screen is Screen.Personalize,
+            // 首页 / 个性化 / 设置共用一次共享轴过渡：设置页原来硬切，新页首帧直接顶掉旧页，观感生硬
+            is Screen.Home, is Screen.Personalize, is Screen.Settings -> AnimatedContent(
+                targetState = s,
                 transitionSpec = {
                     // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反。
                     // 入场先滑入、淡入略延后；出场位移更快，但淡出保留到新页开始淡入之后，
                     // 避免旧页提前消失露出背景；SizeTransform(clip = false) 防止首帧尺寸抖动时被裁切。
                     val shift: (Int) -> Int = { it / 5 }
                     // Compose 1.7.5 已移除 ContentTransform.using，改用公开构造函数指定 SizeTransform(clip = false)
-                    if (targetState) {
+                    // 首页 → 个性化 / 设置算前进（新页从右侧进），返回首页算后退（方向相反）
+                    val depth: (Screen) -> Int = { scr ->
+                        when (scr) {
+                            is Screen.Home -> 0
+                            is Screen.Personalize, is Screen.Settings -> 1
+                            else -> 2
+                        }
+                    }
+                    if (depth(targetState) > depth(initialState)) {
                         ContentTransform(
                             slideInHorizontally(tween(320)) { shift(it) } + fadeIn(tween(240, delayMillis = 90)),
                             slideOutHorizontally(tween(220)) { -shift(it) } + fadeOut(tween(160)),
@@ -160,12 +170,12 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                         )
                     }
                 },
-                label = "homePersonalize"
-            ) { personalize ->
-                if (personalize) {
-                    PersonalizeScreen(state, vm, personalizeWarm)
-                } else {
-                    Row(modifier = Modifier.fillMaxSize()) {
+                label = "homePersonalizeSettings"
+            ) { target ->
+                when (target) {
+                    is Screen.Personalize -> PersonalizeScreen(state, vm, personalizeWarm)
+                    is Screen.Settings -> SettingsScreen(state, vm)
+                    else -> Row(modifier = Modifier.fillMaxSize()) {
                         if (useRail) {
                             SideRail(state, vm, landscape, shellWidth)
                             // 侧边栏与页面内容之间的提示色分隔线
@@ -188,7 +198,6 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                 }
             }
             // 三个全屏页共用一次交叉淡入淡出：原来硬切会让新页首帧直接顶掉旧页，观感生硬
-            is Screen.Settings -> SettingsScreen(state, vm)
             is Screen.Player, is Screen.Editor, is Screen.Enhance -> AnimatedContent(
                 targetState = s,
                 transitionSpec = {
@@ -203,6 +212,27 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                     else -> Unit
                 }
             }
+        }
+        // 后台任务悬浮窗：任务收进后台后浮在所有页面之上，可拖拽、点按恢复、长按取消
+        val runningTask = state.task
+        if (runningTask != null && state.taskMinimized) {
+            val kindLabel = stringResource(
+                when (runningTask.kind) {
+                    TaskKind.DOWNLOAD -> R.string.task_kind_download
+                    TaskKind.PARSE -> R.string.task_kind_parse
+                    TaskKind.ENHANCE -> R.string.task_kind_enhance
+                    TaskKind.EXPORT -> R.string.task_kind_export
+                    TaskKind.IMPORT -> R.string.task_kind_import
+                    TaskKind.OTHER -> R.string.task_kind_other
+                }
+            )
+            TaskFloat(
+                kindLabel = kindLabel,
+                fraction = runningTask.fraction,
+                snapToEdge = state.taskFloatSnap,
+                onExpand = { vm.restoreTask() },
+                onCancel = { vm.cancelTask() }
+            )
         }
         // 弹窗层：安全声明（首次）→ 公告 → 应用内更新
         if (state.securityOpen) SecurityDialog(onDismiss = { vm.dismissSecurity() })
@@ -257,7 +287,12 @@ private fun TabScaffold(
         },
         bottomBar = {
             Column {
-                TaskBar(state.task, onCancel = { vm.cancelTask() })
+                TaskBar(
+                    task = state.task,
+                    onCancel = { vm.cancelTask() },
+                    minimized = state.taskMinimized,
+                    onMinimize = if (state.taskFloatEnabled) ({ vm.minimizeTask() }) else null
+                )
                 if (showBottomBar) {
                     NavigationBar(
                         containerColor = barSurfaceColor(state.appearance.barAlpha)
@@ -419,7 +454,7 @@ private fun SideRail(
                     } else {
                         Icons.AutoMirrored.Filled.KeyboardArrowLeft
                     },
-                    contentDescription = if (collapsed) "展开侧边栏" else "收起侧边栏"
+                    contentDescription = if (collapsed) stringResource(R.string.app_rail_expand) else stringResource(R.string.app_rail_collapse)
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))

@@ -2,6 +2,7 @@ package com.saki.videocut.enhance
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,8 +44,9 @@ class EnhanceConcurrencyTest {
     }
 
     @Test
-    fun rejectReasonIsChineseHint() {
-        assertTrue(EnhanceConcurrency.REJECT_ENHANCE_RUNNING.contains("无法运行基准测试"))
-        assertTrue(EnhanceConcurrency.REJECT_TASK_ACTIVE.contains("无法运行基准测试"))
+    fun rejectReasonsAreDistinctResources() {
+        assertNotEquals(EnhanceConcurrency.REJECT_ENHANCE_RUNNING, EnhanceConcurrency.REJECT_TASK_ACTIVE)
+        assertTrue(EnhanceConcurrency.REJECT_ENHANCE_RUNNING != 0)
+        assertTrue(EnhanceConcurrency.REJECT_TASK_ACTIVE != 0)
     }
 }

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PersonalizeScreen.kt -->
+    <string name="personalize_title">個人化</string>
+    <string name="personalize_back">返回</string>
+    <string name="personalize_section_appearance">外觀</string>
+    <string name="personalize_dark_mode">深色模式</string>
+    <string name="personalize_immersive">沉浸式全螢幕</string>
+    <string name="personalize_immersive_hint">隱藏狀態列和導覽列，內容鋪滿整個螢幕；從螢幕邊緣上滑可臨時喚出系統列。</string>
+    <string name="personalize_accent">主題色</string>
+    <string name="personalize_custom">自定義</string>
+    <string name="personalize_hint_color">提示色</string>
+    <string name="personalize_hint_color_desc">預設跟隨背景取色；關閉後固定用主題色</string>
+    <string name="personalize_follow_bg">跟隨背景取色</string>
+    <string name="personalize_bar_color">導覽條底色</string>
+    <string name="personalize_on_bar">條上文字</string>
+    <string name="personalize_picked_from_bg">已從背景圖片取色：主色 #%1$s（亮度 %2$d%%）</string>
+    <string name="personalize_pick_failed">背景圖片還沒取到色，先用主題色</string>
+    <string name="personalize_nav_style">導覽樣式</string>
+    <string name="personalize_nav_bottom">底部導覽列</string>
+    <string name="personalize_nav_side">側邊導覽列</string>
+    <string name="personalize_nav_side_hint">側邊導覽列可點頂部的箭頭收起成圖示條；寬螢幕（平板 / 橫屏）始終使用側邊欄。</string>
+    <string name="personalize_section_background">背景</string>
+    <string name="personalize_bg_solid">純色</string>
+    <string name="personalize_bg_gradient">漸變</string>
+    <string name="personalize_bg_image">自定義圖片</string>
+    <string name="personalize_choose_image">選擇圖片</string>
+    <string name="personalize_clear_image">清除圖片</string>
+    <string name="personalize_no_image">還沒有選圖片</string>
+    <string name="personalize_blur">模糊</string>
+    <string name="personalize_dim">遮罩</string>
+    <string name="personalize_card_alpha">卡片透明度</string>
+    <string name="personalize_player_info_alpha">播放頁詳細資料卡片不透明度</string>
+    <string name="personalize_reset">還原預設外觀</string>
+    <string name="personalize_section_bar">頂列 / 底列</string>
+    <string name="personalize_bar_alpha">頂列 / 底列不透明度</string>
+    <string name="personalize_bar_alpha_hint">調低後自定義背景會從頂列和底列透出來，不再和頁面割裂</string>
+
+    <!-- AppDialogs.kt -->
+    <string name="dialog_privacy_link">隱私協議</string>
+    <string name="dialog_no_browser">沒找到能打開連結的瀏覽器，請手動訪問儲存庫裡的 PRIVACY.md</string>
+    <string name="dialog_privacy_hint">點擊「隱私協議」可跳轉到瀏覽器查看完整說明。</string>
+    <string name="dialog_got_it">我知道了</string>
+    <string name="dialog_mute_today">今日不再提示</string>
+    <string name="dialog_update_new_version">發現新版本 %1$s</string>
+    <string name="dialog_update_version_compare">目前版本 %1$s（%2$d）→ 新版本 %3$s（%4$d）</string>
+    <string name="dialog_update_apk_size">安裝包大小：%1$s</string>
+    <string name="dialog_update_source">更新來源：%1$s</string>
+    <string name="dialog_update_source_auto">自動</string>
+    <string name="dialog_update_resumed">已從上次中斷處續傳（%1$s）</string>
+    <string name="dialog_update_changelog_title">更新說明</string>
+    <string name="dialog_update_no_changelog">（無更新說明）</string>
+    <string name="dialog_update_downloaded">已下載 %1$s / %2$s</string>
+    <string name="dialog_update_need_permission">系統還沒允許本應用程式「安裝未知應用程式」，請先到設定裡打開，再回來點「已開啟，重試」。</string>
+    <string name="dialog_update_failed">更新失敗：%1$s</string>
+    <string name="dialog_cancel_download">取消下載</string>
+    <string name="dialog_go_settings">去設定</string>
+    <string name="dialog_retry_after_enabled">已開啟，重試</string>
+    <string name="dialog_install">安裝</string>
+    <string name="dialog_update_now">立即更新</string>
+    <string name="dialog_later">稍後</string>
+    <string name="dialog_go_fill">去填寫</string>
+    <string name="dialog_error_detail">報錯資訊：%1$s</string>
+    <string name="dialog_copy_group">複製群組號碼</string>
+
+    <!-- SubtitleDialog.kt -->
+    <string name="subtitle_title">字幕擷取</string>
+    <string name="subtitle_loading">正在載入字幕</string>
+    <string name="subtitle_none">沒有可用字幕（目前僅支援 B 站；B 站字幕可能需要先在「我的」頁填 SESSDATA）</string>
+    <string name="subtitle_empty">（暫無字幕內容）</string>
+    <string name="subtitle_cue_count">共 %1$d 筆</string>
+    <string name="subtitle_copied">字幕已複製</string>
+    <string name="subtitle_copy">複製</string>
+    <string name="subtitle_download_txt">下載 txt</string>
+    <string name="subtitle_close">關閉</string>
+
+    <!-- CommonComponents.kt -->
+    <string name="common_cancel">取消</string>
+    <string name="dialog_security_title">安全聲明</string>
+    <string name="dialog_security_body">本應用程式是個人開發的原始碼公開工具，僅供學習交流與技術研究使用。\n\n1. 原始碼公開與授權：本應用程式原始碼公開，僅限非商業用途；應用程式內使用的第三方開源程式、模型與介面資料均已取得各自作者授權或遵循其開源授權，詳見「我的 → 鳴謝名單」。\n\n2. 隱私保護：你在應用程式內填寫的所有內容都只儲存在本機，包括登入憑證（SESSDATA）、解析紀錄、下載的檔案、自訂背景與外觀設定等。應用程式不會上傳、不會收集、不會統計任何個人資料；連網只發生在你主動發起的解析、下載與檢查更新請求上。\n\n3. 內容版權：解析與下載的影片版權歸原平台及權利人所有，請勿用於商業用途或侵害他人權益，使用者需自行遵守相關法律法規。\n\n4. 免責聲明：解析功能依賴第三方平台的公開介面，可能因平台調整而失效；因使用本應用程式產生的任何糾紛由使用者自行承擔。\n\n5. 非商用聲明：本應用程式及原始碼適用 PolyForm Noncommercial License 1.0.0，僅限非商業用途，商用需取得作者書面授權；1.0.1 及更早版本仍依 MIT 使用。請勿將其打包販售、嵌入商業產品或用於二次散布圖利。\n\n6. 擷取限制：解析功能依賴各平台的公開介面，可能因平台改版、風控或網路原因擷取失敗；涉及版權、敏感或受保護的內容請勿擷取，擷取失敗屬於正常現象，敬請見諒。\n\n繼續使用即表示你已閱讀並知悉上述內容。</string>
+    <string name="dialog_notice_title">公告</string>
+    <string name="dialog_notice_body">歡迎使用 saki-VideoCut 1.4.0。\n\n本次更新：\n· 新增「設定」頁（我的 → 設定）：語言、更新、外觀、補幀 / 增強、通知與隱私、儲存、診斷集中在一處，「檢查更新」已移入\n· 支援英文與日文介面：設定 → 語言，可選 跟隨系統 / 简体中文 / English / 日本語\n· 工具頁卡片新增線路標註：有海外管道的標「海外管道 ✓」，只走國內線路的標「僅國內線路」\n· 歷史頁支援依來源篩選，並可依 時間 / 時長 / 影片大小 升冪或降冪排序\n· 「本機」影片進入播放頁後，空白區域會顯示儲存位置、檔案大小與最後修改時間\n· 「複製診斷資訊」已移入設定頁：一鍵複製機型、ABI、執行緒規劃、模型版本、最近錯誤與最近 200 行紀錄\n· 補幀 / 增強期間的螢幕常亮改為自動續期，長時間任務不會中途熄屏\n\n使用提示：\n· 補幀 / 增強對效能要求較高：會長時間滿載運算，耗電快、發熱明顯；影片較大或時間較久時還會消耗大量流量，建議連 Wi-Fi 並接上電源\n· 貼上連結或分享文字即可解析；高畫質與字幕擷取需要填寫對應平台的登入憑證\n· 你填寫的所有內容只儲存在本機，不會上傳\n\n歡迎回饋：\n· 這是個人作品，非常需要真實使用回饋：哪個平台解析不了、補幀 / 增強在你的機型上要跑多久、發熱與耗電如何、介面哪裡不順手，都歡迎來說\n· 回饋時順手點「設定 → 診斷 → 複製診斷資訊」把內容一起傳來（機型、ABI、執行緒規劃、模型版本、最近錯誤與最近 200 行紀錄），定位問題會快很多\n· 回饋管道：「我的 → 關於」裡的 QQ 群，或 GitHub 儲存庫的 Issues（儲存庫網址也在「關於」裡）</string>
+    <string name="dialog_sessdata_guide_title">此畫質需要登入 B 站帳號</string>
+    <string name="dialog_sessdata_guide_body">1080P 以上的高畫質需要登入 B 站帳號才能取得。\n\n請前往「我的 → 帳號」填寫 SESSDATA，填好後回到首頁重新解析一次，就能選擇該畫質。\n\n取得教學：\n\n1. 用瀏覽器（電腦較方便）登入 bilibili.com\n\n2. 按 F12 開啟開發者工具，切到 Application（應用程式）分頁\n\n3. 在左側展開 Cookies，點 https://www.bilibili.com\n\n4. 找到名為 SESSDATA 的一列，複製它的值\n\n5. 回到本應用程式「我的 → 帳號」，貼上並儲存</string>
+    <string name="dialog_sessdata_guide_privacy">隱私與安全：SESSDATA 只儲存在你的手機本機，不會上傳到任何伺服器，只在你解析 B 站高畫質時隨請求發給 B 站官方介面。</string>
+    <string name="dialog_sessdata_guide_group">如果還是不會，可以加交流群諮詢：QQ 群 1139161107（進群驗證請完整填寫應用程式名稱：saki-VideoCut，注意區分大小寫）</string>
+    <string name="profile_account_section">帳號</string>
+    <string name="profile_sessdata_label">SESSDATA（選填，僅 B 站高畫質用）</string>
+    <string name="profile_sessdata_placeholder">貼上即可，不填也沒關係</string>
+    <string name="profile_sessdata_cd_hide">隱藏</string>
+    <string name="profile_sessdata_cd_show">顯示</string>
+    <string name="profile_sessdata_issue_read_failed">本機安全儲存空間無法使用，或已儲存的 SESSDATA 解密失敗，目前視為未登入，請重新填寫 SESSDATA。</string>
+    <string name="profile_sessdata_issue_save_failed">本機安全儲存空間無法使用，SESSDATA 未能加密儲存，請重新填寫。</string>
+    <string name="profile_sessdata_hint">只有 B 站高畫質才需要它：用瀏覽器登入 bilibili.com，按 F12 → Application → Cookies，複製 SESSDATA 的值貼上來。填了才有 1080P 以上畫質，不填最高 480P 也夠看。</string>
+    <string name="profile_privacy_title">隱私與安全</string>
+    <string name="profile_privacy_storage">SESSDATA 只儲存在本機的應用程式私有儲存空間裡，不會上傳到任何伺服器，我們也不收集、不統計；它只在你解析 B 站高畫質時，隨請求發給 B 站官方介面。本機儲存時使用 Android 金鑰庫（AndroidKeyStore）做 AES/GCM 加密儲存，金鑰不會離開本機；應用程式已關閉系統備份（allowBackup=false），SESSDATA 不參與任何備份與轉移。解除安裝應用程式或清除應用程式資料即可徹底刪除。</string>
+    <string name="profile_privacy_risk">SESSDATA 相當於你 B 站帳號的登入憑證。如果外洩，不法分子可能冒用你的帳號發布內容、群發私訊、刷讚刷量，甚至用來從事違法行為，帳號本人往往要承擔後果。所以不要把它貼到群組、截圖分享，也不要填進來路不明的應用程式。</string>
+    <string name="profile_privacy_leak_action">一旦懷疑外洩，請立刻在 B 站「設定 → 安全中心」登出所有已登入裝置、修改密碼並開啟兩步驟驗證，檢查帳號有沒有異常動態；如果已經被盜用或情況嚴重，請盡快聯絡 B 站客服申訴處理。</string>
+    <string name="profile_personalize_desc">外觀 · 背景 · 導覽 · 沉浸式</string>
+    <string name="profile_personalize_cd">進入個人化</string>
+    <string name="enhance_backend_unavailable">無法使用</string>
+</resources>

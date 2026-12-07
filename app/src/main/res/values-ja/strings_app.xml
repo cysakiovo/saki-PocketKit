@@ -10,4 +10,62 @@
     <string name="app_nav_title_tools">ツール</string>
     <string name="app_nav_title_history">解析履歴</string>
     <string name="app_nav_title_me">マイ</string>
+    <!-- 平台名称（Platform.nameRes） -->
+    <string name="app_platform_bili">ビリビリ</string>
+    <string name="app_platform_douyin">Douyin</string>
+    <string name="app_platform_qingtao">Douyin 精選</string>
+    <string name="app_platform_kuaishou">Kuaishou</string>
+    <string name="app_platform_channels">WeChat チャンネル</string>
+    <string name="app_platform_haokan">Haokan 動画</string>
+    <string name="app_platform_quanmin">Quanmin 動画</string>
+    <string name="app_platform_pipixia">Pipixia</string>
+    <string name="app_platform_miaopai">Miaopai</string>
+    <string name="app_platform_acfun">AcFun</string>
+    <string name="app_platform_zhihu">Zhihu</string>
+    <string name="app_platform_cctv">CCTV 動画</string>
+    <string name="app_platform_fanqie">Fanqie ショートドラマ</string>
+    <string name="app_platform_hongguo">Hongguo ショートドラマ</string>
+    <string name="app_platform_xigua">Xigua 動画</string>
+    <string name="app_platform_weibo">Weibo</string>
+    <string name="app_platform_xhs">小紅書</string>
+    <string name="app_platform_tencent">Tencent 動画</string>
+    <string name="app_platform_iqiyi">iQIYI</string>
+    <string name="app_platform_youku">Youku</string>
+    <string name="app_platform_mgtv">MGTV</string>
+    <string name="app_platform_sohu">Sohu 動画</string>
+    <string name="app_platform_youtube">YouTube</string>
+    <string name="app_platform_twitter">X</string>
+    <string name="app_platform_tiktok">TikTok</string>
+    <string name="app_platform_instagram">Instagram</string>
+    <string name="app_platform_facebook">Facebook</string>
+    <string name="app_platform_vimeo">Vimeo</string>
+    <string name="app_platform_generic">ウェブ動画</string>
+    <string name="app_platform_bili_short">ビリビリ</string>
+    <!-- 主题色 / 渐变预设名称 -->
+    <string name="app_accent_sakura">サクラピンク</string>
+    <string name="app_accent_sea">シーソルトブルー</string>
+    <string name="app_accent_mint">ミントグリーン</string>
+    <string name="app_accent_dusk">トワイライトパープル</string>
+    <string name="app_accent_sunset">サンセットオレンジ</string>
+    <string name="app_gradient_sky">晴空</string>
+    <string name="app_gradient_sakura">桜</string>
+    <string name="app_gradient_mint">ミント</string>
+    <string name="app_gradient_sunset">夕焼け</string>
+    <string name="app_gradient_deepsea">深海</string>
+    <string name="app_gradient_polar">極夜</string>
+    <!-- 计数与相对时间（app_count_yi / app_count_wan 仅 zh / ja 使用） -->
+    <string name="app_count_yi">%1$.1f億</string>
+    <string name="app_count_wan">%1$.1f万</string>
+    <string name="app_count_b">%1$.1fB</string>
+    <string name="app_count_m">%1$.1fM</string>
+    <string name="app_count_k">%1$.1fK</string>
+    <string name="app_time_just_now">たった今</string>
+    <string name="app_time_minutes_ago">%1$d 分前</string>
+    <string name="app_time_hours_ago">%1$d 時間前</string>
+    <string name="app_diag_parse">解析</string>
+    <string name="app_diag_enhance">補フレーム / 強化</string>
+    <string name="app_color_hex">16 進数</string>
+
+    <string name="app_rail_expand">サイドバーを展開</string>
+    <string name="app_rail_collapse">サイドバーを折りたたむ</string>
 </resources>

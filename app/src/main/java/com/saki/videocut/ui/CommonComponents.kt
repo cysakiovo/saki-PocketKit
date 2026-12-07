@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.TaskProgress
@@ -38,21 +39,21 @@ fun SectionCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp),
+            .padding(horizontal = 14.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalCardAlpha.current)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             if (title.isNotBlank()) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             }
             content()
         }
@@ -86,9 +87,18 @@ fun LabeledSlider(
     }
 }
 
+/**
+ * 底部任务条。[minimized] 为 true 时任务已收进后台悬浮窗，这里不再显示。
+ * [onMinimize] 非空时显示「后台运行」按钮，点击后任务缩成悬浮小方块继续跑。
+ */
 @Composable
-fun TaskBar(task: TaskProgress?, onCancel: () -> Unit) {
-    if (task == null) return
+fun TaskBar(
+    task: TaskProgress?,
+    onCancel: () -> Unit,
+    minimized: Boolean = false,
+    onMinimize: (() -> Unit)? = null
+) {
+    if (task == null || minimized) return
     val hint = LocalHintColor.current
     val onBar = LocalOnBar.current
     Column {
@@ -106,6 +116,12 @@ fun TaskBar(task: TaskProgress?, onCancel: () -> Unit) {
                         color = onBar,
                         modifier = Modifier.weight(1f)
                     )
+                    if (onMinimize != null) {
+                        TextButton(
+                            onClick = onMinimize,
+                            colors = ButtonDefaults.textButtonColors(contentColor = onBar)
+                        ) { Text(stringResource(R.string.task_background_run)) }
+                    }
                     if (task.cancellable) {
                         TextButton(
                             onClick = onCancel,
@@ -150,11 +166,19 @@ fun formatBytes(bytes: Long): String {
 
 fun formatFloat(v: Float): String = String.format(Locale.US, "%.2f", v)
 
-/** 12345 -> "1.2万"，123456789 -> "1.2亿" */
-fun formatCount(n: Long): String = when {
-    n >= 100_000_000L -> String.format(Locale.US, "%.1f亿", n / 100_000_000.0)
-    n >= 10_000L -> String.format(Locale.US, "%.1f万", n / 10_000.0)
-    else -> n.toString()
+/** 12345 -> "1.2万"（zh / ja）或 "12.3K"（其它语言）；123456789 -> "1.2亿" / "123.5M"。 */
+@Composable
+fun formatCount(n: Long): String {
+    val lang = LocalContext.current.resources.configuration.locales[0].language
+    val cjk = lang == "zh" || lang == "ja"
+    return when {
+        cjk && n >= 100_000_000L -> stringResource(R.string.app_count_yi, n / 100_000_000.0)
+        cjk && n >= 10_000L -> stringResource(R.string.app_count_wan, n / 10_000.0)
+        n >= 1_000_000_000L -> stringResource(R.string.app_count_b, n / 1_000_000_000.0)
+        n >= 1_000_000L -> stringResource(R.string.app_count_m, n / 1_000_000.0)
+        n >= 1_000L -> stringResource(R.string.app_count_k, n / 1_000.0)
+        else -> n.toString()
+    }
 }
 
 /** Unix 秒 -> "2026-12-05 14:30"，0 返回空串 */

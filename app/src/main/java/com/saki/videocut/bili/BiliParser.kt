@@ -1,5 +1,8 @@
 package com.saki.videocut.bili
 
+import androidx.annotation.StringRes
+import com.saki.videocut.R
+
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -163,6 +166,23 @@ object BiliParser {
         126 -> "杜比视界"
         127 -> "8K 超高清"
         else -> "未知清晰度 qn=$qn"
+    }
+
+    /** 与 [qualityLabel] 一一对应的字符串资源 id，供 UI 层按当前语言展示清晰度名。 */
+    @StringRes
+    fun qualityLabelRes(qn: Int): Int = when (qn) {
+        6 -> R.string.vm_quality_240p
+        16 -> R.string.vm_quality_360p
+        32 -> R.string.vm_quality_480p
+        64 -> R.string.vm_quality_720p
+        80 -> R.string.vm_quality_1080p
+        112 -> R.string.vm_quality_1080p_plus
+        116 -> R.string.vm_quality_1080p60
+        120 -> R.string.vm_quality_4k
+        125 -> R.string.vm_quality_hdr
+        126 -> R.string.vm_quality_dolby
+        127 -> R.string.vm_quality_8k
+        else -> R.string.vm_quality_unknown
     }
 
     private fun parseDash(dash: JsonObject): List<MediaStream> {

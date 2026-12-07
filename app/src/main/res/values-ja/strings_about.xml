@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ProfileScreen.kt 「このアプリについて」 -->
+    <string name="about_section_title">このアプリについて</string>
+    <string name="about_notice_button">お知らせを見る</string>
+    <string name="about_security_button">セキュリティ声明</string>
+    <string name="about_feedback_title">バグ報告 / 交流グループ</string>
+    <string name="about_feedback_qq_label">QQグループ：%1$s</string>
+    <string name="about_feedback_copy">グループ番号をコピー</string>
+    <string name="about_feedback_copied">コピーしました</string>
+    <string name="about_feedback_copy_toast">グループ番号をコピーしました：%1$s</string>
+    <string name="about_feedback_verify_hint">グループ参加時の認証には、アプリ名を正確に入力してください：saki-VideoCut（大文字と小文字を区別）</string>
+
+    <!-- 開発者からのメッセージ：既定では折りたたみ、ユーザーの選択を記憶する -->
+    <string name="about_dev_note_title">開発者からのメッセージ</string>
+    <string name="about_dev_note_expand">展開</string>
+    <string name="about_dev_note_collapse">折りたたむ</string>
+    <string name="about_dev_note_cd_expand">開発者からのメッセージを展開</string>
+    <string name="about_dev_note_cd_collapse">開発者からのメッセージを折りたたむ</string>
+    <string name="about_dev_note_body">本アプリは個人開発的作品で、学習と交流を目的としています。\n完全に無料で、個人情報は収集も送信もせず、入力された内容はこの端末にのみ保存されます。\n解析機能は各プラットフォームの公開APIに依存しているため、プラットフォーム側のポリシー変更によって利用できなくなることがあります。\n解析が動かなくなった場合やバグを見つけた場合は、グループで報告してください。時間の合間に対応します。</string>
+
+    <string name="about_repo_title">ソースリポジトリ</string>
+    <string name="about_repo_copy">リンクをコピー</string>
+    <string name="about_repo_copy_toast">リポジトリのURLをコピーしました</string>
+    <string name="about_repo_open_failed">リンクを開けるブラウザが見つかりません。リンクをコピーして手動で開いてください。</string>
+    <string name="about_star_note">このアプリが役に立ったなら、リポジトリに Star を付けていただけると嬉しいです。個人開発者なので、Star が更新を続ける原動力になります。Star が増えるほど、次の更新への意欲が湧きます。</string>
+
+    <string name="about_thanks_title">謝辞</string>
+    <string name="about_thanks_expand">タップして展開</string>
+    <string name="about_thanks_collapse">タップして折りたたむ</string>
+    <string name="about_thanks_cd_expand">謝辞を展開</string>
+    <string name="about_thanks_cd_collapse">謝辞を折りたたむ</string>
+    <string name="about_thanks_usage_format">%1$s（%2$s）</string>
+    <string name="about_thanks_footer">以上はすべて各作者の作品です。本アプリはそれらの成果を参照・利用しているだけです。オープンソースに感謝します。</string>
+
+    <!-- 謝辞各項目の用途説明。順序は ProfileScreen.kt の Thanks リストと同じ -->
+    <string name="about_thanks_usage_1">Bilibili API ドキュメントと wbi 署名アルゴリズムの参考（元リポジトリは保守終了）</string>
+    <string name="about_thanks_usage_2">元リポジトリ削除後も参照している API ドキュメントのミラー</string>
+    <string name="about_thanks_usage_3">wbi 署名の照合、マルチプラットフォーム解析、字幕抽出の流れを参考にしました</string>
+    <string name="about_thanks_usage_4">wbi 署名の照合と Bilibili ダウンロードの流れを参考にしました</string>
+    <string name="about_thanks_usage_5">字幕 URL の https 修正など、再生実装を参考にしました</string>
+    <string name="about_thanks_usage_6">字幕 API とダウンロード処理の調査・比較に使いました</string>
+    <string name="about_thanks_usage_7">オンラインプレビュー再生、音声・映像ストリームの結合、クリップのトランスコード</string>
+    <string name="about_thanks_usage_8">ネットワークリクエストと API 呼び出し</string>
+    <string name="about_thanks_usage_9">API が返す JSON の解析</string>
+    <string name="about_thanks_usage_10">非同期タスクとバックグラウンドダウンロードの制御</string>
+    <string name="about_thanks_usage_11">UI とテーマ</string>
+    <string name="about_thanks_usage_12">補間・超解像の推論バックエンド（現在のビルドは CPU 推論）</string>
+    <string name="about_thanks_usage_13">RIFE 補間モデルの ncnn 実装と重み</string>
+    <string name="about_thanks_usage_14">RIFE v4.6 補間モデルの重み</string>
+    <string name="about_thanks_usage_15">realesr-general-x4v3 超解像モデルの重み</string>
+    <string name="about_thanks_usage_16">上記の超解像重みを ncnn に変換したもの</string>
+    <string name="about_thanks_usage_17">共有軸トランジション演出の参考</string>
+    <string name="about_thanks_usage_18">画像読み込みの考え方の参考：メモリ LRU、同時リクエストの重複排除、ディスクキャッシュの淘汰（考え方を参考にしただけで、依存関係は導入していません）</string>
+    <string name="about_thanks_usage_19">リストの安定 key、不変データの注記、初回フレーム後に重い処理を遅らせる書き方を参考にしました</string>
+</resources>
