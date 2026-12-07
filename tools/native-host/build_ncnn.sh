@@ -26,6 +26,7 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
 # 本地机器与 CI runner 的 CPU 不同就会走到不同 kernel，浮点累加顺序不同会让黄金帧出现个别像素抖动。
 # 主机测试要验的是「推理链路没被改坏」，不是「x86 SIMD kernel 对不对」，所以统一成一条代码路径；
 # 顺带少编一堆 *_avx*.cpp，构建也快不少。
+# NCNN_RUNTIME_CPU 必须一起关掉（见下面 NCNN_OPTS 的说明），否则只关 AVX 档位不够。
 SIMD="${NCNN_SIMD:-sse2}"
 case "$SIMD" in
   sse2)
@@ -41,6 +42,10 @@ case "$SIMD" in
       -DNCNN_AVX512VNNI=OFF
       -DNCNN_AVX512BF16=OFF
       -DNCNN_AVX512FP16=OFF
+      -DNCNN_FMA=OFF
+      -DNCNN_F16C=OFF
+      -DNCNN_FMA4=OFF
+      -DNCNN_XOP=OFF
     )
     ;;
   avx512)
@@ -58,8 +63,19 @@ esac
 # 与 third_party/ncnn/arm64-v8a 预编译包保持一致（NCNN_VULKAN ON / NCNN_SIMPLEVK ON / 自带 glslang）。
 # 注意：这只影响「ncnn 库里有没有 Vulkan 代码」；主机测试仍用 -DENHANCE_ENABLE_VULKAN=OFF 跑纯 CPU，
 # 不会在 runner 上初始化 Vulkan，CI 不需要 GPU。
+# NCNN_RUNTIME_CPU=OFF：关掉「同一份 kernel 按 CPU 特性编多份、运行时再分派」的机制，只留 SSE2 基线一份。
+# 原因：开着它时 src/layer/x86/convolution_im2col_gemm_int8.h 会按编译期宏选命名空间
+#   #if NCNN_RUNTIME_CPU && __AVX512F__  -> Gemm_x86_avx512_utility
+#   #elif NCNN_RUNTIME_CPU && __AVX__   -> Gemm_x86_avx_utility
+#   #else                               -> Gemm_x86_utility
+# CI runner（gcc 15.2 / cmake 4.5.1）上 convolution_x86.cpp 会被编出 __AVX__ 变体、引用
+# Gemm_x86_avx_utility::pack_A_tile_int8 / gemm_transB_packed_tile_int8，但对应 AVX 变体的定义没进 libncnn.a，
+# 链接 enhance_host_test 时报 undefined reference；本地 gcc 编出来不触发，所以只有 CI 红。
+# 关掉后每个源文件只编一次、不存在跨变体符号，也和「统一一条代码路径保黄金帧稳定」的初衷一致。
+# 想复现旧行为可设 NCNN_RUNTIME_CPU=ON 覆盖。
 NCNN_OPTS=(
   -DCMAKE_BUILD_TYPE=Release
+  -DNCNN_RUNTIME_CPU="${NCNN_RUNTIME_CPU:-OFF}"
   -DCMAKE_INSTALL_PREFIX="$PREFIX"
   -DNCNN_VULKAN=ON
   -DNCNN_SIMPLEVK=ON

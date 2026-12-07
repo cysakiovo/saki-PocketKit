@@ -30,7 +30,7 @@ jobs:
           echo "NATIVE_HOST_ROOT=$RUNNER_TEMP/native-host" >> "$GITHUB_ENV"
           CMAKE_VER="$(cmake --version | head -n1 | awk '{print $3}')"
           CXX_VER="$(c++ --version | head -n1 | tr -c 'A-Za-z0-9._-' '_')"
-          echo "key=ncnn-host-${{ runner.os }}-ncnn-${NCNN_VERSION}-cmake-${CMAKE_VER}-${CXX_VER}-sse2" >> "$GITHUB_OUTPUT"
+          echo "key=ncnn-host-${{ runner.os }}-ncnn-${NCNN_VERSION}-cmake-${CMAKE_VER}-${CXX_VER}-sse2-pure" >> "$GITHUB_OUTPUT"
           echo "cmake=$CMAKE_VER / cxx=$CXX_VER"
 
       - name: 缓存主机版 ncnn
