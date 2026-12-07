@@ -126,7 +126,7 @@ jobs:
           retention-days: 14
 
       - name: 诊断：黄金帧变体矩阵
-        if: inputs.diag == true
+        if: steps.golden.outputs.exit_code == '3' || inputs.diag == true
         run: |
           set +e
           sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
