@@ -7,9 +7,9 @@
 源码公开，仅限非商业用途；商用需另行获得作者书面授权。
 
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/开发与构建.md)
-[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/开发与构建.md)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-ff69b4.svg)](https://github.com/cysakiovo/saki-videocut/releases)
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
+[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
 - 界面名 / 包名：`saki-VideoCut` / `com.saki.videocut`
 - 运行环境：Android 7.0（API 24）及以上，仅打包 `arm64-v8a`
@@ -24,6 +24,7 @@
 - [使用教程](#使用教程)
 - [常见问题 FAQ](#常见问题-faq)
 - [隐私与声明](#隐私与声明)
+- [项目结构](#项目结构)
 - [从源码构建](#从源码构建)
 - [鸣谢](#鸣谢)
 - [征求建议](#征求建议)
@@ -108,11 +109,11 @@
 
 ### 方式二：从源码构建
 
-见 [从源码构建](#从源码构建)，完整说明（含 NDK / CMake 原生层）在 [docs/开发与构建.md](docs/开发与构建.md)。
+见 [从源码构建](#从源码构建)，完整说明（含 NDK / CMake 原生层）在 [docs/developer-guide.md](docs/developer-guide.md)。
 
 ## 使用教程
 
-更细的图文步骤见 [docs/使用教程.md](docs/使用教程.md)。
+更细的图文步骤见 [docs/user-guide.md](docs/user-guide.md)。
 
 1. **粘贴链接**：打开「首页」，把视频链接粘进输入框（支持「视频链接 / BV 号 / av 号」）。B 站额外支持 b23.tv 短链与分 P 链接。
 2. **选平台或自动识别**：输入框左侧的小方块是平台选择，默认自动识别；点它弹出平台面板，可指定某个平台解析器，面板底部「自动识别」恢复默认。
@@ -161,6 +162,21 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 - **性质**：本应用是个人开发作品，源码公开，仅供学习交流使用，仅限非商业用途；商用需另行获得作者书面授权。
 - **平台图标**：界面里的平台徽标用的是各平台 App 的真实图标，仅用于标识链接来源，版权与商标归各平台所有者所有，本项目不主张任何权利。
 
+## 项目结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`model` 数据模型、`data` 本地存储、`bili` B 站专用、`extract` 20 个平台解析器、`media` 下载合并与剪辑、`enhance` 补帧超分、`update` 应用内更新、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
+| `app/src/main/cpp/` | 原生推理层（CMake + ncnn + RIFE / Real-ESRGAN JNI） |
+| `app/src/main/res/` | 资源；文案按模块拆分在 `values*/strings_*.xml`（简中 / 英 / 日 / 繁体） |
+| `app/src/main/assets/enhance/` | 随包模型（rife-v4.6、realesr-general-x4v3） |
+| `app/src/test/` | JVM 单测与解析器离线样本 |
+| `tools/` | 构建、发布、二进制校验、原生主机测试脚本 |
+| `docs/` | 文档，索引见 [docs/README.md](docs/README.md) |
+| `.github/` | CI、Dependabot、Issue 模板 |
+
+逐文件说明见 [docs/developer-guide.md](docs/developer-guide.md) 的「目录结构」。
+
 ## 从源码构建
 
 ```bash
@@ -169,7 +185,7 @@ bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
 bash tools/build.sh release  # 需签名，配置见详细文档
 ```
 
-原生层（NDK 26.1.10909125 + CMake 3.22.1）、目录结构、测试、更新通道发布命令等详见 [docs/开发与构建.md](docs/开发与构建.md)。
+原生层（NDK 26.1.10909125 + CMake 3.22.1）、目录结构、测试、更新通道发布命令等详见 [docs/developer-guide.md](docs/developer-guide.md)。
 
 ## 鸣谢
 
@@ -199,21 +215,22 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ## 更新日志
 
-### 1.4.0（2026-12-07）
+### 1.5.0（2026-12-07）
 
 **新增**
 
-- 新增「设置」页（我的 → 设置）：语言、更新、外观、补帧 / 增强、通知与隐私、存储、诊断七组设置集中在一处；「检查更新」与「复制诊断信息」已从「我的」移入设置页。
-- 设置页新增开关：自动检查更新、每日公告；新增清理封面缓存、清空历史记录（带二次确认）。
-- 界面语言可切换：跟随系统 / 简体中文 / English / 日本語，切换后立即生效并记住选择。
-- 英文与日文界面上线：主要页面文案已抽出为字符串资源并完成翻译；解析报错细节、诊断信息等开发者向文本仍为中文。
-- 工具页卡片新增线路标注：有海外渠道的标「海外渠道 ✓」，只走国内线路的标「仅国内线路」。
-- 仓库新增英文说明 [README.en.md](README.en.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 报错页重做：先给一句人话结论，再讲可能原因和解决步骤；错误码、原始报错、堆栈这类技术细节默认收起，需要时再展开。覆盖网络、登录、磁盘、权限、模型、解码、内存等 40 种常见情况。
+- 所有报错页新增「复制诊断」「下载诊断」：一键把机型、ABI、线程规划、模型版本、最近错误和最近 200 行日志复制走或存成文本文件。
+- 后台任务悬浮窗：下载、补帧、导出这类长任务可以点「后台运行」缩成一个小圆点，外圈是进度环，中间显示任务类型；可以拖拽，松手后自动吸附到屏幕边缘。点一下回到任务页，长按取消。设置里可以关掉悬浮窗和自动吸附。
+- 新增繁體中文；语言一栏改为显示当前语言，点一下弹出选择框切换。
+- 「关于」里的「个人开发者的话」和鸣谢名单支持收起 / 展开。
 
 **优化**
 
-- 补帧 / 增强的线程数与 fp16 开关现在也能在设置页调整，不必进入补帧页。
-- 底部导航与侧边栏标题改为按语言显示。
+- 补齐英文、日语、繁體界面里遗漏的中文文案；诊断信息等技术文本统一为英文。
+- 设置页与个性化页统一用同一套滑入淡入过渡，切换不再生硬。
+- 全局排版调整：卡片留白、分组间距统一，长信息按「结论 → 原因 → 步骤 → 细节」的顺序排列。
+- 仓库整理：11 个源码 / 脚本 / 文档文件名改为更清晰的英文名，`docs/developer-guide.md` 的目录结构与两份 README 的项目结构索引重写，新增 `docs/README.md`。
 
 ## 征求建议
 

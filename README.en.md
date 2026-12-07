@@ -7,9 +7,9 @@ Paste a video link and get parsing, online preview, downloading, editing, frame 
 The source is public, non-commercial use only; commercial use needs separate written permission from the author.
 
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/开发与构建.md)
-[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/开发与构建.md)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-ff69b4.svg)](https://github.com/cysakiovo/saki-videocut/releases)
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
+[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
 - App name / package: `saki-VideoCut` / `com.saki.videocut`
 - Runs on: Android 7.0 (API 24) and above, `arm64-v8a` only
@@ -25,6 +25,7 @@ The source is public, non-commercial use only; commercial use needs separate wri
 - [Recommended tools](#recommended-tools)
 - [FAQ](#faq)
 - [Privacy and statements](#privacy-and-statements)
+- [Project structure](#project-structure)
 - [Build from source](#build-from-source)
 - [Credits](#credits)
 - [Changelog summary](#changelog-summary)
@@ -111,11 +112,11 @@ If the v1.0.0 asset is not on the Releases page yet, build from source as descri
 
 ### Option 2: build from source
 
-See [Build from source](#build-from-source); the full guide (including the NDK / CMake native layer) is in [docs/开发与构建.md](docs/开发与构建.md).
+See [Build from source](#build-from-source); the full guide (including the NDK / CMake native layer) is in [docs/developer-guide.md](docs/developer-guide.md).
 
 ## How to use
 
-A more detailed walkthrough with pictures is in [docs/使用教程.md](docs/使用教程.md).
+A more detailed walkthrough with pictures is in [docs/user-guide.md](docs/user-guide.md).
 
 1. **Paste the link**: open "Home" and paste a video link into the input box (a video link, a BV id or an av id all work). bilibili additionally accepts b23.tv short links and multi-part links.
 2. **Pick a platform or let it auto-detect**: the small square left of the input box is the platform selector and defaults to auto-detect; tap it to open the platform panel and force a specific parser, and tap "Auto detect" at the bottom of the panel to go back to the default.
@@ -180,6 +181,21 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 - **Nature of the project**: this is a personal project with public source, meant for learning and exchange, non-commercial use only; commercial use needs separate written permission from the author.
 - **Platform icons**: the platform badges in the UI are the real icons of the respective apps, used only to show where a link comes from. Copyright and trademarks belong to their owners and this project claims no rights over them.
 
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `app/src/main/java/com/saki/videocut/` | Kotlin sources: `model` data models, `data` local storage, `bili` Bilibili specifics, `extract` 20 platform parsers, `media` download/merge and editing, `enhance` frame interpolation and upscaling, `update` in-app updates, `util` error classification / diagnostics export / locale, `ui` Compose screens and components |
+| `app/src/main/cpp/` | Native inference layer (CMake + ncnn + RIFE / Real-ESRGAN JNI) |
+| `app/src/main/res/` | Resources; strings are split per module in `values*/strings_*.xml` (Simplified Chinese / English / Japanese / Traditional Chinese) |
+| `app/src/main/assets/enhance/` | Bundled models (rife-v4.6, realesr-general-x4v3) |
+| `app/src/test/` | JVM unit tests and offline parser fixtures |
+| `tools/` | Build, publish, binary verification and native host-test scripts |
+| `docs/` | Documentation, index at [docs/README.md](docs/README.md) |
+| `.github/` | CI, Dependabot, issue templates |
+
+Per-file details live in the "目录结构" section of [docs/developer-guide.md](docs/developer-guide.md).
+
 ## Build from source
 
 ```bash
@@ -188,7 +204,7 @@ bash tools/build.sh          # output: dist/saki-VideoCut-<version>-debug.apk
 bash tools/build.sh release  # needs signing, see the detailed guide
 ```
 
-The native layer (NDK 26.1.10909125 + CMake 3.22.1), the directory layout, tests and the update channel publishing commands are documented in [docs/开发与构建.md](docs/开发与构建.md).
+The native layer (NDK 26.1.10909125 + CMake 3.22.1), the directory layout, tests and the update channel publishing commands are documented in [docs/developer-guide.md](docs/developer-guide.md).
 
 ## Credits
 
@@ -220,41 +236,22 @@ The full license texts of the interpolation / upscaling components are in [THIRD
 
 The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the recent entries.
 
-### 1.4.0 (2026-12-07)
+### 1.5.0 (2026-12-07)
 
 **New**
 
-- New **Settings** page (Profile -> Settings): language, updates, appearance, interpolation / upscaling, notifications & privacy, storage and diagnostics in one place. "Check for updates" and "Copy diagnostics" moved here from the Profile page.
-- New switches on the Settings page: automatic update check, daily notice; plus clearing the cover cache and clearing history (with a confirmation step).
-- UI language is switchable: follow system / 简体中文 / English / 日本語, applied immediately and remembered.
-- English and Japanese UI shipped: the main pages now use string resources with translations. Developer-facing text such as parser error details and diagnostics output stays in Chinese.
-- Recommended tool cards now show whether the service has overseas routes.
-- English README and a friendly [CONTRIBUTING.md](CONTRIBUTING.md) guide.
+- Redesigned error pages: a plain-language conclusion first, then likely causes and step-by-step fixes; error codes, raw messages and stack traces stay collapsed until you expand them. Covers 40 common cases (network, login, storage, permissions, models, decoding, memory, ...).
+- Every error page now offers "Copy diagnostics" and "Save diagnostics": one tap copies or saves the device model, ABI, thread plan, model version, the latest error and the last 200 log lines.
+- Background task bubble: long tasks (download, interpolation, export) can be minimized into a small draggable dot with a progress ring and a task-type label; it snaps to the screen edge on release. Tap to return to the task page, long-press to cancel. The bubble and edge snapping can be switched off in Settings.
+- Added Traditional Chinese; the language row now shows the current language and opens a picker when tapped.
+- "Developer's note" and the credits list on the About page can be collapsed / expanded.
 
 **Improved**
 
-- Interpolation thread count and the fp16 switch are also available on the Settings page, no need to open the interpolation page.
-- Bottom navigation and sidebar titles follow the selected language.
-
-### 1.3.0 (2026-12-07)
-
-**New**
-
-- History filtering and sorting: filter by parse source (taken from existing records, not hardcoded) and sort by time / duration / file size; tapping the active sort key again flips the order, and the choice is remembered.
-- Local video info on the player page: when playing from "Local", the empty area shows the storage location, file size, last modified time, duration, resolution and codec.
-- "Copy diagnostics" on the "Profile" page: one tap copies the device model, ABI, thread plan, model versions, the latest error and the most recent logcat lines of the app process, so a bug report can be diagnosed directly.
-
-**Improved**
-
-- Tools page copy trimmed: shorter card descriptions, with exaggerated claims replaced by the developer's own experience; the three cover images are bundled in the APK instead of loaded over the network.
-- Screen wake lock during interpolation / upscaling is now renewed periodically with progress, so long jobs no longer dim or get killed midway.
-- Cleartext traffic tightened: http is blocked by default and only the few parsers that still need it are allowed; the bilibili credential (SESSDATA) is https only.
-- The CCTV parser now uses https end to end.
-
-**Engineering**
-
-- CI adds a release build and an obfuscation check: R8 runs on every commit and verifies that persisted fields (history, appearance settings, update info) are not renamed.
-- CI runs the native host tests: 66 host checks for interpolation inference, including a small golden-frame comparison, so changes to the inference code cannot silently drift.
+- Filled in the Chinese strings that were still missing in the English, Japanese and Traditional Chinese UI; technical text such as diagnostics output is now consistently English.
+- The Settings and Personalize pages share the same slide-in / fade-in transition.
+- Layout pass across the app: consistent card padding and section spacing, and long information ordered as conclusion -> cause -> steps -> details.
+- Repository tidy-up: 11 source / script / docs files renamed to clearer English names, the directory structure in `docs/developer-guide.md` and the project structure index in both READMEs rewritten, plus a new `docs/README.md`.
 
 ## License
 

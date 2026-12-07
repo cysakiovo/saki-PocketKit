@@ -2,7 +2,7 @@
 # 校验入库二进制与 docs/binaries.sha256 的记录是否一致。
 # 用法：
 #   bash tools/verify_binaries.sh            # 只校验
-#   bash tools/verify_binaries.sh --update   # 按当前入库文件重写清单（改完要同步 docs/开发与构建.md「入库二进制」）
+#   bash tools/verify_binaries.sh --update   # 按当前入库文件重写清单（改完要同步 docs/developer-guide.md「入库二进制」）
 # 退出码：0 通过；1 校验失败；2 环境或清单缺失。
 set -uo pipefail
 
@@ -25,7 +25,7 @@ fi
 if [ "${1:-}" = "--update" ]; then
   {
     echo "# 入库二进制校验清单（sha256sum -c 兼容格式）"
-    echo "# 由 tools/verify_binaries.sh --update 生成；来源与版本见 docs/开发与构建.md「入库二进制」"
+    echo "# 由 tools/verify_binaries.sh --update 生成；来源与版本见 docs/developer-guide.md「入库二进制」"
     printf '%s\n' "$tracked" | while IFS= read -r f; do
       sha256sum "$f"
     done

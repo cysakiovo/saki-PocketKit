@@ -1,5 +1,5 @@
 # 入库二进制校验清单（sha256sum -c 兼容格式）
-# 由 tools/verify_binaries.sh --update 生成；来源与版本见 docs/开发与构建.md「入库二进制」
+# 由 tools/verify_binaries.sh --update 生成；来源与版本见 docs/developer-guide.md「入库二进制」
 8fdd6052f8931091164a570ee7b5c5b2d1dcd991112d464eb9ae1a5b52ece553  app/src/main/assets/enhance/realesr-general-x4v3/model.bin
 2611415cdfc93813ca61e3375301139710f02171db991dfd3074a56a960db1d3  app/src/main/assets/enhance/realesr-general-x4v3/model.param
 f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958  app/src/main/assets/enhance/rife-v4.6/flownet.bin

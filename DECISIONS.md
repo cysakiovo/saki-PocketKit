@@ -97,7 +97,7 @@
 - 决定：应用内更新的 APK 与 version.json 放在作者自建服务器，由 nginx 提供（站点目录与端口略）；构建在作者的构建机上做。
 - 原因：当前这台快到期，且公网只走 Cloudflare quick tunnel（域名每次重启都变），不能当固定更新主机。
 - 状态（2026-12-05 晚）：已发布 0.0.3；主人在阿里云 App 放行 TCP 80 后公网实测可达（version.json 200、APK Range 206、整包 sha256 与本地一致）。8090 未放行也不需要。
-- 发版：`bash tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk "更新说明"`；主机在 `gradle.properties` 的 `update.host`。
+- 发版：`bash tools/publish_update_server.sh dist/saki-VideoCut-<版本>-debug.apk "更新说明"`；主机在 `gradle.properties` 的 `update.host`。
 - 回退：`systemctl disable --now nginx`；或 `update.host` 改回占位 `update.example.invalid`。
 
 ## D-15 继续用 debug 签名，release keystore 已生成并备份
@@ -112,7 +112,7 @@
 - 原因：阿里云 OSS 禁止用默认公网域名分发 .apk / .ipa（实测 400 ApkDownloadForbidden，官方要求 CNAME 自有域名 + 备案）；.zip / .bin 后缀可匿名下载。
 - 实测：update/saki-VideoCut-0.0.7-debug.zip 匿名 Range 206、整包 46,301,289 字节 sha256 70902c6354caf185b130641fc7b5da0aad81d4ba102fe3935b7de822b3b2016d；nginx 过渡通道同样发布 0.0.7 供 0.0.5/0.0.6 升级。
 - 改在哪：tools/publish_oss.py（环境变量 OSS_APK_SUFFIX，默认 .zip）、gradle.properties（update.host / update.scheme）。
-- 风险与回退：属于绕开云厂商限制，对象或 Bucket 可能被封；回退方式是把 update.host 改回作者自建服务器 / http 并用 tools/publish.sh 发布，或绑定自有域名后改回 .apk。
+- 风险与回退：属于绕开云厂商限制，对象或 Bucket 可能被封；回退方式是把 update.host 改回作者自建服务器 / http 并用 tools/publish_update_server.sh 发布，或绑定自有域名后改回 .apk。
 
 ## D-17 抖音用独立解析器，不与 TikTok 共用（2026-12-06）
 
@@ -149,12 +149,12 @@
 ## D-22 nginx 旧更新通道自 1.0.0 起退役（2026-12-06）
 - 决定：1.0.0 只发 GitHub Release + 阿里云 OSS，不再发作者自建服务器的 nginx；旧站点保留只读，供 0.0.6 及更早的 App 升级到 0.0.7/0.0.8。
 - 原因：0.0.7+ 的 App 已指向 OSS，nginx 通道只剩历史作用；减少一处要维护的公网入口。
-- 回退：`tools/publish.sh dist/saki-VideoCut-<版本>-debug.apk '<说明>'` 仍可用（需 `tools/publish.local.env`）。
+- 回退：`tools/publish_update_server.sh dist/saki-VideoCut-<版本>-debug.apk '<说明>'` 仍可用（需 `tools/publish.local.env`）。
 
 ## D-23 隐私政策放在仓库 PRIVACY.md，安全声明补非商用与提取限制（2026-12-06）
 - 决定：仓库根新增 `PRIVACY.md`（不收集任何个人信息；SESSDATA / 解析历史 / 外观 / 媒体文件只存本机；卸载即删），安全声明里加「隐私协议」跳转链接、非商用声明、敏感内容与可能提取失败的提示。
 - 原因：主人要求隐私说明可点开查看，且明确非必要不允许商用。
-- 回退：删掉 `PRIVACY.md` 与 `Dialogs.kt` 里那一行链接即可。
+- 回退：删掉 `PRIVACY.md` 与 `AppDialogs.kt` 里那一行链接即可。
 
 
 ## D-24 原生层用 try/catch 必须先摘掉 ncnn 的 -fno-exceptions（2026-12-06）
@@ -187,9 +187,9 @@
 - 实测：UpdateCooldownSourceTest 6 例 + UpdateCooldownTest 6 例全绿；未真机验证。
 
 ## D-29 仓库许可改为 PolyForm Noncommercial License 1.0.0（2026-12-06）
-- 决定：仓库根 LICENSE 自 1.1.0 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/Dialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
+- 决定：仓库根 LICENSE 自 1.1.0 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/AppDialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
 - 原因：① 选型——PolyForm Noncommercial 是专为软件写的非商用许可，条款完整（含专利授权与终止条款），比「MIT + 应用内声明」更贴合「个人作品、不允许商用」的诉求；它属于源码公开（source-available）而非 OSI 意义上的开源许可，因此文案一律改用「源码公开」口径。② 审计结论——GPL 审计未发现任何文件照搬 GPL-3.0 项目，唯一与 GPL 仓库的实质共同片段是 `bili/Wbi.kt` 的 `mixinKeyEncTab` 64 项数值表，属 B 站 wbi 协议常量（事实数据），不是独创表达；`extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 与 `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）；贡献者审计显示全历史只有作者本人与已声明的自动化身份 saki-repo-manager[bot]，另有 1 个与作者同名但邮箱为 QQ 邮箱的身份（Initial commit）待作者确认是否本人；第三方组件许可均为宽松许可，已补齐缺失的许可全文（Apache-2.0、glslang、ncnn、rife-ncnn-vulkan）。审计报告保存在仓库外的工作笔记。
-- 回退：还原 LICENSE 为 MIT，并恢复 README.md、PRIVACY.md、ui/Dialogs.kt、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 的原措辞，即 revert 本阶段提交。
+- 回退：还原 LICENSE 为 MIT，并恢复 README.md、PRIVACY.md、ui/AppDialogs.kt、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 的原措辞，即 revert 本阶段提交。
 ## D-30 SESSDATA 最小化发送、加密存储与收紧暴露面（2026-12-06）
 - 决定：① SESSDATA 只在解析 B 站（Platform.BILI）时传给解析器，顶层纯函数 `sessionTokenFor(platform, sessdata)`（AppViewModel.kt 末尾）；WebView 嗅探路径不再携带 B 站凭据（extract/WebViewExtractor.kt、extract/WebViewSniffer.kt 去掉 token / cookie 参数）；bili/BiliHttp.kt 的 SessionCookieInterceptor 附加前按 host 白名单判定（纯函数 `isBiliSessionHost` / `stripSessionCookie` / `sessionCookieHeader`），非白名单 host 主动剥离已有 SESSDATA。② SESSDATA 用 AndroidKeyStore AES/GCM（256bit 密钥、128bit 标签、12 字节 IV）加密后存新键 `sessdata_enc`，格式 `v1:<IV hex>:<密文 hex>`（data/SecretCipher.kt、data/SettingsStore.kt）；迁移后删除两个旧 prefs 的明文键且不再双写；Keystore 不可用或解密失败按未登录处理并提示重填。③ AndroidManifest.xml `allowBackup=false`、删除 `usesCleartextTraffic`；res/xml/file_paths.xml 只留 `<cache-path name="update" path="update/" />`。
 - 原因：任务书 A1–A3。此前 token 会传给所有平台解析器，并作为 Cookie 发给任意站点；明文 prefs 可被系统备份 / 设备迁移带走；FileProvider 暴露范围过大。
@@ -216,9 +216,9 @@
 
 ## D-34 内部路径脱敏与入库二进制清单（1.1.0）
 
-- 决定：把 DECISIONS.md、docs/开发与构建.md、解析器源码注释与 tools/ 脚本里的作者机器绝对路径、私有目录、测试手机型号与无线调试配对信息改成通用描述（保留决策与回退）；新增 `docs/binaries.sha256` 清单与 `tools/verify_binaries.sh` 校验入库二进制（ncnn 预编译静态库、glslang 静态库、rife-v4.6 与 realesr-general-x4v3 权重、Gradle wrapper）。
+- 决定：把 DECISIONS.md、docs/developer-guide.md、解析器源码注释与 tools/ 脚本里的作者机器绝对路径、私有目录、测试手机型号与无线调试配对信息改成通用描述（保留决策与回退）；新增 `docs/binaries.sha256` 清单与 `tools/verify_binaries.sh` 校验入库二进制（ncnn 预编译静态库、glslang 静态库、rife-v4.6 与 realesr-general-x4v3 权重、Gradle wrapper）。
 - 原因：仓库对外公开，绝对路径与配对信息属于作者私有环境细节，留在文档里既无助于复现也增加暴露面；入库二进制此前只有许可说明，没有来源 / 版本 / 校验值记录，无法核对是否被替换。
-- 回退：把对应行改回具体路径即可；`bash tools/verify_binaries.sh --update` 按当前入库文件重写清单。`tools/typecheck.sh` 的仓库根目录改为按脚本位置推导，`KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 可用环境变量覆盖；`tools/env.sh` 的 `GRADLE_USER_HOME` 默认取 `$HOME/.gradle`；`tools/publish.sh` 的默认私钥路径改为 `$HOME/.ssh/`。
+- 回退：把对应行改回具体路径即可；`bash tools/verify_binaries.sh --update` 按当前入库文件重写清单。`tools/typecheck.sh` 的仓库根目录改为按脚本位置推导，`KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 可用环境变量覆盖；`tools/build_env.sh` 的 `GRADLE_USER_HOME` 默认取 `$HOME/.gradle`；`tools/publish_update_server.sh` 的默认私钥路径改为 `$HOME/.ssh/`。
 - 实测：gitleaks 8.30.1 扫 `git log --all`（4 commits）与 `--all --reflog`（7 commits）均 no leaks found，历史里没有真实密钥，未改写历史；`bash tools/verify_binaries.sh` 通过（12 项）。无真机项。
 
 ## D-35 CI、解析器离线夹具与仓库治理文件（2026-12-06）
@@ -229,7 +229,7 @@
 - 实测：8 个平台 + Twitter 共 48 例在离线同模块编译下通过（kotlin-compiler-embeddable 2.0.21），并随阶段构建在 Gradle 下复跑；CI 首次运行、lintDebug 与真实网络解析待作者实测；gradle-wrapper 的腾讯镜像在 CI 上的可达性待观察（不改仓库镜像配置）。
 ## D-36 补帧 CPU 推理线程自动规划、绑大核与超分 fp16 实验开关（2026-12-06）
 
-- 决定：① 线程数不再固定 4：`setThreads(n>0)` 为手动值，`n<=0` 为自动；自动按 ncnn `get_physical_big_cpu_count()` 规划（取不到或 <=0 回落 4，夹在 [1,8]，且不超过逻辑核数），native `planThreads` 与 Kotlin `enhance/EnhanceTuning.kt` 的 `planThreads` 规则一致；补帧页「高级」提供「自动 / 1..N」选项并持久化到 `enhance_threads`，`EnhanceNative.setThreadsSafe` 由此真正被调用。② 异构 CPU（big>0 && little>0）时，在已持锁的 `loadModelLocked` 内、创建模型之前调用一次 `set_cpu_powersave(2)` 偏向大核，已处于该状态则跳过。③ fp16 默认关闭，仅作为补帧页「高级」里的实验开关（`enhance_fp16`）：只作用于超分（`RealESRGAN` 构造新增 `bool fp16`，CPU 路径下 `use_fp16_packed` / `use_fp16_storage` / `use_fp16_arithmetic` 跟随），RIFE 保持 fp32；开启时先加载一份 fp32 参考模型，用同一份 32x32 合成输入比较 fp16 与 fp32 输出，平均绝对误差 ≤ 2.0 且最大绝对误差 ≤ 16.0（灰阶）才启用，超阈值自动回退 fp32、持久化关闭并在补帧页提示。④ 新增 `docs/benchmarks.md` 的 10 帧微基准表格模板（2 台以上真机待作者填写）。
+- 决定：① 线程数不再固定 4：`setThreads(n>0)` 为手动值，`n<=0` 为自动；自动按 ncnn `get_physical_big_cpu_count()` 规划（取不到或 <=0 回落 4，夹在 [1,8]，且不超过逻辑核数），native `planThreads` 与 Kotlin `enhance/EnhanceTuning.kt` 的 `planThreads` 规则一致；补帧页「高级」提供「自动 / 1..N」选项并持久化到 `enhance_threads`，`EnhanceNative.setThreadsSafe` 由此真正被调用。② 异构 CPU（big>0 && little>0）时，在已持锁的 `loadModelLocked` 内、创建模型之前调用一次 `set_cpu_powersave(2)` 偏向大核，已处于该状态则跳过。③ fp16 默认关闭，仅作为补帧页「高级」里的实验开关（`enhance_fp16`）：只作用于超分（`RealESRGAN` 构造新增 `bool fp16`，CPU 路径下 `use_fp16_packed` / `use_fp16_storage` / `use_fp16_arithmetic` 跟随），RIFE 保持 fp32；开启时先加载一份 fp32 参考模型，用同一份 32x32 合成输入比较 fp16 与 fp32 输出，平均绝对误差 ≤ 2.0 且最大绝对误差 ≤ 16.0（灰阶）才启用，超阈值自动回退 fp32、持久化关闭并在补帧页提示。④ 新增 `docs/enhance-benchmarks.md` 的 10 帧微基准表格模板（2 台以上真机待作者填写）。
 - 原因：任务书 C3。固定 4 线程在 8 核大核机型上浪费算力、在 4 核机型上超订；`setThreadsSafe` 此前没有任何调用点；ncnn CPU fp16 有实测收益但会改变输出，所以必须默认关闭并带误差校验与自动回退。
 - 限制：RIFE 不开 fp16 —— vendored `third_party/rife-ncnn-vulkan/warp.cpp` 的 CPU forward 无条件按 float32 读 blob，没有 elemsize 分支，打开 `use_fp16_storage` 会静默乱码或崩溃，修它要同时改 warp 与 `process_v4_cpu` 的全部裸 float 运算，超出「最小改动」且主机侧没有 ncnn CPU 库可验证。fp16 开启时每次 `loadModel` 额外加载一份 fp32 参考模型，超分加载时间与内存峰值翻倍。`set_cpu_powersave(2)` 是进程级设置。手动线程数不夹 [1,8]（只有自动规划夹）。
 - 回退：把 `planThreads` 固定返回 4、去掉 `applyBigCorePowersaveLocked` 与 `fp16` 构造参数、删除 `EnhanceTuning.kt` 与补帧页「高级」区块，即 revert 本阶段提交；默认路径（fp16 关、线程自动）不改变像素输出。

@@ -20,36 +20,88 @@
 
 ## 目录结构
 
-```
-app/src/main/java/com/saki/videocut/
-  MainActivity.kt / AppState.kt / AppViewModel.kt   界面入口、状态、ViewModel
-  model/Models.kt                                    数据模型
-  model/Platform.kt                                  平台枚举
-  data/LocalStore.kt, MediaStoreSaver.kt             本地文件与相册保存
-  data/HistoryStore.kt, SettingsStore.kt             解析历史、设置（SharedPreferences + Gson）
-  bili/                                              B 站链接解析、接口请求、下载、字幕（SubtitleApi.kt）
-  extract/                                           20 个平台解析器 + 通用/WebView 兜底 + 不支持平台提示 + Registry/ExtractorHub
-  media/                                             合并/转封装、剪辑导出、截帧、HLS 下载、完整性检查
-  ui/PlatformBadge.kt SubtitleDialog.kt ColorPicker.kt 平台徽标、字幕弹窗、调色盘
-  ui/AppShell.kt                                     导航骨架（底部栏 / 可收起侧边栏）
-  ui/HomeScreen.kt FilesScreen.kt HistoryScreen.kt ProfileScreen.kt
-  ui/PlayerScreen.kt EditorScreen.kt                  播放器与编辑器
-  ui/Theme.kt RemoteImage.kt Common.kt               主题与背景层、封面加载、通用组件
-  ui/Dialogs.kt                                      公告 / 安全声明 / 更新弹窗
-  ui/EnhanceScreen.kt                                补帧与画质增强页
-  ui/PersonalizeScreen.kt                            个性化（外观 / 背景 / 导航 / 沉浸式）
-  update/                                            应用内更新（UpdateConfig / UpdateModels / UpdateManager）
-  enhance/                                           补帧超分管线、解码编码、模型安装、前台服务、内存预算守卫
-app/src/main/cpp/                                    原生层（CMake + ncnn + RIFE / Real-ESRGAN JNI）
-app/src/main/assets/enhance/                         随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB）
-app/src/main/res/drawable-nodpi/plat_*.png           各平台真实 App 图标（徽标）
-docs/                                                面向访客与开发者的文档
-tools/setup_env.sh                                   安装 JDK17 + Gradle 8.9 + Android SDK 35
-tools/build.sh                                       构建 APK 到 dist/（debug / release）
-tools/typecheck.sh                                   纯 JVM 快速类型检查（不碰 gradle build 目录）
-tools/publish_github.py                              生成 version.json 并发布 GitHub Release
-tools/publish_oss.py                                 发布到阿里云 OSS（兜底源）
-```
+仓库按「应用源码 / 原生层 / 资源 / 工具脚本 / 文档」五块组织；Kotlin 源码按功能分包，不按页面分包。
+
+### 仓库根
+
+| 路径 | 内容 |
+| --- | --- |
+| `README.md` / `README.en.md` | 首页（简中 / 英文），含项目结构速览 |
+| `CHANGELOG.md` | 变更记录 |
+| `DECISIONS.md` | 关键取舍记录（编号 D-xx） |
+| `CONTRIBUTING.md` / `SECURITY.md` / `PRIVACY.md` | 贡献方式、漏洞上报、隐私说明 |
+| `LICENSE` / `THIRD_PARTY_LICENSES.md` | PolyForm Noncommercial 1.0.0 / 第三方许可 |
+| `docs/` | 文档，索引见 [docs/README.md](README.md) |
+| `tools/` | 构建、发布、校验、原生主机测试脚本 |
+| `.github/` | CI、Dependabot、Issue 模板 |
+| `app/` | Android 应用模块（Kotlin + Jetpack Compose） |
+| `build.gradle.kts` / `settings.gradle.kts` / `gradle.properties` / `gradlew` / `gradlew.bat` | Gradle 构建入口与 Wrapper |
+
+### Kotlin 源码（`app/src/main/java/com/saki/videocut/`）
+
+根目录三个文件：
+
+| 文件 | 职责 |
+| --- | --- |
+| `MainActivity.kt` | 入口 Activity：Compose 根、语言切换、系统栏 |
+| `AppState.kt` | 全局 UI 状态（`UiState`）、任务模型（`TaskProgress` / `TaskKind`）、页面与底部标签枚举 |
+| `AppViewModel.kt` | 业务编排：解析、下载、剪辑、补帧增强、更新、后台任务、诊断 |
+
+各包：
+
+| 包 | 职责 | 关键文件 |
+| --- | --- | --- |
+| `model/` | 数据模型与平台枚举 | `VideoModels.kt`、`Platform.kt` |
+| `data/` | 本地持久化与文件落地 | `LocalFileStore.kt`、`MediaStoreSaver.kt`、`HistoryStore.kt`、`HistoryQuery.kt`、`SettingsStore.kt`、`SecretCipher.kt` |
+| `bili/` | B 站专用：接口、WBI 签名、解析、下载、字幕 | `BiliApi.kt`、`BiliHttp.kt`、`BiliParser.kt`、`Wbi.kt`、`FileDownloader.kt`、`SubtitleApi.kt` |
+| `extract/` | 平台解析：20 个专用解析器 + 通用网页 + WebView 兜底 + 不支持平台提示 | `Registry.kt`、`ExtractorHub.kt`、`Extractor.kt`、`ExtractHttp.kt`、`MediaProbe.kt`、`GenericExtractor.kt`、`WebViewExtractor.kt`、`WebViewSniffer.kt`、`UnsupportedExtractor.kt`、各平台 `*Extractor.kt` |
+| `media/` | 下载合并、剪辑导出、截帧、完整性检查 | `HlsDownloader.kt`、`Muxer.kt`、`VideoEditor.kt`、`EditSpec.kt`、`FrameGrabber.kt`、`MediaIntegrity.kt`、`LocalVideoInfo.kt` |
+| `enhance/` | 补帧 / 超分管线与前台服务 | `EnhanceService.kt`、`EnhancePipelineImpl.kt`、`EnhanceNative.kt`、`VideoDecoder.kt`、`VideoEncoder.kt`、`ModelInstaller.kt`、`EnhanceConcurrency.kt`、`EnhanceGuard.kt`、`EnhanceWakeLock.kt`、`EnhanceTuning.kt`、`EnhanceTypes.kt`、`EnhanceException.kt`、`SceneDetector.kt`、`PixelConvert.kt`、`ForegroundTypes.kt` |
+| `update/` | 应用内更新（三源、SHA-256 校验、断点续传） | `UpdateManager.kt`、`UpdateConfig.kt`、`UpdateModels.kt` |
+| `util/` | 报错归类、诊断导出、语言、缓存 | `ErrorCatalog.kt`、`DiagnosticsShare.kt`、`DiagnosticsCollector.kt`、`LocaleManager.kt`、`CacheCleaner.kt` |
+| `ui/` | Compose 页面与组件 | 见下表 |
+
+`ui/` 分工：
+
+| 文件 | 内容 |
+| --- | --- |
+| `AppShell.kt` | 导航骨架（底部栏 / 可收起侧边栏）、页面切换动画、后台任务悬浮块叠加 |
+| `HomeScreen.kt` / `FilesScreen.kt` / `HistoryScreen.kt` / `ProfileScreen.kt` | 首页、本地文件、历史、我的（含关于） |
+| `PlayerScreen.kt` / `EditorScreen.kt` / `EnhanceScreen.kt` / `ToolsScreen.kt` | 在线播放、剪辑、补帧增强、工具 |
+| `SettingsScreen.kt` / `PersonalizeScreen.kt` | 设置、个性化 |
+| `ErrorPanel.kt` | 报错面板：结论 → 原因 → 步骤 → 可折叠技术细节 → 复制 / 下载诊断 |
+| `TaskFloat.kt` | 后台任务悬浮块：进度环、拖拽、边缘吸附 |
+| `AppDialogs.kt` / `SubtitleDialog.kt` | 公告 / 安全声明 / 更新 / SESSDATA 引导弹窗、字幕弹窗 |
+| `CommonComponents.kt` / `RemoteImage.kt` / `ScrollHint.kt` / `PersonalizePrewarm.kt` | 通用组件、封面加载、滚动提示、预热 |
+| `Theme.kt` / `BackgroundPalette.kt` / `ColorPicker.kt` | 主题与背景层、调色盘 |
+| `PlatformBadge.kt` / `PlatformNames.kt` | 平台图标与平台名称 |
+
+### 资源、原生层与测试
+
+| 路径 | 内容 |
+| --- | --- |
+| `app/src/main/AndroidManifest.xml` | 权限、前台服务、`androidx.core.content.FileProvider`（路径配置 `res/xml/file_paths.xml`） |
+| `app/src/main/res/values*/` | 文案按模块拆分：`strings.xml`、`strings_app/about/backend/errors/home/misc/player/settings/task/tools/vm.xml`；`values-en`、`values-ja`、`values-zh-rTW` 分别是英文、日文、繁体中文；另有 `colors.xml`、`themes.xml` |
+| `app/src/main/res/drawable-nodpi/plat_*.png` | 各平台真实 App 图标（徽标） |
+| `app/src/main/res/mipmap-*` | 启动图标 |
+| `app/src/main/assets/enhance/` | 随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB） |
+| `app/src/main/cpp/` | 原生推理层：`enhance_jni.cpp`（JNI 桥）、`enhance_core.*`、`realesrgan.*`、`enhance_host_test.cpp` / `enhance_golden_test.cpp`（主机测试）、`testdata/`、`CMakeLists.txt`、`gen_shader_header.cmake`、`third_party/ncnn/`（预编译静态库） |
+| `app/src/test/` | JVM 单测（`extract` / `media` / `bili` / `data` / `util`）与离线样本 `resources/<平台>/` |
+
+### tools/ 与 .github/
+
+| 路径 | 内容 |
+| --- | --- |
+| `tools/setup_env.sh` | 安装 JDK 17 + Gradle 8.9 + Android SDK 35 |
+| `tools/build.sh` | 构建 APK 到 `dist/`（debug / release） |
+| `tools/typecheck.sh` | 纯 JVM 快速类型检查（不碰 gradle build 目录） |
+| `tools/publish_github.py` / `tools/publish_oss.py` | 生成 version.json 并发布 GitHub Release / 阿里云 OSS |
+| `tools/publish_update_server.sh` / `tools/gh_app_token.py` / `tools/build_env.sh` | 发布入口、GitHub App 取 token、环境变量 |
+| `tools/install-to-phone.sh` | adb 安装到手机 |
+| `tools/check_r8_mapping.py` / `tools/verify_binaries.sh` | 映射检查、入库二进制 SHA-256 校验（清单 `docs/binaries.sha256`） |
+| `tools/native-host/` | 原生层主机测试：`build_ncnn.sh`、`check_isa.sh`、`gen_golden.sh`、`ppm2png.py`、`run_host_test.sh` |
+| `.github/workflows/ci.yml` / `native-host.yml` | CI 与原生主机测试 |
+| `.github/dependabot.yml` / `.github/ISSUE_TEMPLATE/` | 依赖更新、Issue 模板 |
 
 ## 构建
 
@@ -59,14 +111,14 @@ bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
 bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
 ```
 
-- `tools/build.sh [debug|release] [额外 gradle 参数...]` 会先 `source tools/env.sh`，产物复制到 `dist/`（文件名带版本号）。
+- `tools/build.sh [debug|release] [额外 gradle 参数...]` 会先 `source tools/build_env.sh`，产物复制到 `dist/`（文件名带版本号）。
 - release 缺签名配置时打印提示并 `exit 2`。
 - 产物 `dist/saki-VideoCut-<版本>-debug.apk` 为 debug 签名，可直接装到手机（需允许「安装未知来源应用」）。
 
 ## 测试
 
 ```bash
-source tools/env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliParser 17 + GenericDuration 9 + Update 单测
+source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliParser 17 + GenericDuration 9 + Update 单测
 ```
 
 辅助：`bash tools/typecheck.sh [输出目录]` 只编译 `model/` + `extract/` + `bili/` + `media/HlsDownloader.kt`（这些不碰 Android API），不动 gradle build 目录，多个代理可同时跑。脚本按脚本所在位置推导仓库根目录，依赖缓存目录与 Gradle 安装目录可用 `KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 环境变量覆盖（未设置时用作者构建机上的默认值），换机器需自行调整。

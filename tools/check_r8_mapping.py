@@ -3,7 +3,7 @@
 """检查 release 构建产出的 R8 mapping.txt：Gson 持久化用到的数据类字段名不能被混淆。
 
 用法：
-    python3 tools/check_mapping.py [mapping.txt]
+    python3 tools/check_r8_mapping.py [mapping.txt]
 不传参数时读 app/build/outputs/mapping/release/mapping.txt（相对仓库根目录）。
 
 背景：HistoryEntry / Appearance / UpdateInfo 的字段名会直接写进本地存档的 JSON，

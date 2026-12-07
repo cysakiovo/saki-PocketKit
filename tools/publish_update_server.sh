@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 发布到应用内更新服务器：上传 APK，并按 APK 自动生成 version.json
-# 用法：tools/publish.sh <apk 路径> [更新说明]
+# 用法：tools/publish_update_server.sh <apk 路径> [更新说明]
 set -euo pipefail
 
 # 本机私有配置（不入库）：UPDATE_SSH_HOST / UPDATE_SSH_KEY / UPDATE_PUBLIC_BASE
 [ -f "$(dirname "$0")/publish.local.env" ] && . "$(dirname "$0")/publish.local.env"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APK="${1:?用法: tools/publish.sh <apk路径> [更新说明]}"
+APK="${1:?用法: tools/publish_update_server.sh <apk路径> [更新说明]}"
 CHANGELOG="${2:-}"
 SSH_HOST="${UPDATE_SSH_HOST:-root@<更新服务器>}"
 SSH_KEY="${UPDATE_SSH_KEY:-$HOME/.ssh/<私钥文件名>}"

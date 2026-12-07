@@ -3,7 +3,7 @@
 # 用法：tools/build.sh [debug|release] [额外 gradle 参数...]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-source "$ROOT/tools/env.sh"
+source "$ROOT/tools/build_env.sh"
 cd "$ROOT"
 
 VARIANT="${1:-debug}"

@@ -32,3 +32,6 @@ __pycache__/
 # 本机发布配置（不入库）
 tools/publish.local.env
 *.local.env
+
+# 本机发布草稿（不入库）
+notes.md
