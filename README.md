@@ -48,17 +48,17 @@
 
 ## 截图展示
 
-<!-- 待补图：以下 8 张截图尚未提交，由作者提供；补图后删除本注释。完整 16 张清单见 docs/screenshots/README.md -->
-
-| 首页解析 | 视频详情 |
+| 首页 | 平台选择 |
 | --- | --- |
-| ![首页解析](docs/screenshots/01-home-parse.png) | ![视频详情](docs/screenshots/03-video-detail.png) |
-| 在线预览 | 本地文件 |
-| ![在线预览](docs/screenshots/04-player-online.png) | ![本地文件](docs/screenshots/05-files.png) |
-| 剪辑 | 补帧 / 增强 |
-| ![剪辑](docs/screenshots/06-editor.png) | ![补帧与增强](docs/screenshots/08-enhance.png) |
-| 解析历史 | 我的 |
-| ![解析历史](docs/screenshots/10-history.png) | ![我的](docs/screenshots/11-profile.png) |
+| ![首页](docs/screenshots/01-home-parse.jpg) | ![平台选择](docs/screenshots/02-platform-picker.jpg) |
+| 本地文件 | 解析历史 |
+| ![本地文件](docs/screenshots/05-files.jpg) | ![解析历史](docs/screenshots/10-history.jpg) |
+| 我的 | 关于 |
+| ![我的](docs/screenshots/11-profile.jpg) | ![关于](docs/screenshots/17-about-dev-note.jpg) |
+| 个性化 | 设置 |
+| ![个性化](docs/screenshots/12-personalize.jpg) | ![设置](docs/screenshots/18-settings.jpg) |
+| 设置 · 后台任务与诊断 |  |
+| ![设置 · 后台任务与诊断](docs/screenshots/19-settings-tasks.jpg) |  |
 
 ## 支持平台
 

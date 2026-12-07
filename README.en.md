@@ -51,17 +51,17 @@ Editing, interpolation and upscaling always export to a new file; the original v
 
 ## Screenshots
 
-<!-- Screenshots pending: the 8 images below are not committed yet and will be provided by the author; remove this comment once they are. The full list of 16 is in docs/screenshots/README.md -->
-
-| Home parse | Video detail |
+| Home | Platform picker |
 | --- | --- |
-| ![Home parse](docs/screenshots/01-home-parse.png) | ![Video detail](docs/screenshots/03-video-detail.png) |
-| Online preview | Local files |
-| ![Online preview](docs/screenshots/04-player-online.png) | ![Local files](docs/screenshots/05-files.png) |
-| Editor | Interpolation / upscaling |
-| ![Editor](docs/screenshots/06-editor.png) | ![Interpolation and upscaling](docs/screenshots/08-enhance.png) |
-| History | Profile |
-| ![History](docs/screenshots/10-history.png) | ![Profile](docs/screenshots/11-profile.png) |
+| ![Home](docs/screenshots/01-home-parse.jpg) | ![Platform picker](docs/screenshots/02-platform-picker.jpg) |
+| Local files | History |
+| ![Local files](docs/screenshots/05-files.jpg) | ![History](docs/screenshots/10-history.jpg) |
+| Profile | About |
+| ![Profile](docs/screenshots/11-profile.jpg) | ![About](docs/screenshots/17-about-dev-note.jpg) |
+| Personalization | Settings |
+| ![Personalization](docs/screenshots/12-personalize.jpg) | ![Settings](docs/screenshots/18-settings.jpg) |
+| Settings · background tasks and diagnostics |  |
+| ![Settings · background tasks and diagnostics](docs/screenshots/19-settings-tasks.jpg) |  |
 
 ## Supported platforms
 
