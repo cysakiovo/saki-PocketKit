@@ -348,3 +348,9 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 决定：1.8.0 只改显示名，`tools/build.sh` 与 CI 产物文件名保持 `saki-VideoCut-<版本>-debug.apk` / `release.apk`。
 - 原因：产物名被 tools/build.sh、CI 工作流、更新检查的下载 URL 与用户侧的升级脚本同时引用；改文件名要与更新源同步切换，容易造成老版本拉不到新包。显示名与包名不变，用户可见差异仅在桌面图标文字。
 - 回退：`tools/build.sh:38` 的 `DEST` 与 CI 里对应的产物名一起改，并同步 README 安装说明与更新检查 URL。
+
+## D-48 开屏动画总时长取 2.8s，淡出必须收在 2680ms 之前（2026-12-09）
+
+- 决定：`SplashTimeline.TOTAL_MS = 2800`、`FINISH_AT_MS = 2680`、`FADE_START_MS = 2450`、`FADE_MS = 230`。方案初稿写的 2.4s，按用户创意（四彩色工具 + 口袋 + 落袋 + 书写 + 短句）重排相位后延长到 2.8s。
+- 原因：书写相位单独要 600ms（六笔按 `PathMeasure` 分段推进，短了看不出「写」的过程），四件依次落袋再要 560ms；压回 2.4s 只能砍淡入或砍书写，观感会变成「闪一下」。淡出必须整体收在 `FINISH_AT_MS` 之前——2680ms 触发 onFinish 摘掉开屏，若淡出还没走完，摘掉那一刻会看到半透明帧跳变。
+- 回退：只改 `SplashTimeline` 里这四个常量；`SplashTimelineTest` 的相位区间断言随之更新，`SplashGate` 与 `MainActivity` 不需要动。
