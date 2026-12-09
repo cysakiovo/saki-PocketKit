@@ -35,13 +35,21 @@
 
 ---
 
-## GPL-3.0 组件（代码迁入）
+## GPL-3.0-or-later 组件（代码迁入）
 
-图片模式（PicLab）的裁剪、旋转、翻转、缩放与手势代码迁入自 [saki-LinkDeck](https://github.com/cysakiovo/saki-LinkDeck)（同一作者，GPL-3.0）。两者同为 GPL-3.0，属等价许可下的整模块搬移，迁入部分保留 GPL-3.0 授权；完整 GPL-3.0 文本见仓库根目录 [LICENSE](LICENSE)，无需在此重复。
+图片模式（PicLab）的修图编辑器（`app/src/main/java/com/saki/videocut/photoeditor/`，15 个 .kt）迁入自 [saki-LinkDeck](https://github.com/cysakiovo/saki-LinkDeck)（同一作者，GPL-3.0-or-later）。迁入文件保留其 GPL-3.0-or-later 头与版权行；GPL-3.0-or-later 与本项目 GPL-3.0-only 兼容（接收方可按 GPL-3.0 使用），完整 GPL-3.0 文本见仓库根目录 [LICENSE](LICENSE)，无需在此重复。
 
 | 组件 | 用途 | 许可 |
 |---|---|---|
-| saki-LinkDeck（cysakiovo，commit fb20167） | 图片编辑整套实现迁入：`app/src/main/java/com/saki/videocut/photo/`、`app/src/main/java/com/saki/videocut/photoeditor/` | GPL-3.0 |
+| saki-LinkDeck（cysakiovo，commit fb20167） | 修图编辑器整套实现迁入：`app/src/main/java/com/saki/videocut/photoeditor/`（15 个 .kt） | GPL-3.0-or-later |
+
+## Apache-2.0 组件（代码迁入）
+
+图片模式的裁剪与手势实现（`app/src/main/java/com/saki/videocut/photo/crop/` 34 个 + `app/src/main/java/com/saki/videocut/photo/gesture/` 3 个，共 37 个 .kt）源自 [ImageToolbox](https://github.com/T8RIN/ImageToolbox)（T8RIN，Apache-2.0），随 saki-LinkDeck 的 photo 树带入本仓库。这 37 个文件保留 Apache-2.0 许可声明与 `Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)` 原文，不被本项目许可覆盖；Apache-2.0 与 GPL-3.0 兼容，整包按 GPL-3.0-only 分发。
+
+| 组件 | 用途 | 许可 |
+|---|---|---|
+| ImageToolbox（T8RIN） | 图片裁剪与手势实现迁入：`photo/crop/`、`photo/gesture/`（37 个 .kt） | Apache-2.0 |
 
 逐文件的来源、commit、改动说明见 [docs/BORROWED.md](docs/BORROWED.md)。
 
@@ -485,9 +493,9 @@ THE SOFTWARE.
 | bilibili-API-collect | CC-BY-NC-4.0（仅文档） | B 站接口字段与签名算法文档 |
 | link-downloader（MoyerZhang-Claude） | GPL-3.0 | 文件模式（FileGet）提取流程与界面组织，未复制代码 |
 | Seal（JunkFood02） | GPL-3.0-only | 下载队列与任务列表交互，未复制代码 |
-| ImageToolbox（T8RIN） | Apache-2.0 | 图片模式编辑页信息层级与批量交互，未复制代码 |
+| ImageToolbox（T8RIN） | Apache-2.0 | 图片模式编辑页信息层级与批量交互；另外迁入 37 个 crop/gesture 文件（见上文「Apache-2.0 组件（代码迁入）」） |
 
-- 上述项目均未复制其代码、未引入其依赖，仅参考接口行为与算法配方；本项目对应实现为独立编写。
+- 除 ImageToolbox 的 37 个 Apache-2.0 迁入文件外（见上文），上述项目均未复制其代码、未引入其依赖，仅参考接口行为与算法配方；本项目对应实现为独立编写。
 - 因许可不可复用、只读思路而没有复制任何代码的项目：PanDL / cloud-drive-link-parsing（仓库根目录无 LICENSE，视为保留所有权利）、PureLive 及其各 fork（许可未确认，且为 Flutter/Dart 实现）。详见 [docs/BORROWED.md](docs/BORROWED.md)。
 - `extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 移植自 yt-dlp（Unlicense，public domain）。
 - `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）。

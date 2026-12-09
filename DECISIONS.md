@@ -316,6 +316,7 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 决定：自有源码从 PolyForm Noncommercial 1.0.0 改为 GNU GPL-3.0（SPDX：GPL-3.0-only），LICENSE 换为官方全文；README、README.en、SECURITY、PRIVACY、THIRD_PARTY_LICENSES、docs/BORROWED.md、应用内安全声明与关于页文案同步改口径。
 - 原因：图片模式迁入 saki-LinkDeck（GPL-3.0）的 52 个源文件，GPL-3.0 的传染性要求整包以同条款发布；继续用「非商业」既与迁入代码的许可冲突，也无法给出准确的商用说明。改后口径统一为：可自由使用/修改/分发/商用，分发修改版须同条款开源，无担保。
 - 不追溯：1.0.1 及更早版本发布时按 MIT 授权，历史发行物不受影响。
+- 例外（2026-12-09 核实源码头后补记）：迁入代码不并入本项目许可。`photo/crop/` 与 `photo/gesture/` 共 37 个文件源自 ImageToolbox（Apache-2.0），保留其 Apache-2.0 头原文，属 Apache-2.0 与 GPL-3.0 兼容的整模块带入；`photoeditor/` 15 个文件源自 saki-LinkDeck（GPL-3.0-or-later），保留其 or-later 头原文（GPL-3.0-or-later 允许按 GPL-3.0 接收，故与本项目 only 口径不冲突）。自有源码统一 GPL-3.0-only，文件头写法为 `SPDX-License-Identifier: GPL-3.0-only` + `Copyright (c) 2026 cysakiovo`；此前 6 个自写 photo 文件与 3 个测试误用了 saki-LinkDeck 的 or-later 头，已在本轮更正。
 - 回退：LICENSE 换回 PolyForm 全文并恢复各文档的非商业表述，同时必须移除 photo/photoeditor 下迁入的 GPL 代码（否则许可冲突）。
 
 ## D-43 显示名去 saki- 前缀改 VideoCut，applicationId 保持 com.saki.videocut（2026-12-09）

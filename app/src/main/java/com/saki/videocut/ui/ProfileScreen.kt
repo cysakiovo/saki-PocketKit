@@ -213,10 +213,10 @@ private val Thanks: List<ThanksItem> = listOf(
     ),
     // S8：图片模式代码整体迁入的来源（见 docs/BORROWED.md）
     ThanksItem(
-        "LinkDeck",
+        "saki-LinkDeck",
         "cysakiovo",
         R.string.about_thanks_usage_20,
-        "GPL-3.0"
+        "GPL-3.0-or-later"
     ),
     ThanksItem(
         "link-downloader",
@@ -228,7 +228,7 @@ private val Thanks: List<ThanksItem> = listOf(
         "Seal",
         "JunkFood02",
         R.string.about_thanks_usage_22,
-        "GPL-3.0"
+        "GPL-3.0-only"
     ),
     ThanksItem(
         "ImageToolbox",

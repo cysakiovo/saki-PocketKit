@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 saki-LinkDeck contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 cysakiovo
 package com.saki.videocut.photo.core
 
 /**
