@@ -10,4 +10,20 @@
     <!-- H4：开屏图标用色（圆底 / 播放三角） -->
     <color name="splash_icon_accent">#FFFB7299</color>
     <color name="splash_icon_glyph">#FFFFFFFF</color>
+
+    <!-- K1：开屏动画（v1.9.0）配色。浅色版；夜间版在 values-night/colors.xml。 -->
+    <color name="splash_pocket_body">#FF8FA8FF</color>
+    <color name="splash_pocket_rim">#FFB9C8FF</color>
+    <color name="splash_pocket_stitch">#FFEAF0FF</color>
+    <color name="splash_pocket_shadow">#FF6B86F0</color>
+    <color name="splash_tool_cassette">#FF3B2F5E</color>
+    <color name="splash_tool_cassette_label">#FFC9B8FF</color>
+    <color name="splash_tool_folder">#FFFFC46B</color>
+    <color name="splash_tool_folder_dark">#FFF0A93C</color>
+    <color name="splash_tool_tv">#FFB9B4E8</color>
+    <color name="splash_tool_tv_screen">#FF7EA8E8</color>
+    <color name="splash_tool_photo_frame">#FFFFC46B</color>
+    <color name="splash_tool_photo_sky">#FF7EA8E8</color>
+    <color name="splash_tool_photo_sun">#FFFFE08A</color>
+    <color name="splash_wordmark">#FFFFFFFF</color>
 </resources>

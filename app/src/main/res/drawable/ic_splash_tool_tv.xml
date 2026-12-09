@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <path android:strokeColor="@color/splash_tool_tv" android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M22,16 L16,6 M34,16 L40,6" />
+    <path android:fillColor="@color/splash_tool_tv"
+        android:pathData="M16,6 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path android:fillColor="@color/splash_tool_tv"
+        android:pathData="M40,6 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path android:fillColor="@color/splash_tool_tv"
+        android:pathData="M9,16 H47 A5,5 0 0 1 52,21 V43 A5,5 0 0 1 47,48 H9 A5,5 0 0 1 4,43 V21 A5,5 0 0 1 9,16 Z" />
+    <path android:fillColor="@color/splash_tool_tv_screen"
+        android:pathData="M12,21 H37 A3,3 0 0 1 40,24 V40 A3,3 0 0 1 37,43 H12 A3,3 0 0 1 9,40 V24 A3,3 0 0 1 12,21 Z" />
+    <path android:fillColor="@color/splash_tool_tv_screen"
+        android:pathData="M45,26 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <path android:fillColor="@color/splash_tool_tv_screen"
+        android:pathData="M45,34 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+</vector>

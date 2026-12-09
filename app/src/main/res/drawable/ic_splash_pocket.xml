@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="96dp"
+    android:viewportWidth="160" android:viewportHeight="96">
+    <!-- 袋身：圆角梯形，对应封面那只装 Saki 的袋子 -->
+    <path android:fillColor="@color/splash_pocket_body"
+        android:pathData="M18,16 H142 A10,10 0 0 1 151.5,26.5 L146,80 A11,11 0 0 1 135,90 H25 A11,11 0 0 1 14,80 L8.5,26.5 A10,10 0 0 1 18,16 Z" />
+    <!-- 袋口上沿 -->
+    <path android:strokeColor="@color/splash_pocket_rim" android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:pathData="M10,24 C 40,32 120,32 150,24" />
+    <!-- 缝线：一圈短划，上 / 左右 / 下 -->
+    <path android:strokeColor="@color/splash_pocket_stitch" android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M30,39 H40 M50,39 H60 M70,39 H80 M90,39 H100 M110,39 H120 M130,39 H138 M22,51 V61 M22,71 V79 M138,51 V61 M138,71 V79 M38,82 H48 M58,82 H68 M78,82 H88 M98,82 H108 M118,82 H126" />
+    <!-- 底部阴影 -->
+    <path android:strokeColor="@color/splash_pocket_shadow" android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M34,90 C 66,94 94,94 126,90" />
+</vector>

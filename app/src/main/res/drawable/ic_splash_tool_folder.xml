@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <path android:fillColor="@color/splash_tool_folder_dark"
+        android:pathData="M8,16 H22 L27,22 H45 A4,4 0 0 1 49,26 V42 A4,4 0 0 1 45,46 H11 A4,4 0 0 1 7,42 V20 A4,4 0 0 1 8,16 Z" />
+    <path android:fillColor="@color/splash_tool_folder"
+        android:pathData="M12,24 H44 A4,4 0 0 1 48,28 V42 A4,4 0 0 1 44,46 H12 A4,4 0 0 1 8,42 V28 A4,4 0 0 1 12,24 Z" />
+</vector>

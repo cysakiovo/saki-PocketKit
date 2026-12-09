@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <path android:fillColor="@color/splash_tool_cassette"
+        android:pathData="M10,10 H46 A4,4 0 0 1 50,14 V42 A4,4 0 0 1 46,46 H10 A4,4 0 0 1 6,42 V14 A4,4 0 0 1 10,10 Z" />
+    <path android:fillColor="@color/splash_tool_cassette_label"
+        android:pathData="M17,25 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="@color/splash_tool_cassette"
+        android:pathData="M17,25 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path android:fillColor="@color/splash_tool_cassette_label"
+        android:pathData="M39,25 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="@color/splash_tool_cassette"
+        android:pathData="M39,25 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path android:fillColor="@color/splash_tool_cassette_label"
+        android:pathData="M14,35 H42 A3,3 0 0 1 45,38 V40 A3,3 0 0 1 42,43 H14 A3,3 0 0 1 11,40 V38 A3,3 0 0 1 14,35 Z" />
+</vector>

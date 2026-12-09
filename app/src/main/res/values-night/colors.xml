@@ -3,4 +3,20 @@
     <!-- H4：深色下的开屏底色 / 短句色，与 values/colors.xml 的 splash_* 成对；底色必须与系统开屏一致 -->
     <color name="splash_background">#FF1A1618</color>
     <color name="splash_foreground">#FFF3EDEF</color>
+
+    <!-- K1：开屏动画（v1.9.0）配色夜景版 -->
+    <color name="splash_pocket_body">#FF5B6FD0</color>
+    <color name="splash_pocket_rim">#FF8C9CF0</color>
+    <color name="splash_pocket_stitch">#FFC8D2FF</color>
+    <color name="splash_pocket_shadow">#FF4152A8</color>
+    <color name="splash_tool_cassette">#FF2E2450</color>
+    <color name="splash_tool_cassette_label">#FFA897E8</color>
+    <color name="splash_tool_folder">#FFE8AE5C</color>
+    <color name="splash_tool_folder_dark">#FFD0942E</color>
+    <color name="splash_tool_tv">#FF9C96D8</color>
+    <color name="splash_tool_tv_screen">#FF6E96D8</color>
+    <color name="splash_tool_photo_frame">#FFE8AE5C</color>
+    <color name="splash_tool_photo_sky">#FF6E96D8</color>
+    <color name="splash_tool_photo_sun">#FFF0CE78</color>
+    <color name="splash_wordmark">#FFFFFFFF</color>
 </resources>

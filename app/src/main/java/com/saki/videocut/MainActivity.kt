@@ -1,5 +1,6 @@
 package com.saki.videocut
 
+import android.view.animation.DecelerateInterpolator
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -29,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.saki.videocut.data.SettingsStore // H4
 import com.saki.videocut.splash.SplashGate // H4
+import com.saki.videocut.splash.SplashTimeline
 import com.saki.videocut.splash.SplashTiming // H4
 import com.saki.videocut.ui.AppShell
 import com.saki.videocut.util.LocaleManager
@@ -80,6 +82,32 @@ class MainActivity : ComponentActivity() {
         // windowBackground 都是同一个 @color/splash_background，不会闪别的颜色。
         splashScreen.setKeepOnScreenCondition {
             showSplash && SystemClock.uptimeMillis() - splashKeepStartUptime < SPLASH_KEEP_MS
+        }
+
+        // H4：系统开屏图标退出时淡出，而不是默认的放大+淡出，避免和自己动画的第一拍打架。
+        // 这里刻意用 ViewPropertyAnimator（不是 Compose）：它在 View 层跑，并且必须保证
+        // 一定调用 provider.remove()，否则开屏视图会永久盖住界面。
+        splashScreen.setOnExitAnimationListener { provider ->
+            val view = provider.view
+            var removed = false
+            val removeOnce = {
+                if (!removed) {
+                    removed = true
+                    provider.remove()
+                }
+            }
+            if (SplashTiming.animationsDisabled(this@MainActivity)) {
+                removeOnce()
+            } else {
+                view.animate()
+                    .alpha(0f)
+                    .setDuration(SYSTEM_EXIT_FADE_MS)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction { removeOnce() }
+                    .start()
+                // 兜底：动画被系统掐掉时也要把视图撤掉
+                view.postDelayed({ removeOnce() }, SYSTEM_EXIT_FADE_MS + 160L)
+            }
         }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -165,10 +193,15 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         /**
-         * 系统开屏压住的时间。只做「系统开屏 → 自有开屏」的衔接，不做首帧等待：
-         * 必须比 SplashTiming.DURATION_MS（720ms）短，自有开屏页上的短句才有机会被看到。
+         * 系统开屏压住的时间，就是自有开屏时间轴的交接点。
+         * 只做「系统开屏 → 自有开屏」的衔接，不做首帧等待：
+         * 必须远小于 SplashTimeline.TOTAL_MS（2800ms），四件工具与字标才有机会被看到；
+         * 同时也要留出余量给系统开屏的退出动画（SYSTEM_EXIT_FADE_MS）。
          */
-        const val SPLASH_KEEP_MS = 300L
+        const val SPLASH_KEEP_MS = SplashTimeline.SYSTEM_HANDOFF_MS
+
+        /** 系统开屏图标的退出淡出时长。 */
+        const val SYSTEM_EXIT_FADE_MS = 180L
     }
 
     private fun applyImmersive() {
