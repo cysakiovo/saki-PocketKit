@@ -4,7 +4,7 @@
 分支：`feat/v1.8.0`（基于 `main` = e50f843）
 版本：versionCode 19 / versionName 1.8.0
 
-## 1. 提交总表（origin/main..HEAD，共 29 个提交）
+## 1. 提交总表（origin/main..HEAD，共 51 个提交）
 
 | 任务 | 提交 | 内容 |
 | --- | --- | --- |
@@ -34,7 +34,9 @@
 | C-egg | 2ab4a54 | 彩蛋接线 9 个场景 |
 | C-egg | d115ab6 | 补帧率设置与解析失败 A/B 两类彩蛋；修个性化页 LazyColumn 收尾大括号位置 |
 
-规模：236 个文件变更，+23747 / -804（含 52 个迁入源文件 9350 行）。
+规模：267 个文件变更，+24814 / -1106（含 52 个迁入源文件 9350 行）。
+
+说明：上表按计划任务号（P0/S0/H1…）列出 12:00 前的主体提交；之后的修 lint、补文档、CI 迭代等收尾提交见 §6.4 与 §6.5。
 
 ## 2. 结构验收（代码层，本机可判定的部分）
 
@@ -72,7 +74,7 @@
 5. QQ 群验证名仍为 saki-VideoCut（按计划保留，待用户确认是否改）。
 6. modeId 持久化已做，但未做「杀进程后恢复滚动位置」；列表状态靠 rememberSaveable。
 
-## 6. CI 迭代与改名收口（29 个提交后的补充）
+## 6. CI 迭代与改名收口（主体提交之后的补充）
 
 ### 6.1 应用改名（13b5449）
 
@@ -96,3 +98,25 @@
 - `ci.yml` 第 14 个 step：构建结束后把 `app/build/outputs/apk/debug/app-debug.apk` 强推 `ci-artifacts` 分支（`app-debug.apk` + `apk/<short>-debug.apk`）。
 - 取包：`git fetch -f origin ci-artifacts:refs/remotes/origin/ci-artifacts && git show origin/ci-artifacts:app-debug.apk > dist/saki-VideoCut-1.8.0-debug.apk`。
 - 本机不能跑 gradle（内存 7G），CI 是唯一编译/测试通道；`concurrency.cancel-in-progress: true`，连推会截断上一轮日志，攒够改动一次推。
+
+### 6.4 收尾提交（99617bc 之后）
+
+| 提交 | 内容 |
+| --- | --- |
+| `99617bc` | 修 4 处验收缺口：滚动位置恢复、横屏保留顶栏、顶栏下载角标、首次进模式也持久化；相册目录去源项目名 |
+| `4ace1c0` | 工具页审计同步资源清理结果 |
+| `137e6f2` | 删四语言 6 个无引用的旧导航键 |
+| `4d2aacc` | 补齐 ja / zh-rTW 缺失的 29 个 `editor_*` 文案 |
+| `5f0abcc` | CHANGELOG 1.8.0 重写、许可口径精确化、关于页许可声明、CI 可选签名 |
+| `82214c8` | 三处仅 SDK29 可用的 MediaStore 写入补 `@RequiresApi(Q)`；ci 回推 lint / R8 报告 |
+| `671832f` | 修 5 处 lint error：两处 NewApi 补版本保护、produceState 显式赋值、remember 不再返回 Unit、四语言 `vm_msg_low_battery` 裸 `%` 转义 |
+| `17e2a7f` | 清理 13 个无引用字符串键（四语言同步）；CHANGELOG 与验收补记同步 |
+| `2f0ba31` | 压制 produceState lint 误报（`@Suppress`） |
+| `a30ecdc` | 模式卡片与侧栏补 `selected` 语义（无障碍）；README 未实测清单补「系统适配」一条 |
+
+### 6.5 CI 终态（关键证据）
+
+- `17e2a7f` 的 `ci-verify` run：`BUILD SUCCESSFUL in 5m 26s`，`GRADLE_EXIT=0`；`testDebugUnitTest` / `lintDebug` / `assembleDebug` / `assembleRelease` / R8（`missing_rules.txt`）/ `lintVitalRelease` 全过。`reports/lint-debug.txt` 统计 = **0 errors, 65 warnings**。
+- `a30ecdc` 复用同一流水线复验（强推 `ci-verify` 触发；同 ref 连推会被 `concurrency` 取消，故验证不用主干 ref）。
+- 二进制清单：`bash tools/verify_binaries.sh` → **VERIFY OK，12 项校验通过**（enhance 的 4 个模型文件、ncnn 的 8 个 `.a`、`gradle-wrapper.jar`）。
+- 构建产物：`ci-artifacts` 分支回推 `app-debug.apk` 与 `apk/<short>-debug.apk`，本机可取包核对 badging。
