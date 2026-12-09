@@ -168,7 +168,8 @@
 - CI 已经跑 `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease`（`.github/workflows/ci.yml:68`、`:91`）；release 未配签名时只跑 R8 产出 unsigned（`:94` 有注释说明）。
 - 签名 step 在 `.github/workflows/ci.yml:160-192`：读 `secrets.RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`，用 build-tools 的 zipalign + apksigner 产出 `app-release.apk` 并 `apksigner verify --print-certs`。
 - 产物回推 `ci-artifacts` 分支（`:195-223`）：`app-debug.apk`、`app-release.apk`（仅配了 secret 才有）、`apk/<short>-debug.apk` / `apk/<short>-release.apk`。
-- 现状：仓库没配这 4 个 secret，`ci-artifacts` 里只有 `app-debug.apk`（48353786 B ≈ 46.1 MB，对应 99617bc 那次 run；那次 lint 失败，所以这个包**不含**之后的 suppress 与字符串清理）。要拿到可安装的签名 release：配好 secret 再推一次即可；本机禁止全量 gradle，不走本地签名这条路。
+- 现状（13:08 核对）：仓库没配这 4 个 secret，`ci-artifacts` 里只有 `app-debug.apk` + `apk/<short>-debug.apk`，最新一份是 a30ecdc 的（48347274 B ≈ 46.1 MB），没有 release。要拿到可安装的签名 release：配好 secret 再推一次即可；本机禁止全量 gradle，不走本地签名这条路。
+- 读日志的坑：`feat/v1.8.0` 上连推两次，上一轮会被 `concurrency.cancel-in-progress` 取消，被取消的 run 回推的日志会**停在构建中段**（例如 145 行、末尾是 `lintVitalRelease`，没有 `BUILD` 与 `GRADLE_EXIT` 行）。这种截断日志不能当失败看，判成败只认 `BUILD SUCCESSFUL` + `GRADLE_EXIT=0`；要稳定复验就推一个不动主干的临时分支（origin/ci-verify 即此法）。
 - APK 体积增量（C §4 要求 100KB 级）仍无法判定：`ci-artifacts` 只有合并后的单个 debug 包，没有 1.7.0 同配置基线包可对照。
 
 ### 2. 两条待用户决策
