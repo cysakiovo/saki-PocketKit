@@ -7,7 +7,7 @@
 
 环境变量:
     GITHUB_TOKEN            可选；缺省时只生成本地 version.json 并打印网页手动发布步骤
-    GITHUB_OWNER/GITHUB_REPO 可选，默认 cysakiovo / saki-videocut
+    GITHUB_OWNER/GITHUB_REPO 可选，默认 cysakiovo / saki-PocketKit
     AAPT2                   可选，默认 /opt/android-sdk/build-tools/35.0.0/aapt2
 
 Token 只从环境变量读取，不写入任何文件。
@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 
 OWNER = os.environ.get("GITHUB_OWNER", "cysakiovo")
-REPO = os.environ.get("GITHUB_REPO", "saki-videocut")
+REPO = os.environ.get("GITHUB_REPO", "saki-PocketKit")
 AAPT2 = os.environ.get("AAPT2", "/opt/android-sdk/build-tools/35.0.0/aapt2")
 API = "https://api.github.com"
 
@@ -64,7 +64,7 @@ def api(method, path, data=None, raw=None, ctype="application/json", url=None):
 
 def public_get(url, method="GET"):
     req = urllib.request.Request(url, method=method)
-    req.add_header("User-Agent", "saki-videocut-publish")
+    req.add_header("User-Agent", "saki-PocketKit-publish")
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.status, r.read(), dict(r.headers)

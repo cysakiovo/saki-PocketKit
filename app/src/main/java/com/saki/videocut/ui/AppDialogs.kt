@@ -41,7 +41,7 @@ import com.saki.videocut.util.ErrorKind
 
 
 /** 隐私协议地址（GitHub 仓库内的 PRIVACY.md） */
-private const val PRIVACY_URL = "https://github.com/cysakiovo/saki-videocut/blob/main/PRIVACY.md"
+private const val PRIVACY_URL = "https://github.com/cysakiovo/saki-PocketKit/blob/main/PRIVACY.md"
 
 
 

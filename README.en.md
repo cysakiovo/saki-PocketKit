@@ -12,7 +12,7 @@ The source is public under the GNU General Public License v3.0 (SPDX: GPL-3.0-on
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
-[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
+[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-PocketKit?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-PocketKit/releases)
 
 - App name / package: `saki-PocketKit` / `com.saki.videocut` (same package id as 1.7.0, upgrade in place)
 - Runs on: Android 7.0 (API 24) and above, `arm64-v8a` only
@@ -125,7 +125,7 @@ Notes:
 
 ### Option 1: download the APK
 
-1. Open the [Releases](https://github.com/cysakiovo/saki-videocut/releases) page and download `saki-PocketKit-<version>-debug.apk`. Since 2.0.0 the application id is `com.saki.pocketkit`, which is not compatible with older builds: uninstall first.
+1. Open the [Releases](https://github.com/cysakiovo/saki-PocketKit/releases) page and download `saki-PocketKit-<version>-debug.apk`. Since 2.0.0 the application id is `com.saki.pocketkit`, which is not compatible with older builds: uninstall first.
 2. The APK contains `arm64-v8a` only, so make sure your phone is 64-bit ARM (almost every mainstream phone from the last few years is).
 3. The first install needs "install unknown apps" allowed in system settings; you can turn it off again right after installing.
 4. Later upgrades can be installed over the old version; history, downloaded files, appearance settings and SESSDATA are kept.
@@ -216,7 +216,7 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 
 - **Stored on device only**: SESSDATA, parse history, appearance settings and all downloaded or exported media stay on the phone; nothing is uploaded or counted. The full text is in [PRIVACY.md](PRIVACY.md), and "Profile → About → Privacy policy" opens it inside the app.
 - **Security notice**: on first launch the app shows a security notice; once you accept it, it will not ask again.
-- **Vulnerability reports**: please do not post details in a public issue. Use GitHub private vulnerability reporting (<https://github.com/cysakiovo/saki-videocut/security/advisories/new>) or the QQ group, and never include any login credential. The full scope and response times are in [SECURITY.md](SECURITY.md).
+- **Vulnerability reports**: please do not post details in a public issue. Use GitHub private vulnerability reporting (<https://github.com/cysakiovo/saki-PocketKit/security/advisories/new>) or the QQ group, and never include any login credential. The full scope and response times are in [SECURITY.md](SECURITY.md).
 - **Availability**: parsing depends on the public interfaces of each platform, so availability changes whenever platform policies change.
 - **Nature of the project**: this is a personal project whose source is published under GPL-3.0-only — free to use, modify and redistribute, commercial use included; a modified version must be published under the same terms.
 - **Platform icons**: the platform badges in the UI are the real icons of the respective apps, used only to show where a link comes from. Copyright and trademarks belong to their owners and this project claims no rights over them.
@@ -331,10 +331,10 @@ The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the re
 
 ## Looking for feedback
 
-This project is a one-person effort, and outside eyes make it much better. If you have any idea — a feature you wish existed, a rough edge that annoys you, a parser that broke, a translation that reads wrong, or just a complaint — please open an [issue](https://github.com/cysakiovo/saki-videocut/issues). Reviews of the code and the docs are just as welcome, and so is a pull request, however small. Every suggestion counts, even a tiny idea or a one-line rant; no contribution is too small to start with. [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it step by step if you have never contributed before.
+This project is a one-person effort, and outside eyes make it much better. If you have any idea — a feature you wish existed, a rough edge that annoys you, a parser that broke, a translation that reads wrong, or just a complaint — please open an [issue](https://github.com/cysakiovo/saki-PocketKit/issues). Reviews of the code and the docs are just as welcome, and so is a pull request, however small. Every suggestion counts, even a tiny idea or a one-line rant; no contribution is too small to start with. [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it step by step if you have never contributed before.
 
 ## Give it a Star
 
 ฅ^•ﻌ•^ฅ If it helped you, a Star on the repository would be lovely — more stars, more motivation to keep updating.
 
-Found a bug or want a feature? Open an [issue](https://github.com/cysakiovo/saki-videocut/issues).
+Found a bug or want a feature? Open an [issue](https://github.com/cysakiovo/saki-PocketKit/issues).

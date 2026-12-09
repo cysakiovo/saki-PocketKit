@@ -6,7 +6,7 @@
 ## 1. 我们是谁
 
 saki-PocketKit（原名 VideoCut）是个人开发者维护的非盈利、源码公开项目，源码在
-https://github.com/cysakiovo/saki-videocut 。本政策说明这个应用会碰你的哪些数据、怎么碰。
+https://github.com/cysakiovo/saki-PocketKit 。本政策说明这个应用会碰你的哪些数据、怎么碰。
 
 ## 2. 我们不收集什么
 
@@ -62,4 +62,4 @@ AndroidX Media3、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose、android
 ## 10. 联系方式
 
 QQ 群 1139161107（进群验证请完整填写应用名称：saki-VideoCut，注意区分大小写）。
-也可以在仓库提 Issue：https://github.com/cysakiovo/saki-videocut/issues
+也可以在仓库提 Issue：https://github.com/cysakiovo/saki-PocketKit/issues

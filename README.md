@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
-[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
+[![Release](https://img.shields.io/github/v/release/cysakiovo/saki-PocketKit?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-PocketKit/releases)
 
 - 显示名 / 包名：`saki-PocketKit` / `com.saki.videocut`（包名与 1.7.0 一致，覆盖安装即可升级）
 - 运行环境：Android 7.0（API 24）及以上，仅打包 `arm64-v8a`
@@ -31,7 +31,7 @@
 
 > v1.8.0 是四模式合版的第一版：视频模式能力完整；图片模式可裁剪 / 旋转 / 翻转 / 调尺寸 / 转格式 / 清 EXIF / 批量处理；文件模式可提取直链、队列下载与断点续传；直播模式可解析哔哩哔哩、虎牙、斗鱼与 m3u8、flv 直链并全屏播放（斗鱼受平台签名限制，当前只能查看房间信息）。各模式能做什么、不能做什么，见 [docs/user-guide.md](docs/user-guide.md)。
 
-> 当前预览版 **v1.9.0-preview**（versionCode 21）：完整开屏动画（2.8 秒，四工具落袋 + Saki 手写）、设置页重排并新增统一账号管理、叠在页面背景上的文字加底衬、直播播放页信息区与可切换直播源、图片模式选图直进编辑器与编辑器顶栏去重。正式版尚未发布，预览包见 [Releases](https://github.com/cysakiovo/saki-videocut/releases)。
+> 当前预览版 **v1.9.0-preview**（versionCode 21）：完整开屏动画（2.8 秒，四工具落袋 + Saki 手写）、设置页重排并新增统一账号管理、叠在页面背景上的文字加底衬、直播播放页信息区与可切换直播源、图片模式选图直进编辑器与编辑器顶栏去重。正式版尚未发布，预览包见 [Releases](https://github.com/cysakiovo/saki-PocketKit/releases)。
 
 ## 目录
 
@@ -131,7 +131,7 @@
 
 ### 方式一：下载 APK
 
-1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-PocketKit-<版本>-debug.apk`。2.0.0 起安装标识为 `com.saki.pocketkit`，与旧版不互通，需先卸载旧版再安装。
+1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-PocketKit/releases) 页面，下载 `saki-PocketKit-<版本>-debug.apk`。2.0.0 起安装标识为 `com.saki.pocketkit`，与旧版不互通，需先卸载旧版再安装。
 2. 安装包只含 `arm64-v8a`，请确认手机是 64 位 ARM 架构（近几年的主流机型都是）。
 3. 首次安装需要在系统里允许「安装未知应用 / 未知来源应用」，安装完成后可随时关掉。
 4. 之后升级直接覆盖安装即可，历史记录、下载文件、外观设置与 SESSDATA 都会保留。
@@ -314,7 +314,7 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ## 征求建议
 
-这个项目是一个人做的，很需要外面的眼睛。想要的功能、用着别扭的地方、解析失效的平台、翻译读着别扭的句子，甚至单纯一句吐槽，都欢迎来 [Issue](https://github.com/cysakiovo/saki-videocut/issues) 说一声；代码和文档的 review 也同样欢迎，哪怕只是改一个错别字的 PR 也很好。所有建议都欢迎，哪怕只是一个小想法 / 一句吐槽，没有「太小不值得提」这回事。第一次参与的话，[CONTRIBUTING.md](CONTRIBUTING.md) 里有从零开始的完整步骤。
+这个项目是一个人做的，很需要外面的眼睛。想要的功能、用着别扭的地方、解析失效的平台、翻译读着别扭的句子，甚至单纯一句吐槽，都欢迎来 [Issue](https://github.com/cysakiovo/saki-PocketKit/issues) 说一声；代码和文档的 review 也同样欢迎，哪怕只是改一个错别字的 PR 也很好。所有建议都欢迎，哪怕只是一个小想法 / 一句吐槽，没有「太小不值得提」这回事。第一次参与的话，[CONTRIBUTING.md](CONTRIBUTING.md) 里有从零开始的完整步骤。
 
 ## 许可证
 
@@ -328,4 +328,4 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ฅ^•ﻌ•^ฅ 如果它帮到你了，就去仓库点个 Star 吧，星星越多主人更新越有劲喵~
 
-发现 Bug 或想加功能，欢迎提 [Issue](https://github.com/cysakiovo/saki-videocut/issues)。
+发现 Bug 或想加功能，欢迎提 [Issue](https://github.com/cysakiovo/saki-PocketKit/issues)。

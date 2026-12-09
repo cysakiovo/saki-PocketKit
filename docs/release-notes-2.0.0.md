@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-videocut/v2.0.0/docs/assets/cover-saki-banner.png" width="760" alt="saki-PocketKit"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-PocketKit/v2.0.0/docs/assets/cover-saki-banner.png" width="760" alt="saki-PocketKit"></p>
 
 <h1 align="center">saki-PocketKit 2.0.0</h1>
 

@@ -179,7 +179,7 @@ source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliPar
 {
   "versionCode": 10,
   "versionName": "1.0.0",
-  "apkUrl": "https://github.com/cysakiovo/saki-videocut/releases/latest/download/saki-VideoCut-1.0.0-release.apk",
+  "apkUrl": "https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/saki-VideoCut-1.0.0-release.apk",
   "sha256": "<apk 的 sha256>",
   "size": 57158984,
   "changelog": "更新说明",
@@ -202,7 +202,7 @@ OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.
   python3 tools/publish_oss.py <apk路径> [更新说明]
 ```
 
-- `publish_github.py`：缺 `GITHUB_TOKEN` 时只生成本地 `version.json` 并打印网页手动发布步骤；默认 `GITHUB_OWNER=cysakiovo`、`GITHUB_REPO=saki-videocut`。
+- `publish_github.py`：缺 `GITHUB_TOKEN` 时只生成本地 `version.json` 并打印网页手动发布步骤；默认 `GITHUB_OWNER=cysakiovo`、`GITHUB_REPO=saki-PocketKit`。
 - `publish_oss.py`：可选 `OSS_PREFIX=update`、`OSS_PUBLIC_BASE`、`AAPT2`（默认 `/opt/android-sdk/build-tools/35.0.0/aapt2`）；Bucket 需公共读，AccessKey 只从环境变量读，签名用 OSS V4（新建 Bucket 禁用 V1）。
 
 ### 签名与版本号

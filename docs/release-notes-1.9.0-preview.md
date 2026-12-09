@@ -1,6 +1,6 @@
 # saki-PocketKit v1.9.0-preview · 开屏动画、账号管理、直播信息区与图片模式修复
 
-<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-videocut/v1.9.0-preview/docs/assets/cover-saki.png" width="420" alt="saki-PocketKit"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-PocketKit/v1.9.0-preview/docs/assets/cover-saki.png" width="420" alt="saki-PocketKit"></p>
 
 1.9.0 的预览包，把 1.8.1 之后攒下的一批改动合在一起验证：完整开屏动画、设置页重排与统一账号管理、叠在自定义背景上的文字加底衬、直播播放页信息区与可切换直播源，以及图片模式那条「选完图修图区检测不到 / 顶栏重复」的 P0 修复。versionName 是 `1.9.0-preview`、versionCode 21，和 1.8.1 装的不是同一个版本号，覆盖安装可以直接升级；包名仍是 `com.saki.videocut`。
 

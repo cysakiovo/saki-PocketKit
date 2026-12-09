@@ -10,7 +10,7 @@ import org.junit.Test
  */
 class UpdateSourceTest {
 
-    private val githubBase = "https://github.com/cysakiovo/saki-videocut/releases/latest/download/"
+    private val githubBase = "https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/"
 
     @Test
     fun baseOfMirror() {
@@ -162,7 +162,7 @@ class UpdateSourceTest {
     fun fileNameOfUrlStripsQueryAndFragment() {
         assertEquals(
             "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf("https://github.com/cysakiovo/saki-videocut/releases/latest/download/saki-PocketKit-1.2.3-debug.apk")
+            UpdateConfig.fileNameOf("https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/saki-PocketKit-1.2.3-debug.apk")
         )
         assertEquals(
             "saki-PocketKit-1.2.3-debug.apk",

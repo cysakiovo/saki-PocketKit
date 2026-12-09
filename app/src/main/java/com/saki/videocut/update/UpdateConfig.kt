@@ -39,7 +39,7 @@ object UpdateConfig {
 
     /** 仓库 owner / repo；安装包与 version.json 放在 releases/latest/download/ 下 */
     const val GITHUB_OWNER = "cysakiovo"
-    const val GITHUB_REPO = "saki-videocut"
+    const val GITHUB_REPO = "saki-PocketKit"
 
     /** 实测可用的国内镜像前缀（2026-12-06 curl 200，字节数与直连一致） */
     const val MIRROR_PREFIX = "https://ghfast.top/"

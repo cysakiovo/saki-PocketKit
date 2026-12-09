@@ -1,6 +1,6 @@
 # saki-PocketKit v1.8.1 · 底栏对齐、设置入口与直播广场
 
-<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-videocut/v1.8.1/docs/assets/cover-saki.png" width="420" alt="saki-PocketKit"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/cysakiovo/saki-PocketKit/v1.8.1/docs/assets/cover-saki.png" width="420" alt="saki-PocketKit"></p>
 
 1.8.0 之后的一次集中修正与改版：底栏高亮重新对齐图标，设置入口进每个模式的底栏，直播发现页从「粘贴链接解析」换成卡片广场，顺手修掉了批量重命名的闪退。包名仍是 `com.saki.videocut`，覆盖安装即可。
 

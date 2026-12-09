@@ -74,7 +74,7 @@
 - QQ 群进群验证答案同步改为 `saki-PocketKit`（大小写敏感）。
 - 导出的视频 / 图片 / 音频 / 下载件统一落在 `Movies`、`Pictures`、`Music`、`Downloads` 下的 `saki-PocketKit` 目录；旧目录里的文件不受影响，需要的话手动搬。
 - 自本版起自有源码按 GNU GPL v3.0（SPDX：`GPL-3.0-only`）发布；1.0.1 及更早按 MIT 发布的版本不追溯。
-- 第三方组件与借鉴来源见 [THIRD_PARTY_LICENSES.md](https://github.com/cysakiovo/saki-videocut/blob/main/THIRD_PARTY_LICENSES.md)、[docs/BORROWED.md](https://github.com/cysakiovo/saki-videocut/blob/main/docs/BORROWED.md)，应用内「我的 → 关于 → 鸣谢名单」同步。
+- 第三方组件与借鉴来源见 [THIRD_PARTY_LICENSES.md](https://github.com/cysakiovo/saki-PocketKit/blob/main/THIRD_PARTY_LICENSES.md)、[docs/BORROWED.md](https://github.com/cysakiovo/saki-PocketKit/blob/main/docs/BORROWED.md)，应用内「我的 → 关于 → 鸣谢名单」同步。
 
 ## 已知限制
 
@@ -83,7 +83,7 @@
 - 文件：杀进程后从 `.part` 继续、MediaStore 落盘位置在不同厂商 ROM 上的表现未实测。
 - 系统适配：Android 7 / 12 / 14 三档的开屏首帧、横屏直播退出后的系统栏复位、后台下载前台服务通知、进程被杀后的恢复，未逐档真机验证。
 
-完整未实测清单见 README「未实测项目（1.8.0）」，逐项结论见 [docs/handoff/C-汇总.md](https://github.com/cysakiovo/saki-videocut/blob/main/docs/handoff/C-汇总.md)。
+完整未实测清单见 README「未实测项目（1.8.0）」，逐项结论见 [docs/handoff/C-汇总.md](https://github.com/cysakiovo/saki-PocketKit/blob/main/docs/handoff/C-汇总.md)。
 
 ## 留到 v1.9.0
 

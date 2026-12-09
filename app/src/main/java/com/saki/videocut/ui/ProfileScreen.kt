@@ -79,7 +79,7 @@ import com.saki.videocut.R
 private const val FEEDBACK_QQ = com.saki.videocut.FEEDBACK_QQ
 
 /** 源码仓库地址 */
-private const val REPO_URL = "https://github.com/cysakiovo/saki-videocut"
+private const val REPO_URL = "https://github.com/cysakiovo/saki-PocketKit"
 
 /** 「关于」区块的本地记忆用 SharedPreferences（只存展开 / 收起状态，不碰 SettingsStore） */
 private const val ABOUT_PREFS_NAME = "saki_videocut_about"

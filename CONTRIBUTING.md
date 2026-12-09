@@ -17,7 +17,7 @@ Thanks for stopping by! This project is a one-person effort, and every kind of h
 
 ## Opening an issue
 
-Go to the [Issues page](https://github.com/cysakiovo/saki-videocut/issues) and pick whatever fits best. Plain text is fine; you do not have to fill in a template perfectly.
+Go to the [Issues page](https://github.com/cysakiovo/saki-PocketKit/issues) and pick whatever fits best. Plain text is fine; you do not have to fill in a template perfectly.
 
 ### Bug reports
 
@@ -58,8 +58,8 @@ First-timer? Welcome. Here is the whole flow, start to finish.
 Fork the repository on GitHub, clone your fork, and create a branch with a short descriptive name:
 
 ```bash
-git clone https://github.com/<your-name>/saki-videocut.git
-cd saki-videocut
+git clone https://github.com/<your-name>/saki-PocketKit.git
+cd saki-PocketKit
 git checkout -b fix/bilibili-subtitle-url
 ```
 
