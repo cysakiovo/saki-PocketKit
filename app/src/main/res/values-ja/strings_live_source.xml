@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播源清单（可配置多源）文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_source_menu_manage">配信元を管理</string>
+    <string name="live_source_manage_title">使う配信元を選ぶ</string>
+    <string name="live_source_manage_hint">有効な配信元だけが切り替えメニューに表示されます。1 つ以上は有効にしてください。</string>
+    <string name="live_source_selected">使用中</string>
+    <string name="live_source_keep_one">配信元は 1 つ以上有効にしてください</string>
+    <string name="live_source_manage_close">完了</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播源清单（可配置多源）文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_source_menu_manage">Manage sources</string>
+    <string name="live_source_manage_title">Choose your live sources</string>
+    <string name="live_source_manage_hint">Only enabled sources show up in the switcher. Keep at least one on.</string>
+    <string name="live_source_selected">In use</string>
+    <string name="live_source_keep_one">Keep at least one live source enabled</string>
+    <string name="live_source_manage_close">Done</string>
+</resources>

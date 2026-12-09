@@ -1,9 +1,10 @@
 package com.saki.videocut.live
 
-import androidx.annotation.StringRes
 import com.google.gson.JsonObject
 import com.saki.videocut.R
 import com.saki.videocut.extract.ExtractHttp
+import com.saki.videocut.live.source.LiveSource
+import com.saki.videocut.live.source.LiveSourceRegistry
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -24,16 +25,10 @@ data class LiveCard(
     val online: Long? = null
 )
 
-/** 广场可切换的直播源（顺序即下拉菜单顺序）。 */
-enum class LivePlatform(val platform: String, @StringRes val labelRes: Int) {
-    BILIBILI(LiveHttp.PLATFORM_BILIBILI, R.string.live_platform_bilibili),
-    DOUYU(LiveHttp.PLATFORM_DOUYU, R.string.live_platform_douyu),
-    HUYA(LiveHttp.PLATFORM_HUYA, R.string.live_platform_huya);
-
-    companion object {
-        fun fromKey(key: String): LivePlatform = values().firstOrNull { it.platform == key } ?: BILIBILI
-    }
-}
+/*
+ * 平台清单本身不在这里维护了：源清单（key / 显示名 / 封面 / 解析器 / 房间页模板）统一由
+ * [LiveSourceRegistry] 提供，本文件只负责「按 key 调对应解析器」。
+ */
 
 /**
  * 三个平台的直播列表接口（公网只读，全部带参考页 Referer + 桌面 UA）。
@@ -50,12 +45,19 @@ object LiveCatalog {
     private const val BILI_PAGE_SIZE = 30
     private const val DOUYU_AVATAR_BASE = "https://apic.douyucdn.cn/upload/"
 
-    /** 房间号 → 房间页地址（解析链路认的就是这些地址） */
-    fun sourceUrl(platform: String, roomId: String): String = when (platform) {
-        LiveHttp.PLATFORM_DOUYU -> "https://www.douyu.com/" + roomId
-        LiveHttp.PLATFORM_HUYA -> "https://www.huya.com/" + roomId
-        else -> "https://live.bilibili.com/" + roomId
-    }
+    /**
+     * 广场可切换的直播源清单（顺序即菜单顺序）。
+     *
+     * 数据只在 [LiveSourceRegistry] 里维护，这里只做转发：以后加平台不用动本文件。
+     */
+    val platforms: List<LiveSource> get() = LiveSourceRegistry.all()
+
+    /**
+     * 房间号 → 房间页地址（解析链路认的就是这些地址）。
+     *
+     * 拼装模板来自 [LiveSourceRegistry]，未知 key 与旧行为一致按第一个内置源处理。
+     */
+    fun sourceUrl(platform: String, roomId: String): String = LiveSourceRegistry.roomUrl(platform, roomId)
 
     /** 拉取某平台第 page 页（从 1 开始）的直播卡片，失败抛 [LiveException] */
     suspend fun load(platform: String, page: Int): List<LiveCard> {

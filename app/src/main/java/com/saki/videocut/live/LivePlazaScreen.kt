@@ -1,6 +1,7 @@
 package com.saki.videocut.live
 
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,13 +25,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,11 +52,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.live.source.LiveSource
+import com.saki.videocut.live.source.LiveSourceRegistry
+import com.saki.videocut.live.source.LiveSourceStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -68,8 +84,16 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var platformKey by rememberSaveable { mutableStateOf(LiveHttp.PLATFORM_BILIBILI) }
+    // 直播源清单存在独立的 SharedPreferences 里（LiveSourceStore）。这里必须同步初始化，
+    // 否则首帧会先按“全部启用”的默认值渲染，再闪一下。
+    remember(context) { LiveSourceStore.init(context.applicationContext) }
+    var sourceRevision by remember { mutableIntStateOf(0) }
+    val enabledSources = remember(sourceRevision) { LiveSourceStore.enabledSources() }
+    val enabledKeys = remember(enabledSources) { enabledSources.map { it.key }.toSet() }
+
+    var platformKey by rememberSaveable { mutableStateOf(LiveSourceRegistry.defaultKey()) }
     var platformMenuOpen by remember { mutableStateOf(false) }
+    var sourceManageOpen by remember { mutableStateOf(false) }
     var cards by remember { mutableStateOf<List<LiveCard>>(emptyList()) }
     var nextPage by remember { mutableIntStateOf(2) }
     var loading by remember { mutableStateOf(false) }
@@ -79,7 +103,14 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
     var refreshToken by remember { mutableIntStateOf(0) }
     var pasteOpen by rememberSaveable { mutableStateOf(false) }
 
-    val platform = remember(platformKey) { LivePlatform.fromKey(platformKey) }
+    val platform = remember(platformKey) { LiveSourceRegistry.require(platformKey) }
+
+    // 当前源被停用（管理面板里关掉，或存档里只剩别的源）时，自动回退到第一个启用的源
+    LaunchedEffect(enabledSources) {
+        if (enabledSources.none { it.key == platformKey }) {
+            platformKey = enabledSources.first().key
+        }
+    }
 
     fun retry() {
         refreshToken += 1
@@ -173,11 +204,16 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
             }
             SourceSelector(
                 current = platform,
+                sources = enabledSources,
                 expanded = platformMenuOpen,
                 onExpandedChange = { platformMenuOpen = it },
                 onPick = { picked ->
                     platformMenuOpen = false
-                    if (picked.platform != platformKey) platformKey = picked.platform
+                    if (picked.key != platformKey) platformKey = picked.key
+                },
+                onManage = {
+                    platformMenuOpen = false
+                    sourceManageOpen = true
                 }
             )
         }
@@ -209,6 +245,25 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
                     pasteOpen = false
                     openSource(url, url)
                 }
+            )
+        }
+
+        if (sourceManageOpen) {
+            LiveSourceManageDialog(
+                sources = LiveCatalog.platforms,
+                enabledKeys = enabledKeys,
+                onToggle = { source, enabled ->
+                    // setEnabled 返回 false 表示被拦下：不允许把最后一个启用的源也停掉
+                    if (!LiveSourceStore.setEnabled(source.key, enabled)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.live_source_keep_one),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    sourceRevision += 1
+                },
+                onDismiss = { sourceManageOpen = false }
             )
         }
 
@@ -284,14 +339,43 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
 
 /* -------------------------------------------------------------- 平台切换 */
 
+/** 平台封面：统一 24dp + 小圆角。纯装饰（平台名就在右边），读屏不必再念一遍。 */
+@Composable
+private fun SourceCover(source: LiveSource) {
+    Image(
+        painter = painterResource(source.coverRes),
+        contentDescription = null,
+        modifier = Modifier
+            .size(24.dp)
+            .clip(RoundedCornerShape(6.dp))
+    )
+}
+
 @Composable
 private fun SourceSelector(
-    current: LivePlatform,
+    current: LiveSource,
+    sources: List<LiveSource>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onPick: (LivePlatform) -> Unit
+    onPick: (LiveSource) -> Unit,
+    onManage: () -> Unit
 ) {
-    Box {
+    // 右对齐不靠 padding 猜：量出触发按钮和菜单的实际宽度，把菜单左边缘往左推
+    // 「菜单宽 - 按钮宽」，菜单右边缘就和按钮右边缘重合。
+    // Material3 的 DropdownMenu 在 RTL 下本来就贴着锚点右边缘对齐，所以只在 LTR 下加偏移。
+    var anchorWidthPx by remember { mutableIntStateOf(0) }
+    var menuWidthPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+
+    // 用 onGloballyPositioned 而不是 onSizeChanged 量宽度：前者是纯监听节点、不参与测量，
+    // 不会干扰 DropdownMenu 内部 Column(IntrinsicSize.Max) 的宽度计算。
+    Box(
+        modifier = Modifier.onGloballyPositioned { coordinates ->
+            val width = coordinates.size.width
+            if (width != anchorWidthPx) anchorWidthPx = width
+        }
+    ) {
         Surface(
             onClick = { onExpandedChange(true) },
             shape = RoundedCornerShape(50),
@@ -302,7 +386,7 @@ private fun SourceSelector(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.live_plaza_source_label, stringResource(current.labelRes)),
+                    text = stringResource(R.string.live_plaza_source_label, stringResource(current.nameRes)),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1
@@ -315,23 +399,126 @@ private fun SourceSelector(
                 )
             }
         }
+        val menuOffset = with(density) {
+            // 菜单宽度还没量到时先按默认位置，量到后立刻纠正（正好在进场动画里，看不出跳）
+            val dxPx = if (menuWidthPx > 0 && layoutDirection == LayoutDirection.Ltr) {
+                anchorWidthPx - menuWidthPx
+            } else {
+                0
+            }
+            DpOffset(x = dxPx.toDp(), y = 0.dp)
+        }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) }
+            onDismissRequest = { onExpandedChange(false) },
+            offset = menuOffset,
+            modifier = Modifier.onGloballyPositioned { coordinates ->
+                val width = coordinates.size.width
+                if (width != menuWidthPx) menuWidthPx = width
+            }
         ) {
-            LivePlatform.values().forEach { item ->
+            sources.forEach { item ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stringResource(item.labelRes),
+                            text = stringResource(item.nameRes),
                             style = MaterialTheme.typography.bodySmall
                         )
+                    },
+                    leadingIcon = { SourceCover(item) },
+                    trailingIcon = {
+                        if (item.key == current.key) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = stringResource(R.string.live_source_selected),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     },
                     onClick = { onPick(item) }
                 )
             }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.live_source_menu_manage),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                onClick = onManage
+            )
         }
     }
+}
+
+/* ------------------------------------------------------------ 直播源管理 */
+
+@Composable
+private fun LiveSourceManageDialog(
+    sources: List<LiveSource>,
+    enabledKeys: Set<String>,
+    onToggle: (LiveSource, Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.live_source_manage_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.live_source_manage_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                sources.forEach { source ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SourceCover(source)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(source.nameRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = source.key in enabledKeys,
+                            onCheckedChange = { checked -> onToggle(source, checked) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.live_source_manage_close))
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface
+    )
 }
 
 /* ---------------------------------------------------------------- 卡片 */

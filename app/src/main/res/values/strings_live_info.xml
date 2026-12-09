@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播播放页下半部信息区文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_info_value_missing">--</string>
+    <string name="live_info_online_value">人气 %1$s</string>
+    <string name="live_info_area_value">分区 %1$s</string>
+    <string name="live_info_quality_value">清晰度 %1$s</string>
+    <string name="live_info_status_value">状态 %1$s</string>
+    <string name="live_info_action_history">加入历史</string>
+    <string name="live_info_action_share">分享链接</string>
+    <string name="live_info_action_refresh">刷新</string>
+    <string name="live_info_toast_history_added">已加入历史</string>
+    <string name="live_info_toast_link_copied">链接已复制</string>
+    <string name="live_info_toast_link_missing">没有可分享的链接</string>
+</resources>

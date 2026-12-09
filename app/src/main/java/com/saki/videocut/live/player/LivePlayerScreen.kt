@@ -5,11 +5,13 @@ package com.saki.videocut.live.player
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +43,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +69,7 @@ import androidx.media3.ui.PlayerView
 import com.saki.videocut.R
 import com.saki.videocut.live.LiveRoom
 import com.saki.videocut.live.LiveStream
+import com.saki.videocut.live.info.LiveInfoPanel
 
 /**
  * 直播播放页（全屏覆盖）。
@@ -98,6 +102,10 @@ fun LivePlayerScreen(
     var retryToken by remember { mutableIntStateOf(0) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var buffering by remember { mutableStateOf(true) }
+
+    // 竖屏才显示下半部信息区；横屏 / 全屏时保持原来的整屏播放器
+    val configuration = LocalConfiguration.current
+    val portrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     val exoPlayer = remember { ExoPlayer.Builder(context).build() }
 
@@ -164,66 +172,136 @@ fun LivePlayerScreen(
         ) {
             if (streams.isEmpty()) {
                 EmptyStreamHint(noteRes = noteRes, onClose = onClose, modifier = Modifier.align(Alignment.Center))
-            } else {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            useController = true
-                            // 画面比例交给 PlayerView，不自己算宽高
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                            player = exoPlayer
-                        }
-                    },
-                    update = { view -> view.player = exoPlayer }
-                )
-
-                val fallbackTitle = stringResource(R.string.live_player_title_fallback)
-                TopOverlay(
-                    title = if (room.title.isBlank()) fallbackTitle else room.title,
-                    onClose = onClose,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-
-                if (buffering && errorRes == null) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(40.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                errorRes?.let { res ->
-                    PlaybackErrorOverlay(
-                        messageRes = res,
+            } else if (portrait) {
+                // 竖屏：播放器定高在上（16:9 容器内按平台原始比例 FIT），信息区在下方独立滚动，不挤压画面
+                Column(modifier = Modifier.fillMaxSize()) {
+                    LivePlayerSurface(
+                        exoPlayer = exoPlayer,
+                        room = room,
+                        streams = streams,
+                        selectedIndex = index,
+                        buffering = buffering,
+                        errorRes = errorRes,
                         onRetry = {
                             errorRes = null
                             buffering = true
                             retryToken += 1
                         },
-                        onClose = onClose,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-
-                if (streams.size > 1) {
-                    QualitySwitcher(
-                        streams = streams,
-                        selected = index,
                         onSelect = { target ->
                             if (target != index) {
                                 buffering = true
                                 index = target
                             }
                         },
+                        onClose = onClose,
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 16.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                    )
+                    LiveInfoPanel(
+                        room = room,
+                        streams = streams,
+                        selectedIndex = index,
+                        onRefreshRequested = { retryToken += 1 },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
                     )
                 }
+            } else {
+                // 横屏 / 全屏：保持原来的整屏播放器，信息区不显示（顶栏底栏仍由系统栏隐藏兜住）
+                LivePlayerSurface(
+                    exoPlayer = exoPlayer,
+                    room = room,
+                    streams = streams,
+                    selectedIndex = index,
+                    buffering = buffering,
+                    errorRes = errorRes,
+                    onRetry = {
+                        errorRes = null
+                        buffering = true
+                        retryToken += 1
+                    },
+                    onSelect = { target ->
+                        if (target != index) {
+                            buffering = true
+                            index = target
+                        }
+                    },
+                    onClose = onClose,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
+        }
+    }
+}
+
+/**
+ * 播放器层：PlayerView + 顶部返回条 + 缓冲圈 + 错误重试 + 线路切换。
+ * 抽成独立 Composable 是为了竖屏（定高在上）和横屏（整屏）复用同一套逻辑，行为与改造前一致。
+ */
+@Composable
+private fun LivePlayerSurface(
+    exoPlayer: ExoPlayer,
+    room: LiveRoom,
+    streams: List<LiveStream>,
+    selectedIndex: Int,
+    buffering: Boolean,
+    errorRes: Int?,
+    onRetry: () -> Unit,
+    onSelect: (Int) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = true
+                    // 画面比例交给 PlayerView，不自己算宽高
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                    player = exoPlayer
+                }
+            },
+            update = { view -> view.player = exoPlayer }
+        )
+
+        val fallbackTitle = stringResource(R.string.live_player_title_fallback)
+        TopOverlay(
+            title = if (room.title.isBlank()) fallbackTitle else room.title,
+            onClose = onClose,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        if (buffering && errorRes == null) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(40.dp),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        errorRes?.let { res ->
+            PlaybackErrorOverlay(
+                messageRes = res,
+                onRetry = onRetry,
+                onClose = onClose,
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        if (streams.size > 1) {
+            QualitySwitcher(
+                streams = streams,
+                selected = selectedIndex,
+                onSelect = onSelect,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+            )
         }
     }
 }

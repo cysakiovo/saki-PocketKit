@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播播放页下半部信息区文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_info_value_missing">--</string>
+    <string name="live_info_online_value">人気 %1$s</string>
+    <string name="live_info_area_value">カテゴリ %1$s</string>
+    <string name="live_info_quality_value">画質 %1$s</string>
+    <string name="live_info_status_value">状態 %1$s</string>
+    <string name="live_info_action_history">履歴に追加</string>
+    <string name="live_info_action_share">リンク共有</string>
+    <string name="live_info_action_refresh">更新</string>
+    <string name="live_info_toast_history_added">履歴に追加しました</string>
+    <string name="live_info_toast_link_copied">リンクをコピーしました</string>
+    <string name="live_info_toast_link_missing">共有できるリンクがありません</string>
+</resources>
