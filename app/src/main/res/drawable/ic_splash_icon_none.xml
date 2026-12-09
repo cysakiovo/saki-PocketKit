@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v1.9.0：系统开屏「无图标」占位。
+  Android 12+ 的系统 splash 一定会先画一帧（无法跳过），之前那一帧画的是旧粉色圆形播放图标，
+  于是冷启动会出现「粉一下 → 蓝紫动画」的断裂。现在把这一帧的图标换成完全透明，
+  系统开屏只剩 @color/splash_background 一层底色，而它和 SplashGate 首帧是同一个颜色资源，
+  于是系统开屏与自有动画在视觉上连成一段，用户看到的直接就是四工具扇形淡入。
+  注意：不要删 ic_splash_icon*.png 之外的引用而漏掉 themes.xml 两处，否则会回落到应用图标。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1dp"
+    android:height="1dp"
+    android:viewportWidth="1"
+    android:viewportHeight="1">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M0,0h1v1h-1z" />
+</vector>

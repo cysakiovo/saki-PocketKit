@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  v1.8.0+R3：自适应图标。前景换成插画（口袋 + Saki 手写体），底色换成同色系蓝紫渐变。
+  background 用 @drawable/ic_launcher_background（渐变 shape），不再用旧的粉色 @color；
+  foreground 的文件名保持不变，manifest 的 android:icon / android:roundIcon 都不需要动。
+  不提供 <monochrome>：这张插画是满色带柔光的位图，二值化成单色剪影会糊成一团，
+    宁可让 Android 13+ 的主题图标保持彩色原样，也不给一个脏的单色版本。
+-->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>

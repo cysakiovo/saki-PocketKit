@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FC9E9D</color>
+    <!-- v1.8.0+R3：图标底色已移到 drawable/ic_launcher_background.xml（蓝紫渐变 shape）。
+         旧的 @color/ic_launcher_background(#FC9E9D 粉) 只有 adaptive-icon 引用，一并删掉，
+         避免同名 color / drawable 两套资源并存时被误引。 -->
 
     <!-- H4：开屏底色。系统开屏（主题属性）与自有开屏首帧（SplashGate）必须引用这同一个资源，
-         否则从系统开屏切到首帧会闪一下。深色版在 values-night/colors.xml。 -->
-    <color name="splash_background">#FFFDF1F3</color>
-    <!-- H4：开屏短句颜色，与 splash_background 成对给出，保证深浅色下都有对比度 -->
-    <color name="splash_foreground">#FF2E2629</color>
-    <!-- H4：开屏图标用色（圆底 / 播放三角） -->
-    <color name="splash_icon_accent">#FFFB7299</color>
-    <color name="splash_icon_glyph">#FFFFFFFF</color>
+         否则从系统开屏切到首帧会闪一下。深色版在 values-night/colors.xml。
+         v1.8.0+R3：从 #FFFDF1F3（近白粉）改为与插画同色系的深蓝紫，
+         消除 Android 12+ 冷启动时「粉底圆形播放三角 → 蓝紫口袋」的断裂。 -->
+    <color name="splash_background">#FF2A2F86</color>
+    <!-- H4：开屏短句颜色，与 splash_background 成对给出，保证深浅色下都有对比度。
+         v1.8.0+R3：底色已是深蓝紫，浅色模式的短句同步改成浅色，否则深字压深底看不清。 -->
+    <color name="splash_foreground">#FFF3EDEF</color>
 
     <!-- K1：开屏动画（v1.9.0）配色。浅色版；夜间版在 values-night/colors.xml。 -->
     <color name="splash_pocket_body">#FF8FA8FF</color>

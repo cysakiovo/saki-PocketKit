@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v1.9.0：圆形自适应图标（Android 8.0+）。与 ic_launcher.xml 共用同一套前景/背景，
+  manifest 的 android:roundIcon 指向 @mipmap/ic_launcher_round（API 26 以下回落到
+  mipmap-*dpi/ic_launcher_round.png 位图）。
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

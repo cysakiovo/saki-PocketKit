@@ -8,10 +8,12 @@
     -->
     <style name="Theme.SakiVideoCut.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon_none</item>
         <item name="postSplashScreenTheme">@style/Theme.SakiVideoCut</item>
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon_none</item>
         <item name="android:windowBackground">@color/splash_background</item>
+        <!-- 同上：深蓝紫底 + 浅色状态栏图标，避免系统开屏期间状态栏看不见。 -->
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
