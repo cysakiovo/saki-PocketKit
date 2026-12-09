@@ -38,3 +38,6 @@ notes.md
 
 # 本地测试包（不入库）
 out/
+
+# 固定调试签名，随仓库提交以保证任意机器构建的 debug/beta 包签名一致（DECISIONS D-50）
+!ci/debug.keystore

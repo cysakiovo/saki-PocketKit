@@ -127,6 +127,19 @@ android {
                 keyPassword = secret("release.keyPassword", "SAKI_KEY_PASSWORD")
             }
         }
+        // 固定调试签名（2026-12-09）：AGP 在全新 CI runner 上找不到 debug.keystore 时会自动生成
+        // 一把随机调试密钥，导致每次构建产出的 APK 签名都不同 —— 用户无法覆盖安装，更新检查也会
+        // 报「签名不同，需卸载后重装」。ci/debug.keystore 是专用测试密钥（口令 android，不是发布
+        // 密钥），提交进仓库以保证任何机器构建出的 debug/beta 包签名一致、可复现。
+        getByName("debug") {
+            val ciDebug = rootProject.file("ci/debug.keystore")
+            if (ciDebug.exists()) {
+                storeFile = ciDebug
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {

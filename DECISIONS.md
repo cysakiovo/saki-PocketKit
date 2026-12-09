@@ -361,3 +361,11 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 原因：应用检查更新只读 `releases/latest/download/version.json`，且 `releases/latest` 只指向「最新的非草稿、非预发布」release，GitHub 的 latest 指针也不会因为把 prerelease 改成 false 自动前移。1.8.1 检测不到 1.9.0-preview 就是这两条叠加：预览版既没传 version.json，又设了 prerelease=true 且没设 make_latest。对比 v1.7.0/v1.6.0 两个 Release 都有 version.json 资产，1.8.x 起改用手写发布脚本后漏掉了。
 - 回退：`tools/publish_github.py` 里删掉 `make_latest` 的 PATCH 块；但删掉后旧版本就无法通过 `releases/latest` 拿到更新，除非改成从指定 tag 读取 version.json（`UpdateConfig` 要一起改）。
 - 实测依据：2026-12-09 补传 version.json（453 B）+ 改 prerelease=false + make_latest=true 后，`releases/latest/download/version.json` 直连与 ghfast.top 镜像均 200 且内容正确，`releases/latest/download/saki-VideoCut-1.9.0-preview-debug.apk` 的 Range 请求返回 206。
+
+## D-50 调试签名固定为仓库内的 ci/debug.keystore（2026-12-09）
+
+- 决定：`app/build.gradle.kts` 的 `signingConfigs` 里给 `debug` 显式指向 `ci/debug.keystore`（storePassword/keyPassword 均为 `android`，alias `androiddebugkey`），该文件随仓库提交；`beta` 由 `initWith(debug)` 继承同一把密钥。
+- 原因：AGP 在找不到 `~/.android/debug.keystore` 时会**自动生成一把随机调试密钥**。GitHub Actions 的 runner 每次都是全新环境，于是每次 CI 构建出的 APK 签名都不同：1.8.0 = `0df23dc7…`、1.8.1 = `a96e5bd7…`、1.9.0-preview(6781ead) = `9c2e538c…`、同版本另一次构建 = `20fa0213…`。后果是用户装上的旧版无法覆盖安装新版，应用内更新检查也会停在「签名不同，需卸载后重装」。
+- 回退：删掉 `signingConfigs` 里 `getByName("debug")` 那一段即可回到 AGP 默认行为；但一旦回到默认，跨 runner 的签名又不一致，无法覆盖升级。
+- 安全说明：这是标准的 Android 调试测试密钥（CN=Android Debug），只能用于 debug/beta 产物，不能用于正式发布；发布仍走 `secrets.RELEASE_KEYSTORE_BASE64`（见 ci.yml 里的可选签名 step）。
+- 实测依据：`keytool -list` 显示该 keystore 证书 SHA-256 为 `B2:6C:A3:D5:81:7C:45:15:89:1E:AA:ED:E8:9B:62:2C:B1:CD:8E:3F:45:55:B4:46:23:20:B7:A6:0A:94:E2:95`；该提交后的 CI 产物需用 `apksigner verify --print-certs` 核对与此一致（本机未跑通 gradle，待 CI 验证）。
