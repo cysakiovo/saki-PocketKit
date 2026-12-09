@@ -4,7 +4,7 @@
 分支：`feat/v1.8.0`（基于 `main` = e50f843）
 版本：versionCode 19 / versionName 1.8.0
 
-## 1. 提交总表（origin/main..HEAD，共 25 个提交）
+## 1. 提交总表（origin/main..HEAD，共 29 个提交）
 
 | 任务 | 提交 | 内容 |
 | --- | --- | --- |
@@ -71,3 +71,28 @@
 4. H2b 图层引擎（文字/贴纸/涂鸦/马赛克/调色）与 H4 完整动画（2.4s 时间轴）、可收起侧边栏 → v1.9.0。
 5. QQ 群验证名仍为 saki-VideoCut（按计划保留，待用户确认是否改）。
 6. modeId 持久化已做，但未做「杀进程后恢复滚动位置」；列表状态靠 rememberSaveable。
+
+## 6. CI 迭代与改名收口（29 个提交后的补充）
+
+### 6.1 应用改名（13b5449）
+
+- `app/src/main/res/values/strings.xml` 的 `app_name` = `saki-PocketKit`（`translatable="false"`，只在默认 values 定义）；beta 测试包 `app/src/beta/res/values/strings.xml` = `saki-PocketKit 测试`（`app/build.gradle.kts:136` 有 `create("beta")` flavor，`applicationIdSuffix=".beta"`）。
+- 四个模式标题保持不变（`app/src/main/res/values/strings_mode.xml:4-7`，均 `translatable="false"`）：VideoCut / FileGet / Livehub / PicLab。
+- 依据：`/root/.dsh/mobile-inbox/2026-12-09/00-overview-1-turn9.md:44`、`:49`、`:80` —— App 名用 saki-PocketKit，模式顶栏标题去 `saki-` 前缀。
+- 安装包与更新源资源名仍沿用 `saki-VideoCut-` 前缀（构建脚本未改名）；QQ 群验证名 `saki-VideoCut` 属群规则，保留待用户确认。
+
+### 6.2 单测修复（3bff843）
+
+| 测试 | 根因 | 修法 |
+| --- | --- | --- |
+| `EggLinesTest.stringsEgg_allLanguagesContainEveryKey` | 四语言 `strings_egg.xml` 新增 `egg_hidden_seven_taps`，key 数 12→13 | 断言改为 `base.size >= SCENE_COUNT` |
+| `BiliLiveResolverTest.roomIdFromUrl_takesFirstNumberInPath` | `LiveHttp.pathId` 取第一个数字段，`/h5/5440` 返回 `5` | `BiliLiveResolver.roomIdFromUrl` 自实现：取路径里最后一个纯数字段，再兜底从后往前抽数字 |
+| `BatchEngineTest.reserve_caseInsensitiveAgainstDisk` | `extensionOf` 会 `lowercase()`，`Photo.JPG` 冲突产出 `Photo_1.jpg` | `uniqueVariant` 就地取原始扩展名，不再过 `extensionOf` |
+| `BatchEngineTest.renamedName_usesDateAndIndex` | 模板写成 `{date}_{n}{ext}`，而 `{ext}` 不含点 | 模板改 `{date}_{n}.{ext}` |
+| `BatchEngineTest.aspectPlan_toleranceBoundary` | `ImgSize.aspect = w/h`，`1000x980` 的比是 1.0204，相对差 0.0204 > 0.02 | 输入改 `ImgSize(1020,1000)`（同）/ `ImgSize(1030,1000)`（不同） |
+
+### 6.3 APK 回推（ddabfd5）
+
+- `ci.yml` 第 14 个 step：构建结束后把 `app/build/outputs/apk/debug/app-debug.apk` 强推 `ci-artifacts` 分支（`app-debug.apk` + `apk/<short>-debug.apk`）。
+- 取包：`git fetch -f origin ci-artifacts:refs/remotes/origin/ci-artifacts && git show origin/ci-artifacts:app-debug.apk > dist/saki-VideoCut-1.8.0-debug.apk`。
+- 本机不能跑 gradle（内存 7G），CI 是唯一编译/测试通道；`concurrency.cancel-in-progress: true`，连推会截断上一轮日志，攒够改动一次推。

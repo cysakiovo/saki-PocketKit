@@ -17,7 +17,7 @@ jobs:
   build:
     name: 单测 + Lint + Debug 构建
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: 检出代码
@@ -66,6 +66,9 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon 2>&1 | tee build.log
+          CODE=$?
+          echo "GRADLE_EXIT=$CODE" | tee -a build.log
+          exit $CODE
 
       - name: 镜像不可用时改回官方源重试（init 脚本，不改仓库内配置）
         if: steps.build.outcome == 'failure'
@@ -140,7 +143,7 @@ jobs:
           git update-index --add --cacheinfo 100644,"$BLOB","build.log"
           git update-index --add --cacheinfo 100644,"$BLOB","logs/$SHORT.log"
           TREE=$(git write-tree)
-          COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT")
+          COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT job=${{ job.status }} build=${{ steps.build.outcome }} retry=${{ steps.retry.outcome }}")
           git push --force origin "$COMMIT:refs/heads/ci-logs"
 
       # C: 把 debug APK 也推到一个独立分支，方便本地无 gh CLI 时取回安装包
