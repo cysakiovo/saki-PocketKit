@@ -1,0 +1,69 @@
+{
+  "_note": "handwritten sample, trimmed from xlive/web-room/v2/index/getRoomPlayInfo",
+  "code": 0,
+  "message": "0",
+  "data": {
+    "room_id": 5440,
+    "live_status": 1,
+    "playurl_info": {
+      "conf_json": "{}",
+      "playurl": {
+        "cid": 5440,
+        "g_qn_desc": [
+          { "qn": 20000, "desc": "Dolby", "hdr_desc": "" },
+          { "qn": 10000, "desc": "Original", "hdr_desc": "" },
+          { "qn": 400, "desc": "Blu-ray", "hdr_desc": "" },
+          { "qn": 250, "desc": "HD", "hdr_desc": "" }
+        ],
+        "stream": [
+          {
+            "protocol_name": "http_stream",
+            "format": [
+              {
+                "format_name": "flv",
+                "codec": [
+                  {
+                    "codec_name": "avc",
+                    "current_qn": 250,
+                    "accept_qn": [10000, 400, 250],
+                    "base_url": "/live-bvc/541386/live_sample_ygdc5_2500.flv?",
+                    "url_info": [
+                      {
+                        "host": "https://d1--cn-gotcha104.bilivideo.com",
+                        "extra": "expires=1796790401&len=0&oi=143243424&pt=web&qn=250",
+                        "stream_ttl": 3600
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "protocol_name": "http_hls",
+            "format": [
+              {
+                "format_name": "ts",
+                "codec": [
+                  {
+                    "codec_name": "avc",
+                    "current_qn": 250,
+                    "accept_qn": [10000, 400, 250],
+                    "base_url": "/live-bvc/541386/live_sample_ygdc5_2500.m3u8?",
+                    "url_info": [
+                      {
+                        "host": "https://d1--cn-gotcha104.bilivideo.com",
+                        "extra": "expires=1796790401&len=0&oi=143243424&pt=web&qn=250",
+                        "stream_ttl": 3600
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

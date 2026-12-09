@@ -1,0 +1,109 @@
+package com.saki.videocut.live
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.saki.videocut.R
+import com.saki.videocut.extract.ExtractException
+import com.saki.videocut.extract.ExtractHttp
+
+/**
+ * 直播模块内部常量与 JSON/URL 小工具（仅本模块可见）。
+ *
+ * 网络层完全复用 extract/ExtractHttp.kt，不新建 OkHttpClient：各平台接口都需要
+ * 桌面 UA + Referer 才不返回 403，ExtractHttp.headers() 正好负责这件事。
+ */
+internal object LiveHttp {
+
+    const val PLATFORM_BILIBILI = "bilibili"
+    const val PLATFORM_DOUYU = "douyu"
+    const val PLATFORM_HUYA = "huya"
+    const val PLATFORM_DIRECT = "direct"
+
+    const val BILI_REFERER = "https://live.bilibili.com/"
+    const val DOUYU_REFERER = "https://www.douyu.com/"
+    const val HUYA_REFERER = "https://www.huya.com/"
+
+    /** 虎牙 profileRoom 接口只对微信内置浏览器 UA 返回完整数据，其它 UA 拿到的是空壳 */
+    const val HUYA_UA =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.40(0x1800282a) NetType/WIFI Language/zh_CN"
+
+    const val HLS_MIME = "application/vnd.apple.mpegurl"
+    const val FLV_MIME = "video/x-flv"
+
+    /** 用户输入 → 规范化 URL：支持整段分享文案、无协议头写法和直链 */
+    fun normalize(input: String): String? {
+        val raw = input.trim()
+        if (raw.isEmpty()) return null
+        ExtractHttp.firstUrl(raw)?.let { return it }
+        if (raw.startsWith("http://", ignoreCase = true) || raw.startsWith("https://", ignoreCase = true)) return raw
+        if (raw.contains('.') && !raw.contains(' ')) return "https://" + raw
+        return null
+    }
+
+    /** 补协议头，只为 hostOf / hostMatches 能正确解析 */
+    fun asUrl(url: String): String = if (url.contains("://")) url else "https://" + url
+
+    /** 统一把网络异常包成 LiveException，UI 只认 reasonRes */
+    suspend fun json(url: String, headers: Map<String, String>): JsonObject =
+        try {
+            ExtractHttp.getJson(url, headers)
+        } catch (e: LiveException) {
+            throw e
+        } catch (e: ExtractException) {
+            throw LiveException(R.string.live_error_network, cause = e)
+        } catch (e: Throwable) {
+            throw LiveException(R.string.live_error_network, cause = e)
+        }
+
+    /**
+     * 取 URL 路径里的第一段连续数字（房间号）。
+     * B 站 live.bilibili.com/5440、斗鱼 www.douyu.com/6979222、虎牙 huya.com/441195 都是这个形状。
+     */
+    fun pathId(url: String): String? {
+        val u = asUrl(url)
+        val afterHost = u.substringAfter("://", "")
+        val path = if (afterHost.contains('/')) afterHost.substringAfter('/') else ""
+        val clean = path.substringBefore('?').substringBefore('#')
+        val digits = StringBuilder()
+        for (ch in clean) {
+            if (ch.isDigit()) {
+                digits.append(ch)
+            } else if (digits.isNotEmpty()) {
+                break
+            }
+        }
+        val value = digits.toString()
+        return if (value.isEmpty()) null else value
+    }
+}
+
+internal fun JsonObject?.fieldObj(name: String): JsonObject? =
+    this?.get(name)?.let { if (it.isJsonObject) it.asJsonObject else null }
+
+internal fun JsonObject?.fieldArr(name: String): JsonArray? =
+    this?.get(name)?.let { if (it.isJsonArray) it.asJsonArray else null }
+
+internal fun JsonArray?.objAt(index: Int): JsonObject? {
+    val arr = this ?: return null
+    if (index < 0 || index >= arr.size()) return null
+    val element = arr[index] ?: return null
+    return if (element.isJsonObject) element.asJsonObject else null
+}
+
+internal fun JsonObject?.fieldStr(name: String): String {
+    val element = this?.get(name) ?: return ""
+    if (element.isJsonNull || !element.isJsonPrimitive) return ""
+    return runCatching { element.asString }.getOrDefault("")
+}
+
+internal fun JsonObject?.fieldInt(name: String, def: Int): Int {
+    val element = this?.get(name) ?: return def
+    if (element.isJsonNull || !element.isJsonPrimitive) return def
+    return runCatching { element.asInt }.getOrDefault(def)
+}
+
+internal fun JsonObject?.fieldLong(name: String): Long? {
+    val element = this?.get(name) ?: return null
+    if (element.isJsonNull || !element.isJsonPrimitive) return null
+    return runCatching { element.asLong }.getOrNull()
+}

@@ -1,0 +1,386 @@
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+
+package com.saki.videocut.live.player
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.saki.videocut.R
+import com.saki.videocut.live.LiveRoom
+import com.saki.videocut.live.LiveStream
+
+/**
+ * 直播播放页（全屏覆盖）。
+ *
+ * 关键点：
+ * 1. 用 Dialog(usePlatformDefaultWidth = false) 覆盖整屏，而不是改 AppShell/TabScaffold —— 播放页属于模式内部状态，
+ *    走路由会和视频播放页（Screen.Player）抢同一套骨架，改动面太大。
+ * 2. 系统栏：进入时隐藏、退出时复位，行为和 ui/PlayerScreen.kt 里的 applySystemBars 一致
+ *    （那个函数是 private，且 ui/ 不在本任务写入范围，所以这里写了一份等价的私有实现并注释镜像关系）。
+ * 3. 全屏比例交给 PlayerView 的 resizeMode，不自己算宽高。
+ * 4. 线路失败自动切下一条；全部失败才给错误提示，不 crash。
+ *
+ * @param startIndex 起播线路，调用方一般传 LiveSession.autoStartIndex()
+ * @param noteRes 没有线路时的可读原因（例如斗鱼需要平台签名），用 stringResource 展示
+ * @param onPlayed 真正开始加载一条线路时回调，宿主用它写播放历史
+ */
+@Composable
+fun LivePlayerScreen(
+    room: LiveRoom,
+    streams: List<LiveStream>,
+    startIndex: Int = 0,
+    noteRes: Int? = null,
+    onClose: () -> Unit,
+    onPlayed: (LiveStream) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findHostActivity() }
+    val maxIndex = (streams.size - 1).coerceAtLeast(0)
+    var index by remember(streams) { mutableIntStateOf(startIndex.coerceIn(0, maxIndex)) }
+    var retryToken by remember { mutableIntStateOf(0) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
+    var buffering by remember { mutableStateOf(true) }
+
+    val exoPlayer = remember { ExoPlayer.Builder(context).build() }
+
+    BackHandler(enabled = true) { onClose() }
+
+    // 系统栏 + 常亮：进页面隐藏、退页面复位；播放器实例在这里统一释放
+    DisposableEffect(activity, exoPlayer) {
+        applySystemBars(activity, hide = true)
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            applySystemBars(activity, hide = false)
+            exoPlayer.release()
+        }
+    }
+
+    // 出错自动换线路；已经是最后一条时才把错误抛给 UI
+    DisposableEffect(exoPlayer, streams) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                buffering = state == Player.STATE_BUFFERING
+                if (state == Player.STATE_READY) errorRes = null
+            }
+
+            override fun onPlayerError(e: PlaybackException) {
+                buffering = false
+                val next = index + 1
+                if (next < streams.size) {
+                    index = next
+                } else {
+                    errorRes = R.string.live_player_error
+                }
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose { exoPlayer.removeListener(listener) }
+    }
+
+    // 媒体源准备：等一帧再 prepare，避开进页面的转场卡顿（和 ui/PlayerScreen 的做法一致）
+    LaunchedEffect(index, retryToken, streams) {
+        val stream = streams.getOrNull(index) ?: return@LaunchedEffect
+        errorRes = null
+        val started = runCatching {
+            withFrameNanos { }
+            exoPlayer.setMediaSource(buildMediaSource(context, stream))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }.isSuccess
+        if (!started) {
+            errorRes = R.string.live_player_error
+        } else {
+            onPlayed(stream)
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim)
+        ) {
+            if (streams.isEmpty()) {
+                EmptyStreamHint(noteRes = noteRes, onClose = onClose, modifier = Modifier.align(Alignment.Center))
+            } else {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            useController = true
+                            // 画面比例交给 PlayerView，不自己算宽高
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                            player = exoPlayer
+                        }
+                    },
+                    update = { view -> view.player = exoPlayer }
+                )
+
+                val fallbackTitle = stringResource(R.string.live_player_title_fallback)
+                TopOverlay(
+                    title = if (room.title.isBlank()) fallbackTitle else room.title,
+                    onClose = onClose,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+
+                if (buffering && errorRes == null) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(40.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                errorRes?.let { res ->
+                    PlaybackErrorOverlay(
+                        messageRes = res,
+                        onRetry = {
+                            errorRes = null
+                            buffering = true
+                            retryToken += 1
+                        },
+                        onClose = onClose,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+
+                if (streams.size > 1) {
+                    QualitySwitcher(
+                        streams = streams,
+                        selected = index,
+                        onSelect = { target ->
+                            if (target != index) {
+                                buffering = true
+                                index = target
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopOverlay(title: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.live_player_back),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun QualitySwitcher(
+    streams: List<LiveStream>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val autoLabel = stringResource(R.string.live_quality_auto)
+        streams.forEachIndexed { i, stream ->
+            FilterChip(
+                selected = i == selected,
+                onClick = { onSelect(i) },
+                label = {
+                    Text(
+                        text = if (stream.quality.isBlank()) autoLabel else stream.quality,
+                        maxLines = 1
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlaybackErrorOverlay(
+    messageRes: Int,
+    onRetry: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(messageRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.size(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.live_action_play)) }
+            TextButton(onClick = onClose) { Text(stringResource(R.string.live_player_back)) }
+        }
+    }
+}
+
+@Composable
+private fun EmptyStreamHint(noteRes: Int?, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(noteRes ?: R.string.live_error_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.size(8.dp))
+        TextButton(onClick = onClose) { Text(stringResource(R.string.live_player_back)) }
+    }
+}
+
+/**
+ * 按容器类型挑媒体源。
+ *
+ * HLS：HlsMediaSource，走平台原生的分片清单，最稳。
+ * FLV：ProgressiveMediaSource + DefaultExtractorsFactory（内置 FlvExtractor）做「伪直播」式拉流。
+ *      【风险提示】FLV 这条路**未经真机验证**：Media3 1.5.x 的 FlvExtractor 对国内 CDN 的 flv
+ *      拉流（长连接 + 不定时长 + 偶发丢包）并不保证能持续播放，也不支持 seek 之外的直播语义。
+ *      如果实测不工作，v1 的结论是「只保 HLS」，把虎牙也降级为提示不支持播放（详见 docs/handoff/H5.md）。
+ *      这里的 runCatching 只是兜底，不让它 crash 整个直播模式。
+ */
+private fun buildMediaSource(context: Context, stream: LiveStream): MediaSource {
+    val httpFactory = DefaultHttpDataSource.Factory()
+        .setAllowCrossProtocolRedirects(true)
+        // 平台防盗链：B 站要 Referer、虎牙要 iPhone UA、斗鱼要 Referer，缺一个就 403
+        .setDefaultRequestProperties(stream.headers)
+    val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+    val item = MediaItem.fromUri(stream.url)
+    return if (stream.isHls) {
+        HlsMediaSource.Factory(dataSourceFactory).createMediaSource(item)
+    } else {
+        ProgressiveMediaSource.Factory(dataSourceFactory, DefaultExtractorsFactory())
+            .createMediaSource(item)
+    }
+}
+
+/**
+ * 镜像 ui/PlayerScreen.kt 的私有 applySystemBars：那边是 private 且 ui/ 不在本次写入范围，
+ * 所以这里复制一份等价实现，行为保持一致（隐藏系统栏 + 允许滑动临时唤出）。
+ */
+private fun applySystemBars(activity: Activity?, hide: Boolean) {
+    val act = activity ?: return
+    val controller = WindowCompat.getInsetsController(act.window, act.window.decorView)
+    if (hide) {
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    } else {
+        controller.show(WindowInsetsCompat.Type.systemBars())
+    }
+}
+
+private fun Context.findHostActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}

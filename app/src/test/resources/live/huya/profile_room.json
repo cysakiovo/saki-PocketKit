@@ -1,0 +1,48 @@
+{
+  "_note": "handwritten sample, trimmed from mp.huya.com/cache.php?m=Live&do=profileRoom",
+  "status": 200,
+  "message": "",
+  "data": {
+    "liveStatus": "ON",
+    "realLiveStatus": "ON",
+    "liveData": {
+      "roomName": "Sample Huya Room",
+      "introduction": "Sample intro",
+      "avatar180": "https://anchor.msstatic.com/sample_avatar.jpg",
+      "sGameFullName": "Sample Game",
+      "lTotalCount": 55555
+    },
+    "profileInfo": {
+      "nick": "HuyaAnchor",
+      "avatar180": "https://anchor.msstatic.com/sample_profile.jpg"
+    },
+    "stream": {
+      "flv": {
+        "multiLine": [
+          {
+            "url": "http://tx.flv.huya.com/src/17363578-sample.flv?wsSecret=1&wsTime=2",
+            "cdnType": "TX",
+            "lineIndex": 0
+          }
+        ],
+        "rateArray": [
+          { "sDisplayName": "Blu-ray 8M", "iBitRate": 8000 },
+          { "sDisplayName": "Original", "iBitRate": 0 }
+        ]
+      },
+      "hls": {
+        "multiLine": [
+          {
+            "url": "http://al.hls.huya.com/src/17363578-sample.m3u8?wsSecret=1&ratio=2000",
+            "cdnType": "AL",
+            "lineIndex": 0
+          }
+        ],
+        "rateArray": [
+          { "sDisplayName": "Blu-ray 8M", "iBitRate": 8000 },
+          { "sDisplayName": "Original", "iBitRate": 0 }
+        ]
+      }
+    }
+  }
+}

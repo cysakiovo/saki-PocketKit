@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H5 直播模式文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_action_cancel">Cancel</string>
+    <string name="live_action_clear_history">Clear history</string>
+    <string name="live_action_clear_input">Clear</string>
+    <string name="live_action_confirm">Confirm</string>
+    <string name="live_action_delete">Delete</string>
+    <string name="live_action_favorite">Favorite</string>
+    <string name="live_action_parse">Resolve</string>
+    <string name="live_action_play">Play</string>
+    <string name="live_action_unfavorite">Favorited</string>
+    <string name="live_confirm_clear_message">This cannot be undone. Continue?</string>
+    <string name="live_confirm_clear_title">Clear history</string>
+    <string name="live_discover_title">Live discovery</string>
+    <string name="live_empty_favorite">No favorites yet</string>
+    <string name="live_empty_history">No history yet</string>
+    <string name="live_error_bili_api">Bilibili API returned an error, the room may not exist or the API changed</string>
+    <string name="live_error_douyu_sign">Douyu play URLs require a platform signature, playback is not supported in this version</string>
+    <string name="live_error_empty">Resolved, but no playable URL was returned</string>
+    <string name="live_error_huya_numeric">Huya needs a numeric room id, for example huya.com/441195</string>
+    <string name="live_error_network">Network request failed, check your connection and retry</string>
+    <string name="live_error_room_missing">Room not found, or the streamer is offline</string>
+    <string name="live_error_unsupported">Unsupported platform. Bilibili, Douyu, Huya and direct URLs are supported</string>
+    <string name="live_error_url_invalid">Invalid link, paste a full live room URL</string>
+    <string name="live_history_limit">Keeps up to %1$d entries</string>
+    <string name="live_hot_hint">Sample rooms only, for testing the resolver flow</string>
+    <string name="live_input_hint">Paste a live room link or a direct .m3u8 / .flv URL</string>
+    <string name="live_label_anchor">Streamer</string>
+    <string name="live_label_area">Category</string>
+    <string name="live_label_online">Viewers</string>
+    <string name="live_label_platform">Platform</string>
+    <string name="live_label_quality">Quality</string>
+    <string name="live_label_status">Status</string>
+    <string name="live_parsing">Resolving…</string>
+    <string name="live_platform_bilibili">Bilibili</string>
+    <string name="live_platform_direct">Direct URL</string>
+    <string name="live_platform_douyu">Douyu</string>
+    <string name="live_platform_huya">Huya</string>
+    <string name="live_platform_unknown">Unknown</string>
+    <string name="live_player_back">Back</string>
+    <string name="live_player_error">Playback failed, try another line</string>
+    <string name="live_player_loading">Loading…</string>
+    <string name="live_player_title_fallback">Live</string>
+    <string name="live_quality_auto">Auto</string>
+    <string name="live_section_hot">Sample rooms</string>
+    <string name="live_section_qualities">Available qualities</string>
+    <string name="live_status_living">Live</string>
+    <string name="live_status_offline">Offline</string>
+    <string name="live_toast_favorited">Added to favorites</string>
+    <string name="live_toast_unfavorited">Removed from favorites</string>
+</resources>

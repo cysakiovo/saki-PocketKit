@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H5 直播模式文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_action_cancel">取消</string>
+    <string name="live_action_clear_history">清空歷史</string>
+    <string name="live_action_clear_input">清空輸入</string>
+    <string name="live_action_confirm">確定</string>
+    <string name="live_action_delete">刪除</string>
+    <string name="live_action_favorite">收藏</string>
+    <string name="live_action_parse">解析</string>
+    <string name="live_action_play">播放</string>
+    <string name="live_action_unfavorite">已收藏</string>
+    <string name="live_confirm_clear_message">清空後無法復原，確定要繼續嗎？</string>
+    <string name="live_confirm_clear_title">清空歷史</string>
+    <string name="live_discover_title">直播探索</string>
+    <string name="live_empty_favorite">還沒有收藏的直播</string>
+    <string name="live_empty_history">還沒有播放紀錄</string>
+    <string name="live_error_bili_api">嗶哩嗶哩介面回傳異常，可能是房間不存在或介面變動</string>
+    <string name="live_error_douyu_sign">鬥魚播放位址需要平台簽章，目前版本暫不支援播放</string>
+    <string name="live_error_empty">解析成功，但沒有取得可播放位址</string>
+    <string name="live_error_huya_numeric">虎牙只支援數字房間號，例如 huya.com/441195</string>
+    <string name="live_error_network">網路請求失敗，請檢查網路後重試</string>
+    <string name="live_error_room_missing">房間不存在，或實況主已下播</string>
+    <string name="live_error_unsupported">暫不支援這個平台，目前支援嗶哩嗶哩、鬥魚、虎牙與直連</string>
+    <string name="live_error_url_invalid">連結格式不正確，請貼上完整的直播連結</string>
+    <string name="live_history_limit">最多保留 %1$d 筆</string>
+    <string name="live_hot_hint">以下為範例房間，僅用於測試解析流程</string>
+    <string name="live_input_hint">貼上直播間連結或 .m3u8 / .flv 直連</string>
+    <string name="live_label_anchor">實況主</string>
+    <string name="live_label_area">分區</string>
+    <string name="live_label_online">線上</string>
+    <string name="live_label_platform">平台</string>
+    <string name="live_label_quality">畫質</string>
+    <string name="live_label_status">狀態</string>
+    <string name="live_parsing">解析中…</string>
+    <string name="live_platform_bilibili">嗶哩嗶哩</string>
+    <string name="live_platform_direct">直連</string>
+    <string name="live_platform_douyu">鬥魚</string>
+    <string name="live_platform_huya">虎牙</string>
+    <string name="live_platform_unknown">未知平台</string>
+    <string name="live_player_back">返回</string>
+    <string name="live_player_error">播放失敗，可以試試其它線路</string>
+    <string name="live_player_loading">載入中…</string>
+    <string name="live_player_title_fallback">直播</string>
+    <string name="live_quality_auto">自動</string>
+    <string name="live_section_hot">熱門範例房間</string>
+    <string name="live_section_qualities">可用畫質</string>
+    <string name="live_status_living">直播中</string>
+    <string name="live_status_offline">未開播</string>
+    <string name="live_toast_favorited">已加入收藏</string>
+    <string name="live_toast_unfavorited">已取消收藏</string>
+</resources>

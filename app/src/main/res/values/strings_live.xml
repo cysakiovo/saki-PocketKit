@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H5 直播模式文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_action_cancel">取消</string>
+    <string name="live_action_clear_history">清空历史</string>
+    <string name="live_action_clear_input">清空输入</string>
+    <string name="live_action_confirm">确定</string>
+    <string name="live_action_delete">删除</string>
+    <string name="live_action_favorite">收藏</string>
+    <string name="live_action_parse">解析</string>
+    <string name="live_action_play">播放</string>
+    <string name="live_action_unfavorite">已收藏</string>
+    <string name="live_confirm_clear_message">清空后无法恢复，确定继续吗？</string>
+    <string name="live_confirm_clear_title">清空历史</string>
+    <string name="live_discover_title">直播发现</string>
+    <string name="live_empty_favorite">还没有收藏的直播</string>
+    <string name="live_empty_history">还没有播放记录</string>
+    <string name="live_error_bili_api">哔哩哔哩接口返回异常，可能是房间不存在或接口变动</string>
+    <string name="live_error_douyu_sign">斗鱼播放地址需要平台签名，当前版本暂不支持播放，可先查看房间信息</string>
+    <string name="live_error_empty">解析成功，但没有拿到可播放地址</string>
+    <string name="live_error_huya_numeric">虎牙只支持数字房间号，例如 huya.com/441195</string>
+    <string name="live_error_network">网络请求失败，请检查网络后重试</string>
+    <string name="live_error_room_missing">房间不存在，或主播已下播</string>
+    <string name="live_error_unsupported">暂不支持这个平台，目前支持哔哩哔哩、斗鱼、虎牙和直链</string>
+    <string name="live_error_url_invalid">链接格式不对，请粘贴完整的直播链接</string>
+    <string name="live_history_limit">最多保留 %1$d 条</string>
+    <string name="live_hot_hint">以下为示例房间，仅用于测试解析流程</string>
+    <string name="live_input_hint">粘贴直播间链接或 .m3u8 / .flv 直链</string>
+    <string name="live_label_anchor">主播</string>
+    <string name="live_label_area">分区</string>
+    <string name="live_label_online">在线</string>
+    <string name="live_label_platform">平台</string>
+    <string name="live_label_quality">清晰度</string>
+    <string name="live_label_status">状态</string>
+    <string name="live_parsing">解析中…</string>
+    <string name="live_platform_bilibili">哔哩哔哩</string>
+    <string name="live_platform_direct">直链</string>
+    <string name="live_platform_douyu">斗鱼</string>
+    <string name="live_platform_huya">虎牙</string>
+    <string name="live_platform_unknown">未知平台</string>
+    <string name="live_player_back">返回</string>
+    <string name="live_player_error">播放失败，可以试试其它线路</string>
+    <string name="live_player_loading">加载中…</string>
+    <string name="live_player_title_fallback">直播</string>
+    <string name="live_quality_auto">自动</string>
+    <string name="live_section_hot">热门示例房间</string>
+    <string name="live_section_qualities">可用清晰度</string>
+    <string name="live_status_living">直播中</string>
+    <string name="live_status_offline">未开播</string>
+    <string name="live_toast_favorited">已加入收藏</string>
+    <string name="live_toast_unfavorited">已取消收藏</string>
+</resources>

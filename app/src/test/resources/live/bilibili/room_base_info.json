@@ -1,0 +1,20 @@
+{
+  "_note": "handwritten sample, trimmed from xlive/web-room/v1/index/getRoomBaseInfo",
+  "code": 0,
+  "message": "0",
+  "data": {
+    "by_room_ids": {
+      "5440": {
+        "room_id": 5440,
+        "uid": 673,
+        "title": "Sample Room Title",
+        "uname": "SampleAnchor",
+        "cover": "https://i0.hdslb.com/bfs/cover/sample_room.jpg",
+        "online": 12345,
+        "live_status": 1,
+        "area_name": "Sample Area",
+        "parent_area_name": "Sample Parent Area"
+      }
+    }
+  }
+}
