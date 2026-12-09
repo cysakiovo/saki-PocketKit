@@ -31,6 +31,7 @@ import com.saki.videocut.media.HlsDownloader
 import com.saki.videocut.media.Muxer
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.media.VideoEditor
+import com.saki.videocut.mode.AppMode
 import com.saki.videocut.util.CacheCleaner
 import com.saki.videocut.util.ErrorCatalog
 import com.saki.videocut.util.ErrorKind
@@ -115,7 +116,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val history = historyStore.load()
             // 排序方式跟着上次的选择走；来源筛选不持久化，免得来源删光后列表空着
             val historyQuery = historyStore.loadSort() ?: HistoryQuery()
-            val appearance = settingsStore.appearance
+            // 旧版本存档缺字段时 Gson 会给 0f，统一过一遍 sanitized() 夹回默认值（任务 H1）
+            val appearance = settingsStore.appearance.sanitized()
             val sessdata = settingsStore.sessdata
             val securityOpen = !settingsStore.securityAccepted
             val noticeOpen = settingsStore.shouldShowNoticeToday()
@@ -752,7 +754,57 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- 导航 / 历史 / 外观 ----------
 
-    fun setTab(t: Tab) = upd { it.copy(tab = t) }
+    /**
+     * 兼容旧调用点（任务 H1）：视频模式原来的 [Tab] 映射到「模式 + 模式内底栏项」。
+     * 新代码请直接用 [setModeTab] / [setMode]。
+     */
+    fun setTab(t: Tab) = setModeTab(AppMode.VIDEO.id, t.modeTabId)
+
+    /**
+     * 切换模式（任务 H1）。
+     * 同一个模式重复点击直接返回，避免无谓的状态写入与重组。
+     * 切换时把底栏角标清零：角标是各模式自己的事，切走就不该再挂着。
+     */
+    fun setMode(modeId: String) {
+        val target = AppMode.fromId(modeId)
+        if (AppMode.fromId(state.value.modeId) == target) return
+        upd {
+            it.copy(
+                modeId = target.id,
+                tab = videoTabOf(it.tabIdByMode[target.id]),
+                modeBadge = 0
+            )
+        }
+    }
+
+    /**
+     * 切换某个模式的底栏项（任务 H1）。
+     * 选择按模式分别记在 [UiState.tabIdByMode] 里，切走再切回来能回到原位置。
+     */
+    fun setModeTab(modeId: String, tabId: String) {
+        val mode = AppMode.fromId(modeId)
+        upd {
+            if (it.modeId == mode.id && it.tabIdByMode[mode.id] == tabId) return@upd it
+            it.copy(
+                modeId = mode.id,
+                tabIdByMode = it.tabIdByMode + (mode.id to tabId),
+                tab = if (mode == AppMode.VIDEO) videoTabOf(tabId) else it.tab
+            )
+        }
+    }
+
+    /** 打开「我的」页（v1.8.0 起改由顶栏入口进入，不再是底栏项） */
+    fun openProfile() = upd { it.copy(screen = Screen.Profile) }
+
+    /** 模式内报底栏角标数；值没变就不写状态，避免宿主在组合里回调时抖动 */
+    fun setModeBadge(count: Int) {
+        val n = count.coerceAtLeast(0)
+        upd { if (it.modeBadge == n) it else it.copy(modeBadge = n) }
+    }
+
+    /** 底栏项 id → 视频模式的旧枚举，找不到就回首页 */
+    private fun videoTabOf(tabId: String?): Tab =
+        Tab.entries.firstOrNull { it.modeTabId == tabId } ?: Tab.HOME
 
     fun toggleRail() = upd { it.copy(railCollapsed = !it.railCollapsed) }
 
@@ -766,8 +818,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** 首页「最近解析」点一条：切到历史页并定位高亮那一条（不再重新解析） */
-    fun openHistoryFromHome(entry: HistoryEntry) =
-        upd { it.copy(tab = Tab.HISTORY, historyFocus = entry.timestamp) }
+    fun openHistoryFromHome(entry: HistoryEntry) = upd {
+        it.copy(
+            tab = Tab.HISTORY,
+            historyFocus = entry.timestamp,
+            // 任务 H1：切页时同步模式内 tab 表，否则底栏仍停在上一个 tab
+            tabIdByMode = it.tabIdByMode + (AppMode.VIDEO.id to Tab.HISTORY.modeTabId)
+        )
+    }
 
     /** 历史页高亮结束后清掉定位标记 */
     fun clearHistoryFocus() = upd { it.copy(historyFocus = 0L) }
@@ -779,6 +837,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 input = entry.input.ifBlank { entry.url },
                 platformHint = entry.platform,
                 tab = Tab.HOME,
+                // 任务 H1：回到首页时同步视频模式的 tab 表
+                tabIdByMode = it.tabIdByMode + (AppMode.VIDEO.id to Tab.HOME.modeTabId),
                 screen = Screen.Home
             )
         }
@@ -868,6 +928,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 input = entry.url.ifBlank { entry.bvid }.ifBlank { entry.input },
                 tab = Tab.HOME,
+                // 任务 H1：重新解析回到首页时同步视频模式的 tab 表
+                tabIdByMode = it.tabIdByMode + (AppMode.VIDEO.id to Tab.HOME.modeTabId),
                 screen = Screen.Home
             )
         }

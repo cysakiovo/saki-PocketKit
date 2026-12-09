@@ -56,4 +56,7 @@
     <string name="settings_entry_title">Settings</string>
     <string name="settings_entry_desc">Language · Update · Appearance · Enhance · Storage · Diagnostics</string>
     <string name="settings_threads_auto">Auto</string>
+    <string name="personalize_section_mode_icon">Top mode icons</string>
+    <string name="personalize_mode_icon_alpha">Mode icon opacity</string>
+    <string name="personalize_mode_icon_alpha_hint">Background density of the four mode icons in the top bar. Lower is more translucent, higher is closer to a solid card. The icons themselves do not change.</string>
 </resources>

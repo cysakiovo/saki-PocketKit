@@ -13,6 +13,7 @@ import com.saki.videocut.UiState
  * @param tab 当前选中的底栏项
  * @param tabIndex tab 在 spec.tabs 里的下标，宿主做 when 分支时用
  * @param innerPadding 内容区已扣除顶栏与底栏后的内边距
+ * @param onBadge 模式内需要显示底栏角标时回调（如文件模式的运行中下载数），传 0 表示清除
  */
 data class ModeEnv(
     val state: UiState,
@@ -20,5 +21,6 @@ data class ModeEnv(
     val spec: ModeSpec,
     val tab: ModeTab,
     val tabIndex: Int,
-    val innerPadding: PaddingValues
+    val innerPadding: PaddingValues,
+    val onBadge: (Int) -> Unit = {}
 )

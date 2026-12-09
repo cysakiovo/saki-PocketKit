@@ -504,6 +504,23 @@ fun PersonalizeScreen(
                 }
             }
             }
+
+            item {
+                SectionCard(stringResource(R.string.personalize_section_mode_icon)) {
+                    LabeledSlider(
+                        label = stringResource(R.string.personalize_mode_icon_alpha),
+                        value = a.modeIconAlpha,
+                        range = 0.04f..0.30f,
+                        valueText = (a.modeIconAlpha * 100).toInt().toString() + "%"
+                    ) { vm.setAppearance(a.copy(modeIconAlpha = it)) }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.personalize_mode_icon_alpha_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                }
+            }
             VerticalScrollHint(listState, Modifier.align(Alignment.CenterEnd))
         }
     }

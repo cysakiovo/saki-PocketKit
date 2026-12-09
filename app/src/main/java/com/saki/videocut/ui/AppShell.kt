@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
@@ -82,34 +84,35 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.Screen
-import com.saki.videocut.Tab
 import com.saki.videocut.TaskKind
 import com.saki.videocut.UiState
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.saki.videocut.mode.AppMode
+import com.saki.videocut.mode.ModeEnv
+import com.saki.videocut.mode.ModeHosts
+import com.saki.videocut.mode.ModeSpec
+import com.saki.videocut.mode.ModeSpecs
 import com.saki.videocut.R
-
-private data class NavItem(
-    val tab: Tab,
-    val selectedIcon: ImageVector,
-    val icon: ImageVector,
-    val titleRes: Int
-)
-
-private val navItems = listOf(
-    NavItem(Tab.HOME, Icons.Filled.Home, Icons.Outlined.Home, R.string.app_nav_title_home),
-    NavItem(Tab.FILES, Icons.Filled.Folder, Icons.Outlined.Folder, R.string.app_nav_title_files),
-    NavItem(Tab.TOOLS, Icons.Filled.Build, Icons.Outlined.Build, R.string.app_nav_title_tools),
-    NavItem(Tab.HISTORY, Icons.Filled.History, Icons.Outlined.History, R.string.app_nav_title_history),
-    NavItem(Tab.ME, Icons.Filled.Person, Icons.Outlined.Person, R.string.app_nav_title_me)
-)
 
 /**
  * 应用骨架：背景层之上放导航（底部栏 / 可收起侧边栏）+ 页面容器。
  * 播放页与编辑页是全屏页，返回时回到当前 Tab。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppShell(state: UiState, vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
@@ -150,7 +153,7 @@ fun AppShell(state: UiState, vm: AppViewModel) {
         val shellWidth = maxWidth
         when (val s = state.screen) {
             // 首页 / 个性化 / 设置共用一次共享轴过渡：设置页原来硬切，新页首帧直接顶掉旧页，观感生硬
-            is Screen.Home, is Screen.Personalize, is Screen.Settings -> AnimatedContent(
+            is Screen.Home, is Screen.Personalize, is Screen.Settings, is Screen.Profile -> AnimatedContent(
                 targetState = s,
                 transitionSpec = {
                     // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反。
@@ -162,7 +165,7 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                     val depth: (Screen) -> Int = { scr ->
                         when (scr) {
                             is Screen.Home -> 0
-                            is Screen.Personalize, is Screen.Settings -> 1
+                            is Screen.Personalize, is Screen.Settings, is Screen.Profile -> 1
                             else -> 2
                         }
                     }
@@ -187,6 +190,18 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                 when (target) {
                     is Screen.Personalize -> PersonalizeScreen(state, vm, personalizeWarm)
                     is Screen.Settings -> SettingsScreen(state, vm)
+                    // 「我的」页：顶栏入口打开的子页，自带滚动容器。顶部由 ProfileTopBar 负责，
+                    // 这里只补底部系统栏内边距，避免和自绘顶栏叠出双份留白
+                    is Screen.Profile -> Column(modifier = Modifier.fillMaxSize()) {
+                        ProfileTopBar(state, vm)
+                        ProfileScreen(
+                            state = state,
+                            vm = vm,
+                            pad = PaddingValues(
+                                bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                            )
+                        )
+                    }
                     else -> Row(modifier = Modifier.fillMaxSize()) {
                         if (useRail) {
                             SideRail(state, vm, landscape, shellWidth)
@@ -307,37 +322,247 @@ private fun EnhanceOffPageBar(text: String, onClick: () -> Unit, modifier: Modif
     }
 }
 
+/* ---------- v1.8.0 多模式骨架（任务 H1）：顶栏 / 模式图标组 / 模式底栏 / 侧边栏 ---------- */
+
+/** 顶栏高度：与 Material3 小尺寸 TopAppBar 对齐，避免内容区上下跳动 */
+private val ModeTopBarHeight = 56.dp
+
+/**
+ * 自定义顶栏：模式标题 →「我的」入口 → 极淡竖线 → 四模式图标组。
+ *
+ * 不用 TopAppBar 的原因：右侧要放的是一整组自定义图标卡片（单个圆角半透明 Surface），
+ * 不是一两个 action 按钮，TopAppBar 的 actions 槽位排布和分隔线都不好控制。
+ */
 @Composable
-private fun TabScaffold(
-    state: UiState,
-    vm: AppViewModel,
-    modifier: Modifier,
-    showBottomBar: Boolean,
-    showTopBar: Boolean = true
-) {
-    val current = navItems.first { it.tab == state.tab }
+private fun ModeTopBar(state: UiState, vm: AppViewModel, spec: ModeSpec) {
+    Surface(color = barSurfaceColor(state.appearance.barAlpha), contentColor = LocalOnBar.current) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ModeTopBarHeight)
+                .padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 标题吃掉剩余空间并单行省略：360dp 窄屏下宁可截断，也不缩字号 / 换行 / 挤掉右侧图标组
+            Text(
+                text = stringResource(spec.title),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // 「我的」：线框人像，没有选中态，点开原来的「我的」页
+            IconButton(onClick = { vm.openProfile() }) {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = stringResource(R.string.app_nav_title_me),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            // 极淡竖线分组：比留白更能说明「右边这组是模式切换」
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(LocalOnBar.current.copy(alpha = 0.20f))
+            )
+            ModeIconGroup(state, vm, spec)
+        }
+    }
+}
+
+/**
+ * 「我的」页顶栏：返回箭头 + 页标题。
+ *
+ * ProfileScreen 自身是滚动容器、没有顶栏（原来作为底栏 tab 时不缺入口），
+ * 现在改由顶栏按钮打开，必须自带一条返回栏，否则只能靠系统返回键退出。
+ */
+@Composable
+private fun ProfileTopBar(state: UiState, vm: AppViewModel) {
+    Surface(color = barSurfaceColor(state.appearance.barAlpha), contentColor = LocalOnBar.current) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(ModeTopBarHeight)
+                .padding(start = 4.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { vm.goHome() }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.personalize_back)
+                )
+            }
+            Text(
+                text = stringResource(R.string.app_nav_title_me),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * 四模式图标组：一个圆角半透明卡片里横排四个图标。
+ *
+ * 底色取 surfaceVariant + 可调的 modeIconAlpha，深浅色主题都自动适配，不写死颜色。
+ * 选中用 spec.iconFilled + primary，未选中用 spec.iconOutline + onSurfaceVariant。
+ * 长按弹 Toast 显示模式名（只有图形没有文字，需要个补充说明），点按直接切模式。
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ModeIconGroup(state: UiState, vm: AppViewModel, current: ModeSpec) {
+    val context = LocalContext.current
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = state.appearance.modeIconAlpha)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ModeSpecs.all.forEach { spec ->
+                val selected = spec.mode == current.mode
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        // 用 combinedClickable 而不是 Material 的长按手势：后者要先等长按判定，点按会慢半拍
+                        .combinedClickable(
+                            onClick = { vm.setMode(spec.mode.id) },
+                            onLongClick = {
+                                Toast.makeText(context, context.getString(spec.title), Toast.LENGTH_SHORT).show()
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(if (selected) spec.iconFilled else spec.iconOutline),
+                        contentDescription = stringResource(spec.contentDescription),
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 模式内底栏：只放当前模式的 3 项，选中指示器的滑动逻辑沿用原底部导航。
+ */
+@Composable
+private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabIndex: Int) {
     val density = LocalDensity.current
-    // 底部栏与图标中心的实测位置（窗口坐标），用来把滑动指示器对齐到图标中心
-    var barTop by remember { mutableStateOf(Float.NaN) }
-    var iconCenterY by remember { mutableStateOf(Float.NaN) }
-    Scaffold(
-        modifier = modifier,
-        containerColor = Color.Transparent,
-        topBar = {
-            if (showTopBar) {
-                Column {
-                    TopAppBar(
-                        title = { Text(stringResource(current.titleRes), fontWeight = FontWeight.SemiBold) },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = barSurfaceColor(state.appearance.barAlpha),
-                            titleContentColor = LocalOnBar.current,
-                            navigationIconContentColor = LocalOnBar.current,
-                            actionIconContentColor = LocalOnBar.current
+    val hint = LocalHintColor.current
+    var barTop by remember { mutableStateOf(0f) }
+    var iconCenterY by remember { mutableStateOf(-1f) }
+    NavigationBar(containerColor = barSurfaceColor(state.appearance.barAlpha)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { barTop = it.positionInRoot().y }
+        ) {
+            val itemWidth = maxWidth / spec.tabs.size
+            val indicatorX by animateDpAsState(
+                targetValue = itemWidth * tabIndex,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                label = "modeNavIndicatorX"
+            )
+            // 指示器要贴在图标中心：图标中心的根坐标减去底栏顶部，再往上半个指示器高度（32dp / 2）
+            val indicatorY = if (iconCenterY >= 0f) {
+                with(density) { (iconCenterY - barTop - 16.dp.toPx()).toDp() }
+            } else {
+                0.dp
+            }
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorX, y = indicatorY)
+                    .width(itemWidth)
+                    .height(32.dp)
+                    .padding(horizontal = 12.dp)
+                    .clip(CircleShape)
+                    .background(hint.copy(alpha = 0.18f))
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                spec.tabs.forEachIndexed { index, tab ->
+                    val selected = index == tabIndex
+                    NavigationBarItem(
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                if (index == 0) {
+                                    Modifier.onGloballyPositioned {
+                                        iconCenterY = it.positionInRoot().y + it.size.height / 2f
+                                    }
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                        selected = selected,
+                        onClick = { vm.setModeTab(spec.mode.id, tab.id) },
+                        icon = {
+                            val painter = painterResource(if (selected) tab.iconSelected else tab.icon)
+                            // 角标只挂在当前选中项：宿主的 onBadge 是整模式粒度，不细分到具体 tab
+                            if (state.modeBadge > 0 && selected) {
+                                BadgedBox(
+                                    badge = { Badge { Text(state.modeBadge.coerceAtMost(99).toString()) } }
+                                ) {
+                                    Icon(
+                                        painter = painter,
+                                        contentDescription = stringResource(tab.label),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    painter = painter,
+                                    contentDescription = stringResource(tab.label),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        },
+                        label = { Text(stringResource(tab.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = Color.Transparent,
+                            selectedIconColor = hint,
+                            selectedTextColor = hint,
+                            unselectedIconColor = LocalOnBar.current.copy(alpha = 0.6f),
+                            unselectedTextColor = LocalOnBar.current.copy(alpha = 0.6f)
                         )
                     )
                 }
             }
-        },
+        }
+    }
+}
+
+@Composable
+private fun TabScaffold(
+    state: UiState,
+    vm: AppViewModel,
+    modifier: Modifier = Modifier,
+    showBottomBar: Boolean = true,
+    showTopBar: Boolean = true
+) {
+    // 模式与底栏项都从 UiState 的字符串 id 解析出来：旋转 / 进程重建后仍在，不依赖组合内状态
+    val spec = ModeSpecs.of(AppMode.fromId(state.modeId))
+    val tabIndex = spec.tabs.indexOfFirst { it.id == state.tabIdByMode[spec.mode.id] }.coerceAtLeast(0)
+    val tab = spec.tabs[tabIndex]
+    Scaffold(
+        modifier = modifier,
+        containerColor = Color.Transparent,
+        topBar = { if (showTopBar) ModeTopBar(state, vm, spec) },
         bottomBar = {
             Column {
                 TaskBar(
@@ -347,120 +572,42 @@ private fun TabScaffold(
                     onMinimize = if (state.taskFloatEnabled) ({ vm.minimizeTask() }) else null
                 )
                 if (showBottomBar) {
-                    NavigationBar(
-                        containerColor = barSurfaceColor(state.appearance.barAlpha)
-                    ) {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onGloballyPositioned { coords ->
-                                    val top = coords.positionInRoot().y
-                                    if (top != barTop) barTop = top
-                                }
-                        ) {
-                            val itemWidth = maxWidth / navItems.size
-                            val selectedIndex = navItems
-                                .indexOfFirst { it.tab == state.tab }
-                                .coerceAtLeast(0)
-                            val indicatorX by animateDpAsState(
-                                targetValue = itemWidth * selectedIndex,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                ),
-                                label = "navIndicator"
-                            )
-                            val indicatorY = if (barTop.isNaN() || iconCenterY.isNaN()) {
-                                12.dp
-                            } else {
-                                (with(density) { (iconCenterY - barTop).toDp() } - 16.dp)
-                                    .coerceAtLeast(0.dp)
-                            }
-                            // 选中指示器：先画在各项下面，横向位置用弹簧动画滑过去
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .offset(x = indicatorX, y = indicatorY)
-                                    .width(itemWidth)
-                                    .height(32.dp)
-                                    .padding(horizontal = 12.dp)
-                                    .clip(CircleShape)
-                                    .background(LocalHintColor.current.copy(alpha = 0.18f))
-                            )
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                navItems.forEachIndexed { index, n ->
-                                    val selected = state.tab == n.tab
-                                    NavigationBarItem(
-                                        modifier = Modifier.weight(1f),
-                                        selected = selected,
-                                        onClick = { vm.setTab(n.tab) },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) n.selectedIcon else n.icon,
-                                                contentDescription = stringResource(n.tab.labelRes),
-                                                modifier = Modifier.onGloballyPositioned { coords ->
-                                                    if (index == 0) {
-                                                        val center = coords.positionInRoot().y +
-                                                            coords.size.height / 2f
-                                                        if (center != iconCenterY) iconCenterY = center
-                                                    }
-                                                }
-                                            )
-                                        },
-                                        label = { Text(stringResource(n.tab.labelRes)) },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            indicatorColor = Color.Transparent,
-                                            selectedIconColor = LocalHintColor.current,
-                                            selectedTextColor = LocalHintColor.current,
-                                            unselectedIconColor = LocalOnBar.current.copy(alpha = 0.6f),
-                                            unselectedTextColor = LocalOnBar.current.copy(alpha = 0.6f)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ModeBottomBar(state, vm, spec, tabIndex)
                 }
             }
-        },
+        }
     ) { pad ->
-        AnimatedContent(
-            targetState = state.tab,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
-            label = "tab"
-        ) { tab ->
-            when (tab) {
-                Tab.HOME -> HomeScreen(state, vm, pad)
-                Tab.FILES -> FilesScreen(state, vm, pad)
-                Tab.TOOLS -> ToolsScreen(state, vm, pad)
-                Tab.HISTORY -> HistoryScreen(state, vm, pad)
-                Tab.ME -> ProfileScreen(state, vm, pad)
-            }
+        // 内容页自己会 padding(pad)（首页 / 本地 / 历史都是这个约定），这里不再套一层，避免双重留白。
+        // 不用 Pager / 不保留离屏组合：四个模式同时组合会直接把堆内存顶起来。
+        Box(modifier = Modifier.fillMaxSize()) {
+            ModeHosts.Content(
+                ModeEnv(
+                    state = state,
+                    vm = vm,
+                    spec = spec,
+                    tab = tab,
+                    tabIndex = tabIndex,
+                    innerPadding = pad,
+                    onBadge = vm::setModeBadge
+                )
+            )
         }
     }
 }
 
-/** 侧边导航栏：点顶部箭头收起成图标条 / 展开成图标+文字 */
 @Composable
-private fun SideRail(
-    state: UiState,
-    vm: AppViewModel,
-    landscape: Boolean = false,
-    availableWidth: Dp = 360.dp
-) {
+private fun SideRail(state: UiState, vm: AppViewModel, landscape: Boolean = false, availableWidth: Dp = 360.dp) {
+    val spec = ModeSpecs.of(AppMode.fromId(state.modeId))
+    val tabIndex = spec.tabs.indexOfFirst { it.id == state.tabIdByMode[spec.mode.id] }.coerceAtLeast(0)
     val collapsed = state.railCollapsed
-    // 展开宽度按可用宽度取比例，不写死；收起态只留图标宽度
     val expandedWidth = (availableWidth * 0.30f).coerceIn(150.dp, 260.dp)
-    val width by animateDpAsState(
-        targetValue = if (collapsed) 56.dp else expandedWidth,
-        label = "railWidth"
-    )
+    val width by animateDpAsState(if (collapsed) 56.dp else expandedWidth, label = "railWidth")
     val density = LocalDensity.current
     val hint = LocalHintColor.current
-    val selectedIndex = navItems.indexOfFirst { it.tab == state.tab }.coerceAtLeast(0)
-    // 各项在侧栏内容区内的实测矩形，用来让选中块滑过去
-    val itemBounds = remember {
-        mutableStateListOf<Rect>().apply { repeat(navItems.size) { add(Rect.Zero) } }
+    // 当前模式 3 项 + 「我的」
+    val itemCount = spec.tabs.size + 1
+    val itemBounds = remember(itemCount) {
+        mutableStateListOf<Rect>().apply { repeat(itemCount) { add(Rect.Zero) } }
     }
     Surface(
         modifier = Modifier
@@ -469,90 +616,108 @@ private fun SideRail(
         color = barSurfaceColor(state.appearance.barAlpha),
         contentColor = LocalOnBar.current
     ) {
-        // 选中块：先画在各项下面，竖直位置用弹簧动画滑过去
-        val target = itemBounds[selectedIndex]
-        if (target != Rect.Zero) {
-            val indicatorTop by animateDpAsState(
-                targetValue = with(density) { target.top.toDp() },
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                label = "railIndicator"
-            )
-            // 实测矩形含各项外侧的 6.dp/2.dp 内边距，选中块按同样的内缩还原原来的圆角底
-            Box(
-                modifier = Modifier
-                    .offset(
-                        x = with(density) { target.left.toDp() } + 6.dp,
-                        y = indicatorTop + 2.dp
-                    )
-                    .width(with(density) { target.width.toDp() } - 12.dp)
-                    .height(with(density) { target.height.toDp() } - 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(hint)
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(vertical = 6.dp),
-            horizontalAlignment = if (collapsed) Alignment.CenterHorizontally else Alignment.Start
-        ) {
-            IconButton(onClick = { vm.toggleRail() }) {
-                Icon(
-                    imageVector = if (collapsed) {
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight
-                    } else {
-                        Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                    },
-                    contentDescription = if (collapsed) stringResource(R.string.app_rail_expand) else stringResource(R.string.app_rail_collapse)
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 选中块先画在底层，图标文字叠在上面
+            val sel = itemBounds[tabIndex]
+            if (sel.height > 0f) {
+                Box(
+                    modifier = Modifier
+                        .offset(
+                            x = with(density) { (sel.left + 6.dp.toPx()).toDp() },
+                            y = with(density) { (sel.top + 2.dp.toPx()).toDp() }
+                        )
+                        .width(with(density) { (sel.width - 12.dp.toPx()).toDp() })
+                        .height(with(density) { (sel.height - 4.dp.toPx()).toDp() })
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(hint)
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            navItems.forEachIndexed { index, n ->
-                val selected = state.tab == n.tab
-                // 选中项用提示色做底（由上方滑动的选中块负责），文字与图标取提示色上的可读色；未选中项用条上文字色降透明度
-                val fg = if (selected) {
-                    onAccentColor(hint)
-                } else {
-                    LocalOnBar.current.copy(alpha = 0.6f)
-                }
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                        .onGloballyPositioned { coords ->
-                            val p = coords.positionInParent()
-                            val rect = Rect(
-                                p.x,
-                                p.y,
-                                p.x + coords.size.width,
-                                p.y + coords.size.height
-                            )
-                            if (itemBounds[index] != rect) itemBounds[index] = rect
-                        }
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { vm.setTab(n.tab) }
-                        .then(if (collapsed) Modifier.width(44.dp) else Modifier.fillMaxWidth())
-                        .padding(
-                            horizontal = if (collapsed) 0.dp else 10.dp,
-                            vertical = if (collapsed) 8.dp else 9.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.Start
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = if (collapsed) Alignment.CenterHorizontally else Alignment.Start
+            ) {
+                IconButton(onClick = { vm.toggleRail() }) {
                     Icon(
-                        imageVector = if (selected) n.selectedIcon else n.icon,
-                        contentDescription = stringResource(n.tab.labelRes),
-                        tint = fg,
-                        modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
+                        imageVector = if (collapsed) {
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight
+                        } else {
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                        },
+                        contentDescription = stringResource(
+                            if (collapsed) R.string.app_rail_expand else R.string.app_rail_collapse
+                        )
                     )
-                    if (!collapsed) {
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(text = stringResource(n.tab.labelRes), color = fg, style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                spec.tabs.forEachIndexed { index, tab ->
+                    val selected = index == tabIndex
+                    RailItem(
+                        selected = selected,
+                        collapsed = collapsed,
+                        label = stringResource(tab.label),
+                        onClick = { vm.setModeTab(spec.mode.id, tab.id) },
+                        onBounds = { itemBounds[index] = it }
+                    ) {
+                        Icon(
+                            painter = painterResource(if (selected) tab.iconSelected else tab.icon),
+                            contentDescription = stringResource(tab.label),
+                            tint = if (selected) onAccentColor(hint) else LocalOnBar.current.copy(alpha = 0.6f),
+                            modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
+                        )
                     }
                 }
+                Spacer(modifier = Modifier.height(2.dp))
+                // 「我的」固定在底栏项下面，没有选中态
+                RailItem(
+                    selected = false,
+                    collapsed = collapsed,
+                    label = stringResource(R.string.app_nav_title_me),
+                    onClick = { vm.openProfile() },
+                    onBounds = { itemBounds[spec.tabs.size] = it }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = stringResource(R.string.app_nav_title_me),
+                        tint = LocalOnBar.current.copy(alpha = 0.6f),
+                        modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
+                    )
+                }
             }
+        }
+    }
+}
+
+/** 侧边栏单项：图标 +（展开时）文字，选中底色由 [SideRail] 在底层画 */
+@Composable
+private fun RailItem(
+    selected: Boolean,
+    collapsed: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    onBounds: (Rect) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val fg = if (selected) onAccentColor(LocalHintColor.current) else LocalOnBar.current.copy(alpha = 0.6f)
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .onGloballyPositioned {
+                val pos = it.positionInParent()
+                onBounds(Rect(pos.x, pos.y, pos.x + it.size.width, pos.y + it.size.height))
+            }
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .then(if (collapsed) Modifier.width(44.dp) else Modifier.fillMaxWidth())
+            .padding(horizontal = if (collapsed) 0.dp else 10.dp, vertical = if (collapsed) 8.dp else 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.Start
+    ) {
+        content()
+        if (!collapsed) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(text = label, color = fg, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

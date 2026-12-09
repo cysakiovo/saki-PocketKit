@@ -62,19 +62,29 @@ sealed interface Screen {
     data object Personalize : Screen
     /** 设置页（语言 / 更新 / 补帧 / 通知与隐私 / 存储 / 诊断），从「我的」进入 */
     data object Settings : Screen
+    /** 「我的」页：v1.8.0 起不再是底栏项，改由顶栏入口打开（任务 H1） */
+    data object Profile : Screen
     data class Player(val source: PlaySource) : Screen
     data class Editor(val file: File) : Screen
     /** 补帧 / 画质增强页 */
     data class Enhance(val file: File) : Screen
 }
 
-/** 底部导航 / 侧边栏的四个目的地 */
-enum class Tab(@StringRes val labelRes: Int) {
-    HOME(R.string.app_tab_home),
-    FILES(R.string.app_tab_files),
-    TOOLS(R.string.app_tab_tools),
-    HISTORY(R.string.app_tab_history),
-    ME(R.string.app_tab_me)
+/**
+ * 视频模式的底栏项（任务 H1，v1.8.0）。
+ *
+ * v1.8.0 把底部导航改成「模式 × 模式内底栏」两层结构：
+ * 模式由 [ModeSpec] 静态描述，模式内底栏项由 [com.saki.videocut.mode.ModeTab] 描述。
+ * 本枚举只保留视频模式原来的三项，作为把旧状态 / 旧调用点迁到新结构的桥梁；
+ * 原来的 TOOLS（工具）经审计无迁移价值，ME（我的）提升为顶栏入口，两者都已删除。
+ *
+ * [modeTabId] 与 [com.saki.videocut.mode.ModeSpecs] 里视频模式的 tab id 一一对应，
+ * 用字符串 id 而不是枚举序号，保证以后调整顺序不会破坏已存状态。
+ */
+enum class Tab(val modeTabId: String) {
+    HOME("home"),
+    FILES("local"),
+    HISTORY("history")
 }
 
 /** 一条解析历史 */
@@ -113,6 +123,12 @@ data class Appearance(
     val barAlpha: Float = 0.72f,
     /** 在线播放页视频详情卡片的不透明度；垫一层纯色，背景图再花也能看清字 */
     val playerInfoAlpha: Float = 0.92f,
+    /**
+     * 顶栏四模式图标卡片的不透明度（任务 H1，v1.8.0）。
+     * 底色取 surfaceVariant 再叠这个 alpha，调低后自定义背景透出来，图标仍看得清；
+     * 范围 [0.04, 0.30]，越界值在 [sanitized] 里夹回来。
+     */
+    val modeIconAlpha: Float = 0.12f,
     /** 主题色：AccentPresets 的下标；-1 表示用 customAccent（调色盘自选颜色） */
     val accentIndex: Int = 0,
     /** 自定义主题色（ARGB 长整型，如 0xFFFB7299）；0 表示未设置 */
@@ -124,6 +140,17 @@ data class Appearance(
     val navStyle: Int = 0,
     /** 沉浸式全屏：隐藏状态栏与导航栏，内容铺满整屏 */
     val immersive: Boolean = true
+)
+
+/**
+ * 把 [Appearance] 里可能越界的字段夹回合法范围（任务 H1）。
+ *
+ * 外观是整对象 JSON 存在 SharedPreferences 里的，Gson 反序列化不会走 Kotlin 默认值：
+ * 旧版本存档里没有的字段会拿到 0f，直接用会让顶栏模式图标整块透明、看不见。
+ * 所以在加载后统一过一遍，缺字段 / 脏数据都退回默认值。
+ */
+fun Appearance.sanitized(): Appearance = copy(
+    modeIconAlpha = if (modeIconAlpha.isNaN() || modeIconAlpha <= 0f) 0.12f else modeIconAlpha.coerceIn(0.04f, 0.30f)
 )
 
 /** Bug 反馈 / 交流群 QQ 群号（报错弹窗、关于页共用） */
@@ -166,6 +193,18 @@ data class UiState(
     val message: String? = null,
     val files: List<LocalFile> = emptyList(),
     val tab: Tab = Tab.HOME,
+    /**
+     * 当前模式 id（对应 [com.saki.videocut.mode.AppMode.id]，如 "video"）。
+     * 用字符串而不是枚举 / 下标：以后加模式、调整顺序都不会破坏已存状态与恢复逻辑。
+     */
+    val modeId: String = "video",
+    /**
+     * 各模式各自记住的底栏项：键是 AppMode.id，值是 ModeTab.id。
+     * 切模式时把当前模式的选择写进来，切回来能回到原位置。
+     */
+    val tabIdByMode: Map<String, String> = emptyMap(),
+    /** 各模式报上来的底栏角标数（0 = 不显示）。当前模式用，切换模式时清零 */
+    val modeBadge: Int = 0,
     val history: List<HistoryEntry> = emptyList(),
     /** 首页「最近解析」点击后要在历史页定位高亮的那条记录（timestamp）；0 表示无 */
     val historyFocus: Long = 0L,

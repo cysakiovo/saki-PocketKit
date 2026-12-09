@@ -831,7 +831,8 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
             onDismiss = { showGuide = false },
             onGoFill = {
                 showGuide = false
-                vm.setTab(Tab.ME)
+                // 任务 H1：「我的」已提升为顶栏入口，这里改为打开「我的」页
+                vm.openProfile()
             }
         )
     }
