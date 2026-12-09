@@ -67,6 +67,7 @@ import com.saki.videocut.photoeditor.ops.BitmapOps
 import com.saki.videocut.photoeditor.ops.OutputFormat
 import com.saki.videocut.photoeditor.ui.PhotoChip
 import com.saki.videocut.photoeditor.ui.PhotoProgressBar
+import com.saki.videocut.ui.textPlateBackground
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -707,6 +708,7 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
 private fun SectionTitle(text: String) {
     Text(
         text = text,
+        modifier = Modifier.textPlateBackground(),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onBackground,
@@ -728,6 +730,7 @@ private fun AnchorRow(anchor: String, onAnchor: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = stringResource(R.string.batch_param_anchor),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

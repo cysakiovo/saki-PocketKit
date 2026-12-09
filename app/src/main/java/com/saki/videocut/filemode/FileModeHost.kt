@@ -59,6 +59,7 @@ import com.saki.videocut.ui.SectionCard
 import com.saki.videocut.ui.formatBytes
 import com.saki.videocut.ui.formatDateTime
 import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.ui.textPlateBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -600,6 +601,7 @@ private fun EmptyHint(text: String) {
     ) {
         Text(
             text = text,
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

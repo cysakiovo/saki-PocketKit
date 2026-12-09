@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.ui.textPlateBackground
 
 /**
  * 图库 tab：系统相册选图 + 已选网格。
@@ -160,12 +161,14 @@ private fun GalleryEmptyState(
         }
         Text(
             text = stringResource(R.string.photo_gallery_empty_title),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.photo_gallery_empty_hint),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -244,6 +247,7 @@ private fun ThumbCell(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .textPlateBackground()
                     .padding(horizontal = 6.dp)
             )
         }
