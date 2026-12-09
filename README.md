@@ -1,8 +1,8 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# VideoCut
+# saki-PocketKit
 
-一个 APP 装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
+一个 APP（显示名 **saki-PocketKit**，1.8.0 起启用）装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
 
 源码公开，按 GNU General Public License v3.0（GPL-3.0）发布：可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。
 
@@ -11,7 +11,7 @@
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
 [![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
-- 显示名 / 包名：`VideoCut` / `com.saki.videocut`（包名与 1.7.0 一致，覆盖安装即可升级）
+- 显示名 / 包名：`saki-PocketKit` / `com.saki.videocut`（包名与 1.7.0 一致，覆盖安装即可升级）
 - 运行环境：Android 7.0（API 24）及以上，仅打包 `arm64-v8a`
 - 技术栈：Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn（原生推理层）
 
@@ -35,28 +35,14 @@
 - [截图展示（视频模式）](#截图展示视频模式)
 - [支持平台（视频模式）](#支持平台视频模式)
 - [安装方法](#安装方法)
-- [使用教程（视频模式）](#使用教程视频模式)
+- [使用教程（四模式）](#使用教程四模式)
+- [未实测项目（1.8.0）](#未实测项目180)
 - [常见问题 FAQ](#常见问题-faq)
 - [隐私与声明](#隐私与声明)
 - [项目结构](#项目结构)
 - [从源码构建](#从源码构建)
 - [鸣谢](#鸣谢)
-- [征求建议](#征求建议)
-- [许可证](#许可证)
-- [给个 Star 吧](#给个-star-吧)
-
-## 目录
-
-- [亮点速览](#亮点速览)
-- [截图展示](#截图展示)
-- [支持平台](#支持平台)
-- [安装方法](#安装方法)
-- [使用教程](#使用教程)
-- [常见问题 FAQ](#常见问题-faq)
-- [隐私与声明](#隐私与声明)
-- [项目结构](#项目结构)
-- [从源码构建](#从源码构建)
-- [鸣谢](#鸣谢)
+- [更新日志](#更新日志)
 - [征求建议](#征求建议)
 - [许可证](#许可证)
 - [给个 Star 吧](#给个-star-吧)
@@ -80,7 +66,13 @@
 
 ## 截图展示（视频模式）
 
-以下截图为视频模式与设置页；文件、直播、图片模式的界面在后续版本补充截图。
+以下截图为视频模式与设置页；文件、直播、图片三个模式的截图待补，占位如下：
+
+| 模式 | 截图 |
+| --- | --- |
+| 文件 FileGet（提取 / 下载 / 历史） | 待补 |
+| 直播 Livehub（发现 / 收藏 / 历史） | 待补 |
+| 图片 PicLab（图库 / 修图 / 批量） | 待补 |
 
 | 首页 | 平台选择 |
 | --- | --- |
@@ -147,9 +139,11 @@
 
 见 [从源码构建](#从源码构建)，完整说明（含 NDK / CMake 原生层）在 [docs/developer-guide.md](docs/developer-guide.md)。
 
-## 使用教程（视频模式）
+## 使用教程（四模式）
 
-以下是视频模式的操作步骤；文件、直播、图片三个模式的完整说明见 [docs/user-guide.md](docs/user-guide.md)。
+四个模式的完整说明（能做什么 / 怎么用 / 当前版本边界）见 [docs/user-guide.md](docs/user-guide.md)。下面是各模式的最短路径。
+
+### 视频模式（VideoCut）
 
 1. **粘贴链接**：打开「首页」，把视频链接粘进输入框（支持「视频链接 / BV 号 / av 号」）。B 站额外支持 b23.tv 短链与分 P 链接。
 2. **选平台或自动识别**：输入框左侧的小方块是平台选择，默认自动识别；点它弹出平台面板，可指定某个平台解析器，面板底部「自动识别」恢复默认。
@@ -163,6 +157,23 @@
 10. **历史**：切到「历史」Tab，可搜索标题 / BV 号 / UP 主 / 链接，单条「复制链接」「在线预览」「删除」，或「清空」全部；首页「最近解析」点击后回到详情。
 11. **个性化**：「我的」→「个性化」。可设背景（纯色 / 渐变 / 自定义图片，含模糊与遮罩）、卡片与顶栏底栏不透明度、主题色与提示色（可跟随背景自动取色）、深色模式、沉浸式全屏、播放页详情卡片不透明度、导航样式（底部导航栏 / 可收起侧边栏）。
 12. **更新**：「我的」→「应用版本」。点「检查更新」，可在「更新源」里选国内镜像 / GitHub 直连 / 阿里云 OSS；有新版本时弹窗显示更新说明与安装包大小，下载支持断点续传，校验通过后拉起系统安装。
+### 文件模式（FileGet）
+
+1. 切到顶部「FileGet」→「提取」：粘贴链接或整段分享文本，点「提取」，逐条确认后加入下载。
+2. 「下载」：看进度与速度，可暂停 / 继续 / 重试 / 取消；顶部滑块调并发数（1~5，默认 3）。
+3. 「历史」：可重新下载、直接打开、删除单条或清空。
+
+### 直播模式（Livehub）
+
+1. 切到顶部「Livehub」→「发现」：粘贴直播间链接（哔哩哔哩 / 斗鱼 / 虎牙）或 `.m3u8` / `.flv` 直链，点「解析」。
+2. 「收藏」：把当前直播间收藏，下次一点即播；再点一次取消收藏。
+3. 「历史」：按时间倒序保留最近播放过的直播间（上限 200 条），可重播、删除单条或清空。
+
+### 图片模式（PicLab）
+
+1. 切到顶部「PicLab」→「图库」，选一张或多张图片；选单张直接进入「修图」。
+2. 修图页按面板依次：裁剪 → 变换（旋转 / 翻转）→ 尺寸 → 格式 → EXIF，随时可撤销 / 重做。
+3. 「批量」：确认要套用的操作与目标格式后统一导出；导出前可改文件名、画质与 EXIF 处理方式，原图不会被覆盖。
 
 ## 未实测项目（1.8.0）
 
@@ -177,7 +188,7 @@
 ## 常见问题 FAQ
 
 **Q：解析失败怎么办？**
-A：先确认链接能在浏览器里正常打开，再试这几步：换网络（云端 IP 更容易被风控）、在首页平台方块里手动指定平台、如果是 B 站高清或字幕就先去「我的」填 SESSDATA。解析器依赖各平台公开接口，平台改版或风控会导致失败，属于预期内限制。仍无法解决可加交流群反馈：QQ 群 1139161107（进群验证需完整填写应用名称 saki-VideoCut，注意区分大小写）。
+A：先确认链接能在浏览器里正常打开，再试这几步：换网络（云端 IP 更容易被风控）、在首页平台方块里手动指定平台、如果是 B 站高清或字幕就先去「我的」填 SESSDATA。解析器依赖各平台公开接口，平台改版或风控会导致失败，属于预期内限制。仍无法解决可加交流群反馈：QQ 群 1139161107（进群验证需完整填写应用名称 saki-VideoCut，注意区分大小写）。**待用户确认**：应用显示名自 1.8.0 起为 saki-PocketKit，QQ 群验证名是否同步修改需群主确认，本条群规则暂未改动。
 
 **Q：B 站为什么只有 480P？**
 A：1080P 及以上清晰度需要登录态。在「我的」页填入浏览器里的 SESSDATA Cookie 后重新解析即可，填完点「显示」可核对。
@@ -213,6 +224,10 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 | 目录 | 内容 |
 | --- | --- |
 | `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`mode` 四模式契约（AppMode / ModeSpec / ModeSpecs / ModeEnv）与占位界面、`model` 数据模型、`data` 本地存储、`bili` B 站专用、`extract` 20 个平台解析器、`media` 下载合并与剪辑、`enhance` 补帧超分、`photo` 图片编辑（crop / gesture）、`photoeditor` 图片后处理与 EXIF、`update` 应用内更新、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
+
+| `app/src/main/java/com/saki/videocut/filemode/` `live/` `photo/` | 文件 / 直播 / 图片三个模式的界面与逻辑（FileModeHost / LiveModeHost / BatchScreen 等） |
+| `app/src/main/java/com/saki/videocut/splash/` `egg/` | 开屏短句（SplashGate / SplashLinePicker）与标题连点彩蛋（EasterEggs / EggLines / EggScene） |
+
 | `app/src/main/cpp/` | 原生推理层（CMake + ncnn + RIFE / Real-ESRGAN JNI） |
 | `app/src/main/res/` | 资源；文案按模块拆分在 `values*/strings_*.xml`（简中 / 英 / 日 / 繁体） |
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6、realesr-general-x4v3） |
@@ -278,7 +293,8 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 **其它**
 
-- 显示名由 saki-VideoCut 改为 VideoCut（包名 com.saki.videocut 不变，覆盖安装即可升级）。
+- 显示名由 saki-VideoCut 改为 saki-PocketKit（包名 com.saki.videocut 不变，覆盖安装即可升级）。
+- 安装包与更新源资源名仍沿用 `saki-VideoCut-` 前缀（更新源地址与资源名不改，避免老版本更新检查失效）。
 - 许可自本版本起改为 GNU GPL-3.0：可以商用，分发修改版须同样条款开源；1.0.1 及更早版本仍按 MIT，不追溯。
 
 更早的版本记录见 [CHANGELOG.md](CHANGELOG.md)。

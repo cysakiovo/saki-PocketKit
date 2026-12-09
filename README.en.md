@@ -1,8 +1,8 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# VideoCut
+# saki-PocketKit
 
-One app, four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
+One app (display name **saki-PocketKit** since 1.8.0), four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
 
 The source is public under the GNU General Public License v3.0 (GPL-3.0): you may use, modify and redistribute it, including commercially; if you distribute a modified version, you must publish its source under the same terms.
 
@@ -11,18 +11,30 @@ The source is public under the GNU General Public License v3.0 (GPL-3.0): you ma
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
 [![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
-- App name / package: `VideoCut` / `com.saki.videocut` (same package id as 1.7.0, upgrade in place)
+- App name / package: `saki-PocketKit` / `com.saki.videocut` (same package id as 1.7.0, upgrade in place)
 - Runs on: Android 7.0 (API 24) and above, `arm64-v8a` only
 - Stack: Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn (native inference layer)
 
+## Four modes
+
+| Mode | Title | Three tabs | What it does |
+| --- | --- | --- | --- |
+| Video | VideoCut | Home / Local / History | Paste a link to parse, preview online, download a complete MP4, extract subtitles, edit locally, interpolate and upscale |
+| Files | FileGet | Extract / Downloads / History | Paste a share link or a direct link to extract files, queue downloads, review download history |
+| Live | Livehub | Discover / Favorites / History | Browse and favorite live channels, replay watch history |
+| Images | PicLab | Gallery / Retouch / Batch | Crop, rotate, flip, resize, convert format, strip EXIF, batch processing |
+
+The order is fixed: Video → Files → Live → Images. Switching modes does not restart the app or clear any history, and background tasks keep running.
+
 ## Table of contents
 
+- [Four modes](#four-modes)
 - [Highlights](#highlights)
 - [Screenshots](#screenshots)
 - [Supported platforms](#supported-platforms)
 - [Installation](#installation)
-- [How to use](#how-to-use)
-- [Recommended tools](#recommended-tools)
+- [How to use (four modes)](#how-to-use-four-modes)
+- [Not yet tested on a device (1.8.0)](#not-yet-tested-on-a-device-180)
 - [FAQ](#faq)
 - [Privacy and statements](#privacy-and-statements)
 - [Project structure](#project-structure)
@@ -50,6 +62,13 @@ The source is public under the GNU General Public License v3.0 (GPL-3.0): you ma
 Editing, interpolation and upscaling always export to a new file; the original video is never modified or deleted.
 
 ## Screenshots
+The screenshots below cover the video mode and the settings pages; FileGet / Livehub / PicLab screenshots are still to be added (placeholders):
+
+| Mode | Screenshot |
+| --- | --- |
+| Files FileGet (Extract / Downloads / History) | To be added |
+| Live Livehub (Discover / Favorites / History) | To be added |
+| Images PicLab (Gallery / Retouch / Batch) | To be added |
 
 | Home | Platform picker |
 | --- | --- |
@@ -116,9 +135,11 @@ If the v1.0.0 asset is not on the Releases page yet, build from source as descri
 
 See [Build from source](#build-from-source); the full guide (including the NDK / CMake native layer) is in [docs/developer-guide.md](docs/developer-guide.md).
 
-## How to use
+## How to use (four modes)
 
-A more detailed walkthrough with pictures is in [docs/user-guide.md](docs/user-guide.md).
+The full walkthrough for all four modes (what it does / how to use / current limits) is in [docs/user-guide.md](docs/user-guide.md). The shortest path for each mode:
+
+### Video mode (VideoCut)
 
 1. **Paste the link**: open "Home" and paste a video link into the input box (a video link, a BV id or an av id all work). bilibili additionally accepts b23.tv short links and multi-part links.
 2. **Pick a platform or let it auto-detect**: the small square left of the input box is the platform selector and defaults to auto-detect; tap it to open the platform panel and force a specific parser, and tap "Auto detect" at the bottom of the panel to go back to the default.
@@ -133,20 +154,23 @@ A more detailed walkthrough with pictures is in [docs/user-guide.md](docs/user-g
 11. **Personalization**: "Profile" → "Personalization". You can set the background (solid / gradient / custom image, with blur and scrim), card and bar opacity, theme and accent colors (they can be picked automatically from the background), dark mode, immersive full screen, player detail card opacity, and the navigation style (bottom bar / collapsible sidebar).
 12. **Updates**: "Profile" → "App version". Tap "Check for updates" and pick a source under "Update source": domestic mirror / GitHub direct / Aliyun OSS. When a new version exists a dialog shows the release notes and the APK size; the download is resumable and the system installer is launched after the checksum passes.
 
-## Recommended tools
+### Files mode (FileGet)
 
-The app has a "Tools" tab that lists services the developer personally uses. Nothing there is required — the app works fine without any of them — and the cards only describe first-hand experience, not advertising.
+1. Switch to "FileGet" → "Extract": paste a link or a whole block of shared text, tap "Extract", confirm the detected files and add them to the download queue.
+2. "Downloads": progress and speed, with pause / resume / retry / cancel; the slider on top sets concurrency (1–5, default 3).
+3. "History": re-download, open, delete a single entry or clear all.
 
-| Tool | What it is | Routes | Link |
-| --- | --- | --- | --- |
-| GINKA API | AI model relay, priced per group; used for Claude Code and Codex | Overseas routes ✓ | <https://api.ginka.asia/sign-up?aff=pyus> |
-| 柚子兔网络 (Yuzu Rabbit) | Advanced proxy: multiple protocols, global nodes | Overseas routes ✓ | <https://yzt.moe/register?code=L7kXLRTb> |
-| 瑶瑶领先 (Yaoyao Lingxian) | Entry-level proxy, handy for watching videos abroad | Mainland routes only | <https://lpmc20.yyssr.net/auth/register?code=41b889d221> |
+### Live mode (Livehub)
 
-- "Overseas routes ✓" means the service has nodes or endpoints outside mainland China (GINKA API: main line plus an Asia-Pacific CDN; 柚子兔网络: overseas nodes). "Mainland routes only" means the service only has mainland China routes, which matters if you need to reach overseas sites.
-- Each card has "Open" (opens the sign-up page in the system browser) and "Copy link".
-- Card text, including these route chips, is available in English and Japanese through string resources (`values`, `values-en`, `values-ja`); the rest of the app is still Chinese only.
-- All of these are third-party services with no affiliation to this app; whether to use them is entirely your own decision.
+1. Switch to "Livehub" → "Discover": paste a room link (bilibili / Douyu / Huya) or a `.m3u8` / `.flv` direct link, then tap "Parse".
+2. "Favorites": favorite the current room to play it with one tap next time; tap again to remove it.
+3. "History": the most recently played rooms in reverse chronological order (up to 200), with replay, single delete and clear all.
+
+### Images mode (PicLab)
+
+1. Switch to "PicLab" → "Gallery" and pick one or more images; a single image goes straight to "Retouch".
+2. In "Retouch" work through the panels: crop → transform (rotate / flip) → size → format → EXIF, with undo / redo at any time.
+3. "Batch": confirm the operations and the target format, then export everything at once; file name, quality and EXIF handling can be changed before export, and the originals are never overwritten.
 
 ## Not yet tested on a device (1.8.0)
 
@@ -161,7 +185,7 @@ The 1.8.0 build has only been compiled and unit-tested on GitHub Actions. The fo
 ## FAQ
 
 **Q: Parsing failed, what should I do?**
-A: First make sure the link opens normally in a browser, then try: switching networks (cloud IPs are more likely to be blocked by risk control), forcing the platform in the platform square on the home page, and filling in SESSDATA under "Profile" if you need bilibili HD or subtitles. Parsers depend on the public interfaces of each platform, so a platform redesign or risk control can break them — that is an expected limitation. If it still fails, join the chat group: QQ 1139161107 (the join verification must be the exact app name `saki-VideoCut`, case sensitive).
+A: First make sure the link opens normally in a browser, then try: switching networks (cloud IPs are more likely to be blocked by risk control), forcing the platform in the platform square on the home page, and filling in SESSDATA under "Profile" if you need bilibili HD or subtitles. Parsers depend on the public interfaces of each platform, so a platform redesign or risk control can break them — that is an expected limitation. If it still fails, join the chat group: QQ 1139161107 (the join verification must be the exact app name `saki-VideoCut`, case sensitive). **To be confirmed by the user**: the app display name is `saki-PocketKit` since 1.8.0; whether the QQ group verification name changes is up to the group owner, so this rule is left unchanged.
 
 **Q: Why is bilibili limited to 480P?**
 A: 1080P and above need a login state. Fill in the SESSDATA cookie from your browser on the "Profile" page and parse again; tap "Show" to double-check what you pasted.
@@ -198,6 +222,10 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 | Path | Contents |
 | --- | --- |
 | `app/src/main/java/com/saki/videocut/` | Kotlin sources: `model` data models, `data` local storage, `bili` Bilibili specifics, `extract` 20 platform parsers, `media` download/merge and editing, `enhance` frame interpolation and upscaling, `update` in-app updates, `util` error classification / diagnostics export / locale, `ui` Compose screens and components |
+
+| `app/src/main/java/com/saki/videocut/filemode/` `live/` `photo/` | Files / live / images mode UI and logic (FileModeHost / LiveModeHost / BatchScreen, etc.) |
+| `app/src/main/java/com/saki/videocut/splash/` `egg/` | Splash lines (SplashGate / SplashLinePicker) and the title tap easter egg (EasterEggs / EggLines / EggScene) |
+
 | `app/src/main/cpp/` | Native inference layer (CMake + ncnn + RIFE / Real-ESRGAN JNI) |
 | `app/src/main/res/` | Resources; strings are split per module in `values*/strings_*.xml` (Simplified Chinese / English / Japanese / Traditional Chinese) |
 | `app/src/main/assets/enhance/` | Bundled models (rife-v4.6, realesr-general-x4v3) |
@@ -247,6 +275,23 @@ The full license texts of the interpolation / upscaling components are in [THIRD
 ## Changelog summary
 
 The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the recent entries.
+
+### 1.8.0 (2026-12-09)
+
+**New**
+
+- Four-mode shell: switch between VideoCut (video) / FileGet (files) / Livehub (live) / PicLab (images) from the top bar, three bottom tabs per mode, no restart and no history loss when switching.
+- Image mode (PicLab): crop, rotate, flip, resize, format conversion, EXIF stripping and batch processing, all on device.
+- File mode (FileGet): link extraction, queued downloads with resume, download history.
+- Live mode (Livehub): bilibili / Douyu / Huya rooms and generic `.m3u8` / `.flv` links, with favorites and history.
+- Splash screen with a short line, plus a switch to turn it off.
+
+**Other**
+
+- The display name changed from saki-VideoCut to saki-PocketKit (package `com.saki.videocut` is unchanged, so it upgrades in place).
+- The old "Tools" tab was removed together with its three sponsored link cards.
+- APK and update-source asset names still use the `saki-VideoCut-` prefix (update source URLs and asset names are unchanged so older builds keep updating).
+- Licensing: the project's own source is now GPL-3.0 (commercial use allowed, modified distributions must stay under the same terms); 1.0.1 and earlier remain MIT.
 
 ### 1.7.0 (2026-12-08)
 

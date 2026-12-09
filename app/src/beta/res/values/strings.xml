@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 仅 beta 测试包生效：桌面名称加「测试」后缀，方便与正式包区分。 -->
 <resources>
-    <string name="app_name" translatable="false">saki-VideoCut 测试</string>
+    <string name="app_name" translatable="false">saki-PocketKit 测试</string>
 </resources>

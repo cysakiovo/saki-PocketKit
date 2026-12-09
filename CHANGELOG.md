@@ -1,6 +1,22 @@
 # 更新日志
 
-本文件记录 VideoCut 的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
+本文件记录 saki-PocketKit（原 VideoCut / saki-VideoCut）的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
+
+## Unreleased
+
+**改名**
+
+- 应用显示名由 saki-VideoCut 改为 saki-PocketKit（`app_name` 为 `translatable="false"`，只在 `values/strings.xml` 定义一次；包名 `com.saki.videocut`、仓库地址、更新源地址与 versionCode / versionName 均未改动）。
+- 安装包与更新源资源名仍沿用 `saki-VideoCut-` 前缀，老版本的更新检查不受影响。
+- QQ 群进群验证名（saki-VideoCut）属群规则，**待用户确认**后再改，仓库内相关文案本次未动。
+
+**四模式（1.8.0 已实现，本小节按 A 包 S9 收口）**
+
+- 模式切换：顶栏四个模式图标（视频 / 文件 / 直播 / 图片），每个模式三个底栏页签，切换不重启、不清空历史。
+- 图片模式（PicLab）：图库 / 修图 / 批量，裁剪、旋转、翻转、调尺寸、转格式、清 EXIF、批量处理。
+- 直播模式（Livehub）：发现 / 收藏 / 历史，B 站 / 斗鱼 / 虎牙直播间与通用 `.m3u8` / `.flv` 直链。
+- 文件模式（FileGet）：提取 / 下载 / 历史，通用直链下载、断点续传、队列与历史。
+- 开屏动画：静态开屏短句，可在「我的」里关闭（完整动画留到 v1.9.0）。
 
 ## 1.8.0（2026-12-09）
 
@@ -12,7 +28,7 @@
 
 **改名**
 
-- 显示名由 saki-VideoCut 改为 VideoCut，桌面图标名、顶栏标题、关于页一致；包名仍为 com.saki.videocut，可直接覆盖安装，数据不受影响。
+- 显示名由 saki-VideoCut 改为 saki-PocketKit，桌面图标名、顶栏标题、关于页一致；包名仍为 com.saki.videocut，可直接覆盖安装，数据不受影响。
 - 应用名下面多了四个模式的显示名：VideoCut（视频）、FileGet（文件）、Livehub（直播）、PicLab（图片）。
 
 **新增**
