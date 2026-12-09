@@ -14,7 +14,7 @@
     <string name="error_toast_copy_failed">复制失败，请稍后重试</string>
     <string name="error_toast_saved">诊断信息已保存到 %1$s</string>
     <string name="error_toast_save_failed">保存诊断信息失败</string>
-    <string name="error_feedback">还是不行？加交流群反馈：QQ 群 %1$s（进群验证请完整填写应用名称 saki-VideoCut，注意区分大小写），把诊断信息一起发过来。</string>
+    <string name="error_feedback">还是不行？加交流群反馈：QQ 群 %1$s（进群验证请完整填写应用名称 saki-PocketKit，注意区分大小写），把诊断信息一起发过来。</string>
     <string name="error_feedback_copy_group">复制群号</string>
     <string name="error_feedback_copied">群号已复制</string>
     <string name="error_detail_format">错误码：%1$s\n原始信息：%2$s\n异常类型：%3$s\n堆栈：\n%4$s</string>
@@ -85,7 +85,7 @@
     <string name="err_disk_full_steps">删除不用的视频或清理缓存，腾出足够空间\n在「我的」里用清理缓存功能\n腾出空间后重新开始</string>
     <string name="err_storage_permission_title">没有拿到存储权限</string>
     <string name="err_storage_permission_reason">系统拒绝应用读写文件：权限被关或被系统限制</string>
-    <string name="err_storage_permission_steps">到系统设置的应用权限里给 saki-VideoCut 打开存储或媒体权限\n把输出位置改到应用能访问的目录\n重新开始任务</string>
+    <string name="err_storage_permission_steps">到系统设置的应用权限里给 saki-PocketKit 打开存储或媒体权限\n把输出位置改到应用能访问的目录\n重新开始任务</string>
     <string name="err_file_not_found_title">要用的文件找不到了</string>
     <string name="err_file_not_found_reason">文件被移动、删除，或还没下载完成</string>
     <string name="err_file_not_found_steps">回到「本地」列表刷新一下\n重新下载一次\n确认文件没有被清理软件删掉</string>

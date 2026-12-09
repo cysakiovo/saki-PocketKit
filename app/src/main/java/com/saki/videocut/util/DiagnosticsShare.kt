@@ -34,9 +34,9 @@ object DiagnosticsShare {
     /** Downloads 下与外部目录里使用的子目录名。 */
     const val DIAG_DIR = "diagnostics"
 
-    private const val CLIP_LABEL = "saki-VideoCut diagnostics"
+    private const val CLIP_LABEL = "saki-PocketKit diagnostics"
     private const val MIME_TEXT = "text/plain"
-    private const val FILE_PREFIX = "saki-videocut-diagnostics-"
+    private const val FILE_PREFIX = "saki-pocketkit-diagnostics-"
 
     /** 保存结果：[displayPath] 是给用户看的路径；[uri] 仅在 MediaStore 成功时非空。 */
     data class SaveResult(

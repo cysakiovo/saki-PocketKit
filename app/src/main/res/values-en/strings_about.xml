@@ -9,7 +9,7 @@
     <string name="about_feedback_copy">Copy group number</string>
     <string name="about_feedback_copied">Copied</string>
     <string name="about_feedback_copy_toast">Group number copied: %1$s</string>
-    <string name="about_feedback_verify_hint">To pass the group verification, enter the full app name: saki-VideoCut (case-sensitive)</string>
+    <string name="about_feedback_verify_hint">To pass the group verification, enter the full app name: saki-PocketKit (case-sensitive)</string>
 
     <!-- Developer note: collapsed by default, remembers the user choice -->
     <string name="about_dev_note_title">A note from the developer</string>

@@ -63,7 +63,7 @@ object MediaStoreSaver {
             isImage(mime) -> Environment.DIRECTORY_PICTURES
             isAudio(mime) -> Environment.DIRECTORY_MUSIC
             else -> Environment.DIRECTORY_DOWNLOADS
-        } + "/saki-VideoCut"
+        } + "/saki-PocketKit"
 
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, src.name)
@@ -96,7 +96,7 @@ object MediaStoreSaver {
             isAudio(mime) -> Environment.DIRECTORY_MUSIC
             else -> Environment.DIRECTORY_DOWNLOADS
         }
-        val dir = Environment.getExternalStoragePublicDirectory(dirType).resolve("saki-VideoCut")
+        val dir = Environment.getExternalStoragePublicDirectory(dirType).resolve("saki-PocketKit")
         if (!dir.exists() && !dir.mkdirs()) return null
         val dst = dir.resolve(src.name)
         src.inputStream().use { input -> dst.outputStream().use { input.copyTo(it) } }

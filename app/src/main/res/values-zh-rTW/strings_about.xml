@@ -9,7 +9,7 @@
     <string name="about_feedback_copy">複製群組號碼</string>
     <string name="about_feedback_copied">已複製</string>
     <string name="about_feedback_copy_toast">已複製群組號碼 %1$s</string>
-    <string name="about_feedback_verify_hint">進群驗證請完整填寫應用程式名稱：saki-VideoCut（注意區分大小寫）</string>
+    <string name="about_feedback_verify_hint">進群驗證請完整填寫應用程式名稱：saki-PocketKit（注意區分大小寫）</string>
 
     <!-- 個人開發者的話：預設收起，記住使用者的展開 / 收起選擇 -->
     <string name="about_dev_note_title">個人開發者的話</string>

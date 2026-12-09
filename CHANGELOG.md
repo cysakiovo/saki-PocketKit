@@ -20,6 +20,8 @@
 - 显示名由 saki-VideoCut 改为 saki-PocketKit，桌面图标名、顶栏标题、关于页一致；包名仍为 com.saki.videocut，可直接覆盖安装，数据不受影响。
 - 应用名下面多了四个模式的显示名：VideoCut（视频）、FileGet（文件）、Livehub（直播）、PicLab（图片）。
 - 安装包与更新源的资源名仍沿用 saki-VideoCut- 前缀，老版本的更新检查不受影响。
+- QQ 群进群验证答案同步改为新名 saki-PocketKit（大小写敏感）：应用内「我的 → 关于」、错误反馈与登录指引里的提示文字四语言一起改了。
+- 导出目录统一为 Pictures / Movies / Music / Downloads 下的 saki-PocketKit：视频、图片、音频与下载件都落在这里，诊断信息标题与文件名也一并改名。改名前的旧目录（saki-VideoCut）里已有文件不受影响，只是新文件不再写进去。
 
 **新增**
 

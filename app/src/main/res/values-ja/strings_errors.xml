@@ -14,7 +14,7 @@
     <string name="error_toast_copy_failed">コピーに失敗しました。もう一度お試しください</string>
     <string name="error_toast_saved">診断情報を %1$s に保存しました</string>
     <string name="error_toast_save_failed">診断情報を保存できませんでした</string>
-    <string name="error_feedback">それでも解決しない場合は交流グループへ：QQ %1$s（参加時の確認にはアプリ名 saki-VideoCut を大文字小文字まで正確に入力）。診断情報も一緒に送ってください。</string>
+    <string name="error_feedback">それでも解決しない場合は交流グループへ：QQ %1$s（参加時の確認にはアプリ名 saki-PocketKit を大文字小文字まで正確に入力）。診断情報も一緒に送ってください。</string>
     <string name="error_feedback_copy_group">グループ番号をコピー</string>
     <string name="error_feedback_copied">グループ番号をコピーしました</string>
     <string name="error_detail_format">エラーコード: %1$s\n元のメッセージ: %2$s\n例外の種類: %3$s\nスタック:\n%4$s</string>
@@ -84,7 +84,7 @@
     <string name="err_disk_full_steps">不要な動画やキャッシュを削除して空きを作る\n「マイ」タブのキャッシュ整理を使う\n空きができてからもう一度実行する</string>
     <string name="err_storage_permission_title">ストレージ権限が拒否されました</string>
     <string name="err_storage_permission_reason">システムがファイルアクセスを拒否しました。権限がオフか制限されています</string>
-    <string name="err_storage_permission_steps">システム設定で saki-VideoCut にストレージ / メディア権限を許可する\nアプリがアクセスできる出力先を選ぶ\nもう一度タスクを実行する</string>
+    <string name="err_storage_permission_steps">システム設定で saki-PocketKit にストレージ / メディア権限を許可する\nアプリがアクセスできる出力先を選ぶ\nもう一度タスクを実行する</string>
     <string name="err_file_not_found_title">ファイルが見つかりません</string>
     <string name="err_file_not_found_reason">ファイルが移動・削除された、またはダウンロードが完了していません</string>
     <string name="err_file_not_found_steps">「ローカル」一覧を更新する\nもう一度ダウンロードする\nクリーナー系アプリが消していないか確認する</string>

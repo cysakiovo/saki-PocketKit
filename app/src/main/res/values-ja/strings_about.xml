@@ -9,7 +9,7 @@
     <string name="about_feedback_copy">グループ番号をコピー</string>
     <string name="about_feedback_copied">コピーしました</string>
     <string name="about_feedback_copy_toast">グループ番号をコピーしました：%1$s</string>
-    <string name="about_feedback_verify_hint">グループ参加時の認証には、アプリ名を正確に入力してください：saki-VideoCut（大文字と小文字を区別）</string>
+    <string name="about_feedback_verify_hint">グループ参加時の認証には、アプリ名を正確に入力してください：saki-PocketKit（大文字と小文字を区別）</string>
 
     <!-- 開発者からのメッセージ：既定では折りたたみ、ユーザーの選択を記憶する -->
     <string name="about_dev_note_title">開発者からのメッセージ</string>

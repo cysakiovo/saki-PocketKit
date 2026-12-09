@@ -14,7 +14,7 @@
     <string name="error_toast_copy_failed">Copy failed, please try again</string>
     <string name="error_toast_saved">Diagnostics saved to %1$s</string>
     <string name="error_toast_save_failed">Could not save diagnostics</string>
-    <string name="error_feedback">Still not working? Join our group: QQ %1$s (enter the full app name saki-VideoCut, case sensitive, as the join answer) and send the diagnostics along.</string>
+    <string name="error_feedback">Still not working? Join our group: QQ %1$s (enter the full app name saki-PocketKit, case sensitive, as the join answer) and send the diagnostics along.</string>
     <string name="error_feedback_copy_group">Copy group number</string>
     <string name="error_feedback_copied">Group number copied</string>
     <string name="error_detail_format">Code: %1$s\nRaw message: %2$s\nException: %3$s\nStack:\n%4$s</string>
@@ -84,7 +84,7 @@
     <string name="err_disk_full_steps">Delete unused videos or clear the cache to free space\nUse the cache cleaner under the Me tab\nStart again once there is room</string>
     <string name="err_storage_permission_title">Storage permission was denied</string>
     <string name="err_storage_permission_reason">The system refused file access: the permission is off or restricted</string>
-    <string name="err_storage_permission_steps">Grant storage or media permission to saki-VideoCut in system settings\nChoose an output location the app can access\nStart the task again</string>
+    <string name="err_storage_permission_steps">Grant storage or media permission to saki-PocketKit in system settings\nChoose an output location the app can access\nStart the task again</string>
     <string name="err_file_not_found_title">The file could not be found</string>
     <string name="err_file_not_found_reason">The file was moved or deleted, or the download is not finished</string>
     <string name="err_file_not_found_steps">Refresh the Local list\nDownload it again\nCheck that a cleaner app did not delete it</string>

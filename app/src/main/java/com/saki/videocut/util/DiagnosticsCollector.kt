@@ -259,7 +259,7 @@ class DiagnosticsCollector(
         /** logcat 段最多保留的最近行数 */
         const val MAX_LOGCAT_LINES = 200
 
-        const val HEADER = "saki-VideoCut diagnostics"
+        const val HEADER = "saki-PocketKit diagnostics"
         const val SECTION_DEVICE = "[Device]"
         const val SECTION_ABIS = "[ABI]"
         const val SECTION_THREADS = "[Thread plan]"
