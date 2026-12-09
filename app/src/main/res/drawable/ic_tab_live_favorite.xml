@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S1：底栏 · 收藏 —— 线框五角星（不填充） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M 12 4.9 L 14 9.95 L 19.42 10.29 L 15.23 13.75 L 16.59 19.01 L 12 16.1 L 7.41 19.01 L 8.77 13.75 L 4.58 10.29 L 10 9.95 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
