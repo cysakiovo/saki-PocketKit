@@ -1516,6 +1516,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsStore.autoCheckUpdate = on }
     }
 
+    /** H4：显示开屏开关；只落盘，界面状态由设置页自己持有（下一次冷启动生效） */
+    fun setShowSplash(on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { settingsStore.showSplash = on }
+    }
+
     /** 切换界面语言：落盘后由界面 recreate() 重新加载资源 */
     fun setLanguage(tag: String) {
         val normalized = LocaleManager.normalize(tag)

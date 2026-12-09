@@ -8,6 +8,7 @@
     -->
     <string name="splash_line_default">把喜欢的画面留住</string>
     <string name="splash_logo_content_description">应用图标</string>
+    <string name="settings_startup">启动与开屏</string>
     <string name="settings_show_splash">显示开屏</string>
     <string name="settings_show_splash_hint">关闭后启动直接进入首页</string>
 </resources>

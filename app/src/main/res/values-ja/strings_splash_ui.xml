@@ -3,6 +3,7 @@
     <!-- H4: 起動画面の文字列。S2 の strings_splash.xml とは分離 -->
     <string name="splash_line_default">好きな瞬間を残そう</string>
     <string name="splash_logo_content_description">アプリアイコン</string>
+    <string name="settings_startup">起動とスプラッシュ</string>
     <string name="settings_show_splash">起動画面を表示</string>
     <string name="settings_show_splash_hint">オフにすると起動後すぐホームへ</string>
 </resources>

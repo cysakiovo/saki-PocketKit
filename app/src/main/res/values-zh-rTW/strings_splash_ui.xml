@@ -3,6 +3,7 @@
     <!-- H4：開屏頁字串，獨立檔案，不動 S2 的 strings_splash.xml -->
     <string name="splash_line_default">把喜歡的畫面留住</string>
     <string name="splash_logo_content_description">應用程式圖示</string>
+    <string name="settings_startup">啟動與開屏</string>
     <string name="settings_show_splash">顯示開屏</string>
     <string name="settings_show_splash_hint">關閉後啟動直接進入首頁</string>
 </resources>

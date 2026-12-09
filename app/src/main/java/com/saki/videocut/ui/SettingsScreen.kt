@@ -56,6 +56,7 @@ import com.saki.videocut.AppViewModel
 import com.saki.videocut.BuildConfig
 import com.saki.videocut.R
 import com.saki.videocut.UiState
+import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.update.UpdateSource
@@ -231,6 +232,38 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                                 TextButton(onClick = { langPickerOpen = false }) {
                                     Text(stringResource(R.string.common_cancel))
                                 }
+                            }
+                        )
+                    }
+                }
+            }
+
+            // H4：开屏开关（关闭后冷启动直接进首页，系统 SplashScreen 仍保留一帧同底色）
+            item {
+                SectionCard(stringResource(R.string.settings_startup)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_show_splash),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_show_splash_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        var showSplash by remember {
+                            mutableStateOf(SettingsStore.readShowSplash(context))
+                        }
+                        Switch(
+                            checked = showSplash,
+                            onCheckedChange = {
+                                showSplash = it
+                                vm.setShowSplash(it)
                             }
                         )
                     }
