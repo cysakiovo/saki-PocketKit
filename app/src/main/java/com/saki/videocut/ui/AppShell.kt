@@ -103,6 +103,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.saki.videocut.mode.AppMode
 import com.saki.videocut.mode.ModeEnv
@@ -495,6 +497,8 @@ private fun ModeIconGroup(state: UiState, vm: AppViewModel, current: ModeSpec) {
                         .size(32.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .background(iconBg)
+                        // C：补 selected 语义，TalkBack 才能念出「已选中」而不只是图标名
+                        .semantics { this.selected = selected }
                         // 用 combinedClickable 而不是 Material 的长按手势：后者要先等长按判定，点按会慢半拍
                         .combinedClickable(
                             onClick = { vm.setMode(spec.mode.id) },
@@ -771,6 +775,7 @@ private fun RailItem(
                 onBounds(Rect(pos.x, pos.y, pos.x + it.size.width, pos.y + it.size.height))
             }
             .clip(RoundedCornerShape(12.dp))
+            .semantics { this.selected = selected }
             .clickable(onClick = onClick)
             .then(if (collapsed) Modifier.width(44.dp) else Modifier.fillMaxWidth())
             .padding(horizontal = if (collapsed) 0.dp else 10.dp, vertical = if (collapsed) 8.dp else 9.dp),

@@ -181,6 +181,7 @@ The 1.8.0 build has only been compiled and unit-tested on GitHub Actions. The fo
 - **Live mode**: Huya defaults to FLV (Media3 built-in FlvExtractor) and is unverified; if you get a black screen or no audio, switch to the HLS line. Douyu play URLs cannot be resolved (risk-control signature required), so only room info is shown. Bilibili live lines have not been stress-tested.
 - **File mode**: resuming from a `.part` file after the process is killed, where MediaStore.Downloads actually lands on different vendor ROMs, and opening private-directory files with a file manager are all unverified.
 - **Splash**: how the static splash and the short lines look on real hardware (especially 60 Hz panels and with reduce-animations on) has not been compared.
+- **System integration**: the static splash first frame on Android 7 / 12 / 14, system-bar restoration after leaving the live full-screen player from landscape, the foreground-service notification for background downloads, and restoring the last mode and tab after the process is killed are all unverified on device.
 
 ## FAQ
 

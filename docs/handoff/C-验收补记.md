@@ -143,3 +143,34 @@
 - 删除清单：`history_sort_time` / `history_sort_duration` / `history_sort_size`（已被 `vm_history_sort_*` 取代，`data/HistoryQuery.kt:10-12` 用的是新键）、`filemode_toast_delete_failed`、`filemode_toast_concurrency`（并发提示已换成 `filemode_download_concurrency`）、`dialog_copy_group`、`enhance_copied`、`enhance_copy_qq`、`enhance_feedback_qq`、`enhance_feedback_join_hint`、`enhance_error_detail`、`settings_update_error`、`dialog_error_detail`。
 - 保护项未动：`app_name`（`translatable="false"`，`AndroidManifest.xml:21` 引用）、`photo_batch_hint`、`mode_icon_hint`、`editor_start_time`、`editor_end_time`、`editor_timeline`、`editor_concat_selected`、`home_sessdata_hint`、`live_action_clear_history`、`live_label_quality`、`live_player_loading`。
 - 校验：删后 values 1016 条、三个翻译目录各 1011 条，差集仍是原来那 5 个 `translatable="false"` 键，没有新增 MissingTranslation；20 个文件 XML 均可解析；`git diff --numstat` 全是 `0 N`，无整文件重写。
+
+## 补记七：无障碍 selected 语义与 README 未实测清单补第 6 条
+
+### 1. 模式卡片 / 侧栏项补 selected 语义（`ui/AppShell.kt`）
+- 起因：c5-struct 判定「TalkBack 能读到 `contentDescription`，但模式卡片与 `RailItem` 没有 `selected` 语义」——选中与否只靠图标颜色和背后那层底色，读屏用户听不出来当前在哪个模式。
+- 改动 3 处：新增 `import androidx.compose.ui.semantics.selected` 与 `import androidx.compose.ui.semantics.semantics`；`ModeIconGroup` 每一格的 `Box` 在 `.background(iconBg)` 之后加 `.semantics { this.selected = selected }`；`RailItem` 的 `Row` 在 `.clip(RoundedCornerShape(12.dp))` 之后加同样一行。写 `this.selected` 是因为局部量/参数也叫 `selected`，不这么写会被当成自赋值。
+- 没做：没加 `role = Role.Button`（`combinedClickable` / `clickable` 已经让节点可点击，读屏会说「双击即可激活」，再加 role 属于锦上添花）；**没在真机开 TalkBack 听播报**，属未验证。
+
+### 2. README 未实测清单补第 6 条「系统适配」
+- C §6 要求真机验证 6 点，README 原来只有 5 条（图片、批量、直播、文件、开屏），漏了系统层这一组。
+- `README.md` 未实测清单第 5 条后新增「**系统适配**」：Android 7 / 12 / 14 三档的静态开屏首帧、横屏进入直播全屏后的系统栏复位、文件后台下载的前台服务通知、进程被杀后回到上次模式与页签，均未逐档真机验证。
+- `README.en.md` 同步新增「**System integration**」，内容对应。
+- 措辞一律写「未逐档真机验证」，没有写「已验证」。
+
+### 3. 「子页栈保留」的边界（本就保住 rememberSaveable，普通 remember 会重置）
+- 切模式时旧分支被 dispose，`SaveableStateHolder` 只能保存走 `rememberSaveable` 的状态。抽查确认主要状态都用了它：`filemode/FileModeHost.kt:136`（粘贴框内容）、`filemode/FileModeHost.kt:322`（展开的任务项 id）、`live/LiveModeHost.kt:149`（直播间输入）、`photo/batch/BatchScreen.kt:90-102`（操作类型、画质、格式、长边、水印文字/位置/透明度、贴纸、重命名模板、已选图片列表、完成统计），外加三个列表各自的 `rememberLazyListState()`。
+- 只有普通 `remember` 的临时 UI（弹窗开关、正在播放的全屏播放器）切模式会重置——这个是预期：全屏播放器不该跨模式残留。
+- 没有给模式内导航单独做返回栈：`AppState.kt:178` 仍是单个 `val screen: Screen = Screen.Home`，没有每模式的页面栈。在本轮实现里没有会跨模式丢失的子页导航，所以 C §5 第 3 条的「子页栈」一节按这个口径记录：**保住 rememberSaveable 的状态，不保证普通 remember 的临时 UI，也没做每模式页面栈**。
+
+## 补记八：C §7 交付物现状（可安装 APK）与两条待决策
+
+### 1. 可安装 APK 的取得路径：已就位，只缺 keystore
+- CI 已经跑 `./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease`（`.github/workflows/ci.yml:68`、`:91`）；release 未配签名时只跑 R8 产出 unsigned（`:94` 有注释说明）。
+- 签名 step 在 `.github/workflows/ci.yml:160-192`：读 `secrets.RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`，用 build-tools 的 zipalign + apksigner 产出 `app-release.apk` 并 `apksigner verify --print-certs`。
+- 产物回推 `ci-artifacts` 分支（`:195-223`）：`app-debug.apk`、`app-release.apk`（仅配了 secret 才有）、`apk/<short>-debug.apk` / `apk/<short>-release.apk`。
+- 现状：仓库没配这 4 个 secret，`ci-artifacts` 里只有 `app-debug.apk`（48353786 B ≈ 46.1 MB，对应 99617bc 那次 run；那次 lint 失败，所以这个包**不含**之后的 suppress 与字符串清理）。要拿到可安装的签名 release：配好 secret 再推一次即可；本机禁止全量 gradle，不走本地签名这条路。
+- APK 体积增量（C §4 要求 100KB 级）仍无法判定：`ci-artifacts` 只有合并后的单个 debug 包，没有 1.7.0 同配置基线包可对照。
+
+### 2. 两条待用户决策
+- **侧栏去留**（C §5 第 5 条「可延后但发布前必须确认是否要带」）：当前保留，默认 `navStyle = 0` 走底栏；横屏顶栏已在 99617bc 改成常显，任何宽度下四模式都有入口。若要删，需改 `ui/AppShell.kt` 的 `useRail` / `showTopBar` / `showBottomBar` 三处分支 + `ui/PersonalizeScreen.kt:324-330` 一项设置 + 横屏自动收起，回归面比保留更大。
+- **QQ 群验证名**：README FAQ 仍写 saki-VideoCut，未改；改名 saki-PocketKit 后是否需要同步更新群名/验证问题，等主人确认。
