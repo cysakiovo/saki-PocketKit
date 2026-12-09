@@ -285,6 +285,7 @@ private fun rememberThumbnail(state: GalleryState, uri: Uri): State<ThumbLoad> {
     val context = LocalContext.current
     return produceState<ThumbLoad>(ThumbLoad.Loading, state, uri) {
         val bitmap = state.thumbnail(context, uri)
-        value = if (bitmap != null) ThumbLoad.Ready(bitmap.asImageBitmap()) else ThumbLoad.Failed
+        val next = if (bitmap != null) ThumbLoad.Ready(bitmap.asImageBitmap()) else ThumbLoad.Failed
+        value = next
     }
 }

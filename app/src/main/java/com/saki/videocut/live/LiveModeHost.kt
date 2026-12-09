@@ -74,7 +74,10 @@ private const val EGG_ENTER_HINT_MS = 4_000L
 fun LiveModeHost(env: ModeEnv) {
     val context = LocalContext.current
     // prefs 在首次组合时初始化，之后的读写都走 LiveStore 内部的单例
-    remember(context) { LiveStore.init(context) }
+    remember(context) {
+        LiveStore.init(context)
+        true
+    }
 
     var playing by remember { mutableStateOf<LiveSession?>(null) }
     var playingIndex by remember { mutableIntStateOf(0) }

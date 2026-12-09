@@ -3,6 +3,7 @@
 package com.saki.videocut.photoeditor.ops
 
 import android.graphics.Bitmap
+import android.os.Build
 import kotlinx.coroutines.yield
 import java.io.OutputStream
 
@@ -12,11 +13,18 @@ enum class OutputFormat(val mimeType: String, val extension: String, val support
     PNG("image/png", "png", false),
     WEBP("image/webp", "webp", true);
 
+    // API 30 以下没有 WEBP_LOSSY，退回 deprecated 的 WEBP（同为有损）
+    @Suppress("DEPRECATION")
     val compressFormat: Bitmap.CompressFormat
         get() = when (this) {
             JPEG -> Bitmap.CompressFormat.JPEG
             PNG -> Bitmap.CompressFormat.PNG
-            WEBP -> Bitmap.CompressFormat.WEBP_LOSSY
+            // WEBP_LOSSY 自 API 30 才有；低版本退到废弃的 WEBP（有损，行为等价）
+            WEBP -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                Bitmap.CompressFormat.WEBP
+            }
         }
 }
 

@@ -43,7 +43,7 @@
     <string name="vm_msg_fp16_unsupported">現在の CPU は ARMv8.2 半精度（asimdhp）に対応していないため、fp16 を有効にできません</string>
     <string name="vm_msg_vulkan_fallback">この端末では Vulkan が利用できないため CPU にフォールバックしました。処理はかなり遅くなります</string>
     <string name="vm_msg_benchmark_done">ベンチマーク完了：1 フレームあたり約 %1$s ミリ秒</string>
-    <string name="vm_msg_low_battery">バッテリー残量が 15% 未満で充電されていません。先に充電することをおすすめします。タスクは続行します</string>
+    <string name="vm_msg_low_battery">バッテリー残量が 15%% 未満で充電されていません。先に充電することをおすすめします。タスクは続行します</string>
     <string name="vm_enhance_processing">処理中 %1$d%%</string>
     <string name="vm_msg_enhance_done">高画質化完了：%1$s</string>
     <string name="vm_time_hours_minutes">%1$d 時間 %2$d 分</string>

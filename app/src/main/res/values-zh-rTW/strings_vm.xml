@@ -43,7 +43,7 @@
     <string name="vm_msg_fp16_unsupported">目前 CPU 不支援 ARMv8.2 半精度（asimdhp），無法開啟 fp16</string>
     <string name="vm_msg_vulkan_fallback">目前裝置 Vulkan 無法使用，已改用 CPU，速度會慢很多</string>
     <string name="vm_msg_benchmark_done">微基準完成：單幀約 %1$s 毫秒</string>
-    <string name="vm_msg_low_battery">電量低於 15% 且未充電，建議先充電；任務仍會繼續</string>
+    <string name="vm_msg_low_battery">電量低於 15%% 且未充電，建議先充電；任務仍會繼續</string>
     <string name="vm_enhance_processing">處理中 %1$d%%</string>
     <string name="vm_msg_enhance_done">增強完成：%1$s</string>
     <string name="vm_time_hours_minutes">%1$d 小時 %2$d 分鐘</string>

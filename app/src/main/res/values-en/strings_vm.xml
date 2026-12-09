@@ -43,7 +43,7 @@
     <string name="vm_msg_fp16_unsupported">This CPU does not support ARMv8.2 half precision (asimdhp); fp16 cannot be enabled</string>
     <string name="vm_msg_vulkan_fallback">Vulkan is unavailable on this device; fell back to CPU, which will be much slower</string>
     <string name="vm_msg_benchmark_done">Benchmark finished: about %1$s ms per frame</string>
-    <string name="vm_msg_low_battery">Battery is below 15% and not charging; consider charging first. The task will continue</string>
+    <string name="vm_msg_low_battery">Battery is below 15%% and not charging; consider charging first. The task will continue</string>
     <string name="vm_enhance_processing">Processing %1$d%%</string>
     <string name="vm_msg_enhance_done">Enhancement finished: %1$s</string>
     <string name="vm_time_hours_minutes">%1$d h %2$d min</string>

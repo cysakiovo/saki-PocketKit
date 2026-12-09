@@ -475,6 +475,8 @@ internal object DownloadSink {
         return candidate
     }
 
+    // 仅在 SDK >= 29 时调用（saveToMediaStore 已做版本判断与同注解）
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun uniqueNameInMediaStore(context: Context, name: String, relativePath: String): String {
         val resolver = context.contentResolver
         var candidate = name
