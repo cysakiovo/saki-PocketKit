@@ -189,3 +189,4 @@
 改动范围：3 个键 × 4 语言 = 12 行删除，涉及 8 个文件（`values*/strings_live.xml` 各 2 行、`values*/strings_photo.xml` 各 1 行）。删后用 `android.etree` 解析 73 个 `strings*.xml` 全部通过；四语言唯一键数 1020 / 1015 / 1015 / 1015，差集仍是 5 个 `translatable="false"` 的键（`app_name` 与 4 个 `mode_*_title`），没有新增 MissingTranslation 风险。
 
 没做的：没有为了「用上」这三句而去改 UI（例如给播放器加文字加载提示、给清晰度切换器加静态标签）。零引用的死文案留在资源里只会让后续翻译与文案核对多一层噪声，要做也是 v1.9.0 的界面打磨项。
+CI 验证：提交 b716af6 的 run 完整跑完 —— `BUILD SUCCESSFUL in 7m 4s`、`GRADLE_EXIT=0`、`110 actionable tasks: 86 executed, 24 from cache`，含 `:app:assembleRelease`。ci-artifacts 里的 `apk/b716af6-debug.apk` 为 48345606 B，比删键前的 0ea6264 包（48347274 B）少 1668 B，差量就是这 12 行字符串与配套资源索引的体积；四语言删键没有触发 MissingTranslation 或其它 lint 错误。
