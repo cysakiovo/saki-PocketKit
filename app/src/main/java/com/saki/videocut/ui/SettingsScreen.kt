@@ -597,8 +597,6 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                     }
                 }
             }
-        }
-
             item {
                 SectionCard(stringResource(R.string.settings_more_title)) {
                     SettingsRow(
@@ -618,6 +616,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                     )
                 }
             }
+        }
     }
 
     if (confirmClearHistory) {
