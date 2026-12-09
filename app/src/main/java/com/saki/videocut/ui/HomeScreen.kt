@@ -318,12 +318,14 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.home_bili_hint),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.home_overseas_hint),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -623,6 +625,7 @@ private fun EmptyHint() {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.home_empty_hint),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -804,6 +807,7 @@ private fun PagesCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
         }
         Text(
             text = stringResource(R.string.home_pages_hint),
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

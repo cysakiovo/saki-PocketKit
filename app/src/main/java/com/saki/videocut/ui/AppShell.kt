@@ -363,29 +363,32 @@ private fun ModeTopBar(state: UiState, vm: AppViewModel, spec: ModeSpec) {
             val ctx = LocalContext.current
             var titleTaps by remember { mutableStateOf(0) }
             var titleTapAt by remember { mutableStateOf(0L) }
-            // 标题吃掉剩余空间并单行省略：360dp 窄屏下宁可截断，也不缩字号 / 换行 / 挤掉右侧图标组
-            Text(
-                text = stringResource(spec.title),
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        val now = System.currentTimeMillis()
-                        titleTaps = if (now - titleTapAt <= 2_000L) titleTaps + 1 else 1
-                        titleTapAt = now
-                        if (titleTaps >= 7) {
-                            titleTaps = 0
-                            Toast.makeText(
-                                ctx,
-                                ctx.getString(R.string.egg_hidden_seven_taps),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            // 标题吃掉剩余空间并单行省略：360dp 窄屏下宁可截断，也不缩字号 / 换行 / 挤掉右侧图标组。
+            // 外面套一层文字底衬（用户需求 m04806 第 3 条）：自定义背景图透上来时标题不与背景撞色。
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                TextPlate {
+                    Text(
+                        text = stringResource(spec.title),
+                        modifier = Modifier.clickable {
+                            val now = System.currentTimeMillis()
+                            titleTaps = if (now - titleTapAt <= 2_000L) titleTaps + 1 else 1
+                            titleTapAt = now
+                            if (titleTaps >= 7) {
+                                titleTaps = 0
+                                Toast.makeText(
+                                    ctx,
+                                    ctx.getString(R.string.egg_hidden_seven_taps),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             // 极淡竖线分组：比留白更能说明「右边这组是模式切换」
             Box(
                 modifier = Modifier
@@ -594,7 +597,16 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                                 )
                             }
                         },
-                        label = { Text(stringResource(tab.label)) },
+                        // 底栏标签同样垫一层小卡片：贴着栏底，自定义背景透出来时也读得清
+                        label = {
+                            Text(
+                                text = stringResource(tab.label),
+                                modifier = Modifier.textPlateBackground(
+                                    horizontalPadding = 6.dp,
+                                    verticalPadding = 1.dp
+                                )
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = Color.Transparent,
                             selectedIconColor = hint,
@@ -615,7 +627,15 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                             modifier = Modifier.size(24.dp)
                         )
                     },
-                    label = { Text(stringResource(R.string.app_nav_settings)) },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.app_nav_settings),
+                            modifier = Modifier.textPlateBackground(
+                                horizontalPadding = 6.dp,
+                                verticalPadding = 1.dp
+                            )
+                        )
+                    },
                     colors = NavigationBarItemDefaults.colors(
                         indicatorColor = Color.Transparent,
                         selectedIconColor = hint,
@@ -805,7 +825,12 @@ private fun RailItem(
         content()
         if (!collapsed) {
             Spacer(modifier = Modifier.width(10.dp))
-            Text(text = label, color = fg, style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = label,
+                color = fg,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.textPlateBackground(horizontalPadding = 6.dp, verticalPadding = 1.dp)
+            )
         }
     }
 }

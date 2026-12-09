@@ -399,6 +399,7 @@ private fun EmptyHint(text: String, eggScene: EggScene? = null) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = text,
+            modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

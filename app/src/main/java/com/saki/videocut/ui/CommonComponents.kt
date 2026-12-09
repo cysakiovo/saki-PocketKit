@@ -29,6 +29,11 @@ import com.saki.videocut.TaskProgress
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun SectionCard(
@@ -186,3 +191,46 @@ fun formatDateTime(epochSec: Long): String =
     if (epochSec <= 0L) ""
     else java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
         .format(java.util.Date(epochSec * 1000L))
+
+/** 文字底衬统一的圆角：小卡片感，不抢内容视觉。 */
+val TextPlateShape: Shape = RoundedCornerShape(8.dp)
+
+/**
+ * 给文字垫一层小卡片（用户需求 m04806 第 3 条）。
+ *
+ * 专治「自定义背景图透上来，文字和背景撞色看不清」：底色取 [textPlateColor]，
+ * 不透明度有下限，所以用户把卡片不透明度调到很低时这层仍然保证可读。
+ * 只用于**直接叠在页面背景上**的文字；已经在 Card / Surface 里的文字不要再套一层，
+ * 否则会多出无谓的黑边与留白。
+ */
+@Composable
+fun TextPlate(
+    modifier: Modifier = Modifier,
+    shape: Shape = TextPlateShape,
+    horizontalPadding: Dp = 8.dp,
+    verticalPadding: Dp = 2.dp,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(textPlateColor())
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+    ) {
+        content()
+    }
+}
+
+/**
+ * [TextPlate] 的 Modifier 版：用来给已有的 Text / Row 直接垫底，
+ * 省掉一层额外 Box（写法：Text(..., modifier = Modifier.textPlateBackground())）。
+ */
+@Composable
+fun Modifier.textPlateBackground(
+    shape: Shape = TextPlateShape,
+    horizontalPadding: Dp = 8.dp,
+    verticalPadding: Dp = 2.dp
+): Modifier = this
+    .clip(shape)
+    .background(textPlateColor())
+    .padding(horizontal = horizontalPadding, vertical = verticalPadding)

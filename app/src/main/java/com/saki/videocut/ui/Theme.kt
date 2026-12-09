@@ -200,6 +200,22 @@ fun BackgroundLayer(appearance: Appearance) {
     }
 }
 
+/**
+ * 文字底衬的颜色下限（用户需求 m04806 第 3 条「所有显示文字的地方加小卡片垫底」）。
+ *
+ * 自定义背景（图片 / 渐变）透出来时，直接叠在背景上的文字容易和背景糊成一片。
+ * 文字底衬不透明度跟随「个性化」里的卡片不透明度走，但不会低于这个值：
+ * 用户把卡片调得再透，文字底下也留一层看得清的底子。
+ */
+const val TEXT_PLATE_MIN_ALPHA = 0.86f
+
+/** 文字底衬色：底栏色与提示色的极轻混合，再按卡片不透明度（带下限）叠一层。 */
+@Composable
+fun textPlateColor(): Color {
+    val alpha = LocalCardAlpha.current.coerceIn(TEXT_PLATE_MIN_ALPHA, 1f)
+    return lerp(LocalBarColor.current, LocalHintColor.current, 0.03f).copy(alpha = alpha)
+}
+
 /** 顶栏/底栏/侧栏的底色：往提示色轻微偏一点，再按给定不透明度透出背景，不画分隔线。 */
 @Composable
 fun barSurfaceColor(alpha: Float): Color {
