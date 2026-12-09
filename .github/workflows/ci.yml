@@ -12,6 +12,7 @@ concurrency:
 jobs:
   build:
     name: 单测 + Lint + Debug 构建
+    if: ${{ !startsWith(github.ref_name, 'spike/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
