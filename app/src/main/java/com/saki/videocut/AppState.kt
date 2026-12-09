@@ -205,6 +205,8 @@ data class UiState(
     val tabIdByMode: Map<String, String> = emptyMap(),
     /** 各模式报上来的底栏角标数（0 = 不显示）。当前模式用，切换模式时清零 */
     val modeBadge: Int = 0,
+    /** 文件模式后台下载中的任务数：顶栏角标用，切到别的模式也照样显示 */
+    val fileDownloads: Int = 0,
     val history: List<HistoryEntry> = emptyList(),
     /** 首页「最近解析」点击后要在历史页定位高亮的那条记录（timestamp）；0 表示无 */
     val historyFocus: Long = 0L,

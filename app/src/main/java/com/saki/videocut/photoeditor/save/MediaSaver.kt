@@ -23,7 +23,9 @@ import java.util.Locale
 object MediaSaver {
 
     private const val EXPORT_DIR = "photo_export"
-    private const val GALLERY_SUBDIR = "LinkDeck"
+    // 导出照片落在系统相册的 Pictures/<这个目录>。以前沿用源项目名 LinkDeck，
+    // 用户可见路径和本应用对不上，也不该把源项目名带进交付物。
+    private const val GALLERY_SUBDIR = "saki-PocketKit"
 
     fun exportDir(context: Context): File = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
 

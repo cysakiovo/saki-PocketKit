@@ -781,15 +781,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setMode(modeId: String) {
         val target = AppMode.fromId(modeId)
         if (AppMode.fromId(state.value.modeId) == target) return
+        // 首次进入的模式还没有记录过底栏项，按该模式的第一个底栏项算默认值
+        val tabId = state.value.tabIdByMode[target.id] ?: ModeSpecs.of(target).tabs.first().id
         upd {
             it.copy(
                 modeId = target.id,
-                tab = videoTabOf(it.tabIdByMode[target.id]),
+                tabIdByMode = it.tabIdByMode + (target.id to tabId),
+                tab = videoTabOf(tabId),
                 modeBadge = 0
             )
         }
-        // C：记住这次的选择，杀进程重开回到原处
-        persistMode(target.id, state.value.tabIdByMode[target.id])
+        // C：记住这次的选择，杀进程重开回到原处（首次进入的新模式也要落盘）
+        persistMode(target.id, tabId)
     }
 
     /**
@@ -815,7 +818,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * 存档只是「上次停在哪」，写失败不影响本次使用，所以不回报错误。
      */
     private fun persistMode(modeId: String, tabId: String?) {
-        val tab = tabId ?: return
+        val tab = tabId ?: ModeSpecs.of(AppMode.fromId(modeId)).tabs.firstOrNull()?.id ?: return
         viewModelScope.launch(Dispatchers.IO) {
             settingsStore.lastMode = modeId
             settingsStore.lastModeTab = tab
@@ -829,6 +832,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setModeBadge(count: Int) {
         val n = count.coerceAtLeast(0)
         upd { if (it.modeBadge == n) it else it.copy(modeBadge = n) }
+    }
+
+    /** 文件模式后台下载数：顶栏角标跨模式可见，由 AppShell 订阅下载队列后上报 */
+    fun setFileDownloads(count: Int) {
+        val n = count.coerceAtLeast(0)
+        upd { if (it.fileDownloads == n) it else it.copy(fileDownloads = n) }
     }
 
     /** 底栏项 id → 视频模式的旧枚举，找不到就回首页 */

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_tab_home">首頁</string>
     <string name="app_nav_title_me">我的</string>
+    <string name="app_download_in_progress">%1$d 項下載中</string>
     <!-- 平台名稱（Platform.nameRes） -->
     <string name="app_platform_bili">哔哩哔哩</string>
     <string name="app_platform_douyin">抖音</string>

@@ -63,12 +63,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +106,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.saki.videocut.mode.AppMode
 import com.saki.videocut.mode.ModeEnv
+import com.saki.videocut.filemode.download.DownloadQueue
 import com.saki.videocut.mode.ModeHosts
 import com.saki.videocut.mode.ModeSpec
 import com.saki.videocut.mode.ModeSpecs
@@ -138,6 +141,11 @@ fun AppShell(state: UiState, vm: AppViewModel) {
     // 个性化页的滚动状态也在这一层提前建好，点「个性化」那一帧不再集中创建。
     val appContext = LocalContext.current.applicationContext
     val personalizeWarm = rememberPersonalizeWarmState()
+    // 文件模式的后台下载数：顶栏角标要跨模式可见，所以在这里订阅队列，
+    // 而不是在文件模式宿主里（宿主切走就被 dispose 了，后台任务仍在跑）。
+    val downloadTasks by DownloadQueue.tasks.collectAsState()
+    val activeDownloads = remember(downloadTasks) { downloadTasks.count { it.isActive } }
+    LaunchedEffect(activeDownloads) { vm.setFileDownloads(activeDownloads) }
     LaunchedEffect(Unit) {
         delay(600)
         PersonalizePrewarm.warmOnce(appContext, vm.state.value.appearance)
@@ -146,7 +154,7 @@ fun AppShell(state: UiState, vm: AppViewModel) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 横屏手机：宽明显大于高且高度吃紧，用宽高比判断而不是写死尺寸
         val landscape = maxWidth > maxHeight * 1.15f && maxHeight < 480.dp
-        // 宽屏或横屏都走侧边栏；横屏时自动收起并隐藏顶栏，把空间留给内容
+        // 宽屏或横屏都走侧边栏；横屏时自动收起侧栏，把宽度留给内容（顶栏保留，否则模式切不了）
         val useRail = maxWidth >= 600.dp || landscape || state.appearance.navStyle == 1
         LaunchedEffect(landscape) {
             if (landscape && useRail && !state.railCollapsed) vm.toggleRail()
@@ -214,12 +222,14 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                                     .background(LocalHintColor.current)
                             )
                         }
+                        // 顶栏永远保留：它是四个模式的唯一入口（侧栏只含当前模式的三个底栏项）。
+                        // 以前横屏把顶栏一起隐藏，横屏下就再也切不了模式了。
                         TabScaffold(
                             state = state,
                             vm = vm,
                             modifier = Modifier.weight(1f),
                             showBottomBar = !useRail,
-                            showTopBar = !landscape
+                            showTopBar = true
                         )
                     }
                 }
@@ -371,13 +381,26 @@ private fun ModeTopBar(state: UiState, vm: AppViewModel, spec: ModeSpec) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // 「我的」：线框人像，没有选中态，点开原来的「我的」页
-            IconButton(onClick = { vm.openProfile() }) {
-                Icon(
-                    imageVector = Icons.Outlined.Person,
-                    contentDescription = stringResource(R.string.app_nav_title_me),
-                    modifier = Modifier.size(22.dp)
-                )
+            // 「我的」：线框人像，没有选中态，点开原来的「我的」页。
+            // 文件模式在后台下载时这里挂数字角标：切到别的模式也能看到还有几个在下。
+            BadgedBox(
+                badge = {
+                    if (state.fileDownloads > 0) {
+                        Badge { Text(state.fileDownloads.coerceAtMost(99).toString()) }
+                    }
+                }
+            ) {
+                IconButton(onClick = { vm.openProfile() }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = if (state.fileDownloads > 0) {
+                            stringResource(R.string.app_download_in_progress, state.fileDownloads)
+                        } else {
+                            stringResource(R.string.app_nav_title_me)
+                        },
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
             // 极淡竖线分组：比留白更能说明「右边这组是模式切换」
             Box(
@@ -594,6 +617,9 @@ private fun TabScaffold(
     val spec = ModeSpecs.of(AppMode.fromId(state.modeId))
     val tabIndex = spec.tabs.indexOfFirst { it.id == state.tabIdByMode[spec.mode.id] }.coerceAtLeast(0)
     val tab = spec.tabs[tabIndex]
+    // 每个「模式 + 页签」各自保存一份可序列化状态：切走时存快照、切回时恢复，
+    // 列表滚动位置因此不丢，同时不像 Pager 那样保留离屏组合（内存友好）。
+    val saveableStateHolder = rememberSaveableStateHolder()
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
@@ -613,19 +639,21 @@ private fun TabScaffold(
         }
     ) { pad ->
         // 内容页自己会 padding(pad)（首页 / 本地 / 历史都是这个约定），这里不再套一层，避免双重留白。
-        // 不用 Pager / 不保留离屏组合：四个模式同时组合会直接把堆内存顶起来。
+        // 不用 Pager：四个模式同时组合会把堆内存顶起来。改用 SaveableStateProvider
+        // 按「模式 + 页签」保存状态，效果等价于保留子页状态而不留离屏组合。
+        val env = ModeEnv(
+            state = state,
+            vm = vm,
+            spec = spec,
+            tab = tab,
+            tabIndex = tabIndex,
+            innerPadding = pad,
+            onBadge = vm::setModeBadge
+        )
         Box(modifier = Modifier.fillMaxSize()) {
-            ModeHosts.Content(
-                ModeEnv(
-                    state = state,
-                    vm = vm,
-                    spec = spec,
-                    tab = tab,
-                    tabIndex = tabIndex,
-                    innerPadding = pad,
-                    onBadge = vm::setModeBadge
-                )
-            )
+            saveableStateHolder.SaveableStateProvider(spec.mode.id + ":" + tab.id) {
+                ModeHosts.Content(env)
+            }
         }
     }
 }

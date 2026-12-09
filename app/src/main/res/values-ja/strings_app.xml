@@ -2,6 +2,7 @@
 <resources>
     <string name="app_tab_home">ホーム</string>
     <string name="app_nav_title_me">マイ</string>
+    <string name="app_download_in_progress">%1$d 件ダウンロード中</string>
     <!-- 平台名称（Platform.nameRes） -->
     <string name="app_platform_bili">ビリビリ</string>
     <string name="app_platform_douyin">Douyin</string>
