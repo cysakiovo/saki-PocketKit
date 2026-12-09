@@ -54,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.photo.core.ImgSize
 import com.saki.videocut.photo.core.OverlayMath
 import com.saki.videocut.photoeditor.decode.MemoryBudget
@@ -295,6 +297,17 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
 
             if (running) {
+                // C-egg: EggScene.COMPRESS_PROGRESS / EggScene.BATCH_RUNNING —— 同一槽位二选一：压缩任务用压缩梗，其余用批处理梗
+                Text(
+                    text = stringResource(
+                        EggLines.textRes(
+                            if (op == BatchOpKind.Compress) EggScene.COMPRESS_PROGRESS else EggScene.BATCH_RUNNING
+                        )
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                )
+                Spacer(Modifier.height(6.dp))
                 PhotoProgressBar(
                     progress = progress,
                     label = stringResource(R.string.batch_running, doneCount, totalCount),

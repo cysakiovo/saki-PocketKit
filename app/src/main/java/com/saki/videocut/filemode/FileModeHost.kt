@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.filemode.download.DownloadQueue
 import com.saki.videocut.filemode.download.DownloadRecord
 import com.saki.videocut.filemode.download.DownloadState
@@ -528,8 +530,15 @@ private fun HistoryTab() {
                         toast(context, context.getString(R.string.filemode_extract_added, 1))
                     },
                     onOpen = {
+                        // C-egg: EggScene.VIDEO_NOT_FOUND —— 梗 + 真实原因；原因用 EggLines.withReason 拼在后面，不被梗盖掉
                         if (!openRecord(context, record)) {
-                            toast(context, context.getString(R.string.filemode_toast_open_failed))
+                            toast(
+                                context,
+                                EggLines.withReason(
+                                    context.getString(EggLines.textRes(EggScene.VIDEO_NOT_FOUND)),
+                                    context.getString(R.string.filemode_toast_open_failed)
+                                )
+                            )
                         }
                     },
                     onDelete = {

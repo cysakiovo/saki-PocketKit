@@ -72,6 +72,8 @@ import com.saki.videocut.AppViewModel
 import com.saki.videocut.HistoryEntry
 import com.saki.videocut.Tab
 import com.saki.videocut.UiState
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.extract.Registry
 import com.saki.videocut.model.Platform
 import com.saki.videocut.model.VideoInfo
@@ -91,6 +93,7 @@ import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
 import com.saki.videocut.util.ErrorCatalog
 import com.saki.videocut.util.ErrorKind
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
@@ -149,6 +152,12 @@ fun HomeScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
 
 /* ---------------- 解析 ---------------- */
 
+// C-egg: 链接过长阈值（仅 UI 侧提示，不拦截解析）
+private const val EggLinkMaxLength = 2048
+
+// C-egg: 粘贴为空提示的停留时长
+private const val EggPasteHintMs = 3_000L
+
 /** 空白输入框的占位文案：进入页面随机一条，清空后再换一条（不含 emoji）。 */
 private val ParseHints = listOf(
     R.string.home_parse_hint_1,
@@ -174,6 +183,21 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
             hintIndex = (hintIndex + 1 + kotlin.random.Random.nextInt(ParseHints.size - 1)) % ParseHints.size
         }
         hadInput = !empty
+    }
+    // C-egg: EggScene.PASTE_EMPTY —— 点了粘贴但剪贴板为空时的一次性提示（3 秒后自动消失）
+    var pasteEmptyHint by remember { mutableStateOf(false) }
+    LaunchedEffect(pasteEmptyHint) {
+        if (pasteEmptyHint) {
+            delay(EggPasteHintMs)
+            pasteEmptyHint = false
+        }
+    }
+    // C-egg: EggScene.LOADING / PASTE_EMPTY / LINK_TOO_LONG —— 单槽互斥，保证同屏最多一条梗
+    val eggScene = when {
+        state.input.length > EggLinkMaxLength -> EggScene.LINK_TOO_LONG
+        pasteEmptyHint -> EggScene.PASTE_EMPTY
+        busy -> EggScene.LOADING
+        else -> null
     }
     val hintPlatform = if (state.platformHint.isBlank()) null else Platform.fromId(state.platformHint)
     SectionCard(title = stringResource(R.string.home_paste_link_title), modifier = modifier) {
@@ -214,6 +238,8 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                         }
                     }
                 },
+                // C-egg: EggScene.LINK_TOO_LONG 同时高亮输入框
+                isError = eggScene == EggScene.LINK_TOO_LONG,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -236,6 +262,14 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        if (eggScene != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(EggLines.textRes(eggScene)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+            )
+        }
         Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -243,7 +277,14 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         ) {
             OutlinedButton(
                 onClick = {
-                    clipboard.getText()?.text?.let { vm.setInput(it.trim()) }
+                    // C-egg: EggScene.PASTE_EMPTY —— 剪贴板没东西时才出梗，正常粘贴不出
+                    val pasted = clipboard.getText()?.text?.trim()
+                    if (pasted.isNullOrEmpty()) {
+                        pasteEmptyHint = true
+                    } else {
+                        pasteEmptyHint = false
+                        vm.setInput(pasted)
+                    }
                 },
                 modifier = Modifier.weight(1f)
             ) {

@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.HistoryEntry
 import com.saki.videocut.UiState
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.data.HistorySortKey
 import com.saki.videocut.data.applyQuery
 import com.saki.videocut.data.searchByKeyword
@@ -206,7 +208,9 @@ fun HistoryScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
             if (list.isEmpty()) {
                 item {
                     EmptyHint(
-                        text = if (state.history.isEmpty()) stringResource(R.string.history_empty) else stringResource(R.string.history_no_match)
+                        text = if (state.history.isEmpty()) stringResource(R.string.history_empty) else stringResource(R.string.history_no_match),
+                        // C-egg: EggScene.VIDEO_LIST_EMPTY —— 只在确实没有任何历史记录时叠加；筛选无结果(history_no_match)不加梗
+                        eggScene = if (state.history.isEmpty()) EggScene.VIDEO_LIST_EMPTY else null
                     )
                 }
             }
@@ -379,7 +383,7 @@ private fun HistoryRow(
 }
 
 @Composable
-private fun EmptyHint(text: String) {
+private fun EmptyHint(text: String, eggScene: EggScene? = null) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -398,6 +402,15 @@ private fun EmptyHint(text: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // C-egg: EggScene.VIDEO_LIST_EMPTY（梗文案挂在已有的空态说明下方，不改原文案）
+        if (eggScene != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(EggLines.textRes(eggScene)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+            )
+        }
     }
 }
 

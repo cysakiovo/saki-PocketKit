@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +49,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.live.player.LivePlayerScreen
 import com.saki.videocut.mode.ModeEnv
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,6 +67,9 @@ import java.util.Locale
  * 播放页是本文件内部的 Dialog 覆盖层，不改 AppShell：直播播放属于模式内部状态，
  * 走 Screen.Player 会和视频播放页抢同一套骨架。
  */
+// C-egg: 进入直播模式的一次性提示停留时长
+private const val EGG_ENTER_HINT_MS = 4_000L
+
 @Composable
 fun LiveModeHost(env: ModeEnv) {
     val context = LocalContext.current
@@ -71,6 +78,12 @@ fun LiveModeHost(env: ModeEnv) {
 
     var playing by remember { mutableStateOf<LiveSession?>(null) }
     var playingIndex by remember { mutableIntStateOf(0) }
+    // C-egg: EggScene.LIVE_MODE_ENTER —— 进入直播模式时的一次性提示，4 秒后自动消失
+    var eggEnterHint by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(EGG_ENTER_HINT_MS)
+        eggEnterHint = false
+    }
 
     Box(modifier = Modifier.fillMaxSize().padding(env.innerPadding)) {
         when (env.tab.id) {
@@ -95,6 +108,17 @@ fun LiveModeHost(env: ModeEnv) {
                     playing = session
                     playingIndex = index
                 }
+            )
+        }
+        // C-egg: EggScene.LIVE_MODE_ENTER —— 收藏 tab 让位给空态梗，避免同屏两条梗
+        if (eggEnterHint && env.tab.id != "favorite") {
+            Text(
+                text = stringResource(EggLines.textRes(EggScene.LIVE_MODE_ENTER)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp, vertical = 20.dp)
             )
         }
     }
@@ -443,7 +467,8 @@ private fun LiveFavoriteTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
             )
         }
         if (items.isEmpty()) {
-            EmptyState(textRes = R.string.live_empty_favorite)
+            // C-egg: EggScene.FAVORITES_EMPTY
+            EmptyState(textRes = R.string.live_empty_favorite, eggScene = EggScene.FAVORITES_EMPTY)
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -668,16 +693,27 @@ private fun HintCard(text: String, container: androidx.compose.ui.graphics.Color
 }
 
 @Composable
-private fun EmptyState(textRes: Int) {
+private fun EmptyState(textRes: Int, eggScene: EggScene? = null) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = stringResource(textRes),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(textRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            // C-egg: EggScene.FAVORITES_EMPTY（梗挂在原有空态文案下方，不改原文案）
+            if (eggScene != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(EggLines.textRes(eggScene)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                )
+            }
+        }
     }
 }
 
