@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- H6: 文件模式 FileGet（提取 / 下载 / 历史） -->
+    <string name="filemode_extract_title">链接提取</string>
+    <string name="filemode_extract_desc">粘贴包含链接的文本，自动抽取其中的直链</string>
+    <string name="filemode_extract_hint">粘贴含链接的文本…</string>
+    <string name="filemode_extract_paste">粘贴</string>
+    <string name="filemode_extract_clear">清空</string>
+    <string name="filemode_extract_scan">提取链接</string>
+    <string name="filemode_extract_scanning">正在探测…</string>
+    <string name="filemode_extract_empty">还没有提取到链接</string>
+    <string name="filemode_extract_no_url">这段文本里没有 http/https 链接</string>
+    <string name="filemode_extract_found">已识别 %1$d 个链接</string>
+    <string name="filemode_extract_failed">探测失败</string>
+    <string name="filemode_extract_add_all">全部加入下载（%1$d）</string>
+    <string name="filemode_extract_remove">移除</string>
+    <string name="filemode_extract_unknown_type">未知类型</string>
+    <string name="filemode_extract_added">已加入 %1$d 个下载任务</string>
+
+    <string name="filemode_download_title">下载队列</string>
+    <string name="filemode_download_concurrency">并发数</string>
+    <string name="filemode_download_empty">队列是空的，去「提取」页添加链接</string>
+    <string name="filemode_state_pending">等待中</string>
+    <string name="filemode_state_running">下载中</string>
+    <string name="filemode_state_paused">已暂停</string>
+    <string name="filemode_state_done">已完成</string>
+    <string name="filemode_state_failed">失败</string>
+    <string name="filemode_download_pause">暂停</string>
+    <string name="filemode_download_resume">继续</string>
+    <string name="filemode_download_cancel">取消</string>
+    <string name="filemode_download_retry">重试</string>
+    <string name="filemode_download_reason">查看原因</string>
+    <string name="filemode_download_hide_reason">收起</string>
+    <string name="filemode_download_speed">%1$s/s</string>
+    <string name="filemode_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="filemode_download_progress_unknown">%1$s / 未知大小</string>
+
+    <string name="filemode_history_title">下载历史</string>
+    <string name="filemode_history_empty">还没有下载记录</string>
+    <string name="filemode_history_redownload">重新下载</string>
+    <string name="filemode_history_open">打开</string>
+    <string name="filemode_history_delete">删除</string>
+    <string name="filemode_history_clear">清空历史</string>
+    <string name="filemode_history_meta">%1$s · %2$s</string>
+
+    <string name="filemode_service_channel">文件下载</string>
+    <string name="filemode_service_channel_desc">显示下载队列进度</string>
+    <string name="filemode_service_title">FileGet 下载中</string>
+    <string name="filemode_service_text">%1$d 个任务，已完成 %2$d%%</string>
+    <string name="filemode_service_text_empty">准备下载</string>
+
+    <string name="filemode_toast_delete_failed">删除失败</string>
+    <string name="filemode_toast_open_failed">没有能打开这个文件的应用</string>
+    <string name="filemode_toast_open_downloads">文件在应用私有目录，请用文件管理器打开：%1$s</string>
+    <string name="filemode_toast_cleared">历史已清空</string>
+    <string name="filemode_toast_concurrency">并发数：%1$d</string>
+    <string name="filemode_download_clear_done">清空已完成</string>
+</resources>

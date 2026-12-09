@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- H6: FileGet（抽出 / ダウンロード / 履歴） -->
+    <string name="filemode_extract_title">リンク抽出</string>
+    <string name="filemode_extract_desc">リンクを含むテキストを貼り付けると、直リンクを自動で抽出します</string>
+    <string name="filemode_extract_hint">リンクを含むテキストを貼り付け…</string>
+    <string name="filemode_extract_paste">貼り付け</string>
+    <string name="filemode_extract_clear">クリア</string>
+    <string name="filemode_extract_scan">リンクを抽出</string>
+    <string name="filemode_extract_scanning">解析中…</string>
+    <string name="filemode_extract_empty">まだリンクがありません</string>
+    <string name="filemode_extract_no_url">このテキストに http/https リンクはありません</string>
+    <string name="filemode_extract_found">%1$d 件のリンクを検出</string>
+    <string name="filemode_extract_failed">解析に失敗</string>
+    <string name="filemode_extract_add_all">すべてダウンロードに追加（%1$d）</string>
+    <string name="filemode_extract_remove">削除</string>
+    <string name="filemode_extract_unknown_type">不明な種類</string>
+    <string name="filemode_extract_added">%1$d 件のダウンロードを追加しました</string>
+
+    <string name="filemode_download_title">ダウンロードキュー</string>
+    <string name="filemode_download_concurrency">同時数</string>
+    <string name="filemode_download_empty">キューは空です。「抽出」ページでリンクを追加してください</string>
+    <string name="filemode_state_pending">待機中</string>
+    <string name="filemode_state_running">ダウンロード中</string>
+    <string name="filemode_state_paused">一時停止</string>
+    <string name="filemode_state_done">完了</string>
+    <string name="filemode_state_failed">失敗</string>
+    <string name="filemode_download_pause">一時停止</string>
+    <string name="filemode_download_resume">再開</string>
+    <string name="filemode_download_cancel">キャンセル</string>
+    <string name="filemode_download_retry">再試行</string>
+    <string name="filemode_download_reason">原因を見る</string>
+    <string name="filemode_download_hide_reason">閉じる</string>
+    <string name="filemode_download_speed">%1$s/s</string>
+    <string name="filemode_download_progress">%1$s / %2$s · %3$d%%</string>
+    <string name="filemode_download_progress_unknown">%1$s / サイズ不明</string>
+
+    <string name="filemode_history_title">ダウンロード履歴</string>
+    <string name="filemode_history_empty">履歴はまだありません</string>
+    <string name="filemode_history_redownload">再ダウンロード</string>
+    <string name="filemode_history_open">開く</string>
+    <string name="filemode_history_delete">削除</string>
+    <string name="filemode_history_clear">履歴を消去</string>
+    <string name="filemode_history_meta">%1$s · %2$s</string>
+
+    <string name="filemode_service_channel">ファイルのダウンロード</string>
+    <string name="filemode_service_channel_desc">ダウンロードキューの進捗を表示</string>
+    <string name="filemode_service_title">FileGet ダウンロード中</string>
+    <string name="filemode_service_text">%1$d 件のタスク、%2$d%% 完了</string>
+    <string name="filemode_service_text_empty">ダウンロード準備中</string>
+
+    <string name="filemode_toast_delete_failed">削除に失敗</string>
+    <string name="filemode_toast_open_failed">このファイルを開けるアプリがありません</string>
+    <string name="filemode_toast_open_downloads">ファイルはアプリ専用フォルダにあります。ファイルマネージャーで開いてください：%1$s</string>
+    <string name="filemode_toast_cleared">履歴を消去しました</string>
+    <string name="filemode_toast_concurrency">同時数：%1$d</string>
+    <string name="filemode_download_clear_done">完了分を消去</string>
+</resources>
