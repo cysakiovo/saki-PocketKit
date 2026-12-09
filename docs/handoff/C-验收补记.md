@@ -60,3 +60,11 @@
 
 - 本轮改动只有文案与删除死键，理论上不涉及布局；仍需一次真机跑「顶栏四模式 + 顶栏标题 360dp 不换行」，确认删掉 `app_nav_title_home` 后没有任何界面回退到包名或空标题。
 - 覆盖安装 1.7.0 → 1.8.0 后，关于页鸣谢 24 条是否仍完整显示（本轮没动，但字符串表动过）。
+
+## 补记二：C §4 最终修饰项的本机判定
+
+- 彩蛋密度（C §4「彩蛋密度」）: 入口只有 egg/EasterEggs.kt 的 eggText(context, scene) 与 withReason(egg, reason)，文案在 egg/EggLines.kt + egg/EggScene.kt（每语言 12 条）。挂点共 8 处，全部挂在**空态或失败态**，且同屏单槽互斥，不会叠字：filemode/FileModeHost.kt:533（VIDEO_NOT_FOUND）、photo/batch/BatchScreen.kt:300（COMPRESS_PROGRESS / BATCH_RUNNING）、live/LiveModeHost.kt:81（LIVE_MODE_ENTER 一次性提示，收藏 tab 让位给空态梗）、live/LiveModeHost.kt:470 与 :707（FAVORITES_EMPTY 挂在既有空态说明下方）、ui/AppDialogs.kt:295（PARSE_FAIL_A / PARSE_FAIL_B 按 ErrorKind 分流：BAD_RESPONSE / IO_ERROR → A，NO_VIDEO_INFO / NO_PLAYABLE_URL → B）、ui/HistoryScreen.kt:212（VIDEO_LIST_EMPTY，仅 history 为空时）、ui/EnhanceScreen.kt:356（FRAME_RATE_SETTING）、ui/HomeScreen.kt:187（PASTE_EMPTY / LOADING / LINK_TOO_LONG 单槽互斥）。结论: 密度合理，不改。
+- 文案统一（C §4）: 本轮既有提交已清完四语言死键与无引用导航键；引用交叉核查（全量 kt 的 @string/ 与 R.string. 对 19 个 values 文件）定义 1035 / 引用 1003 / **缺失 0**，删键没打断任何引用。
+- CHANGELOG 结构（C §3.6 版本一致性）: 原有两个重复小节（## Unreleased 与 ## 1.8.0（2026-12-09））已合并为单一 1.8.0，把「QQ 群验证名待用户确认」「更新资源名仍用 saki-VideoCut- 前缀」并入改名小节，补「开屏动画」条目，末尾加「**留到 v1.9.0**」小节（图层引擎、开屏完整动画、可收起侧边栏）。现 186 行。
+- APK 体积增量（C §4「100KB 级」）: 本机无法判定。ci-artifacts 分支只有 debug 包（apk/ddabfd5-debug.apk 与 apk/app-debug.apk，各 46.33 MB），debug 带调试符号且 minify 关闭，与 1.7.0 release 不可比。需发布负责人用 release 包与 1.7.0 release 包对比。
+- 动画时长（C §4「选中态 ≤200ms」）: 图标配色 animateColorAsState 160ms、指示器 spring(DampingRatioNoBouncy) 满足；ui/AppShell.kt:175-183 模式切换的 320/240ms 是转场动画（H1 所有，非选中态），不改，仅记录。
