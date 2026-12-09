@@ -204,7 +204,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1") // H4: 系统开屏兼容，minSdk 24 靠它回落
     // [SPIKE] feature:photo 迁移所需
     implementation("androidx.exifinterface:exifinterface:1.3.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
