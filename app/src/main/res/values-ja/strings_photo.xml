@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_gallery_pick">画像を選択</string>
+    <string name="photo_gallery_empty_title">まだ画像がありません</string>
+    <string name="photo_gallery_empty_hint">下のボタンからギャラリーの画像を選べます（最大 100 枚）</string>
+    <string name="photo_gallery_selected_count">%1$d 枚選択中</string>
+    <string name="photo_gallery_clear">クリア</string>
+    <string name="photo_gallery_thumb_cd">%1$d 枚目の画像</string>
+    <string name="photo_gallery_decode_failed">読み込めません</string>
+    <string name="photo_batch_hint">一括ウォーターマークと一括圧縮は v1.9.0 で提供予定です</string>
+</resources>

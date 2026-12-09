@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- H2a (task-6) 图片模式文案，默认简中 -->
+<resources>
+    <string name="photo_gallery_pick">选择图片</string>
+    <string name="photo_gallery_empty_title">图库里还没有图片</string>
+    <string name="photo_gallery_empty_hint">点下面的按钮从相册挑几张照片，最多 100 张</string>
+    <string name="photo_gallery_selected_count">已选 %1$d 张</string>
+    <string name="photo_gallery_clear">清空</string>
+    <string name="photo_gallery_thumb_cd">第 %1$d 张图片</string>
+    <string name="photo_gallery_decode_failed">读不出来</string>
+    <string name="photo_batch_hint">批量水印与批量压缩正在开发中，v1.9.0 上线</string>
+</resources>

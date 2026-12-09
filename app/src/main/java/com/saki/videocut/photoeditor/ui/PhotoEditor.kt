@@ -50,7 +50,14 @@ import com.saki.videocut.photo.crop.settings.CropType
 
 private enum class EditorPanel { Crop, Transform, Resize, Format, Exif }
 
-/** 修图编辑器入口：选图 -> 预览 -> 工具 -> 导出。 */
+/**
+ * 修图编辑器入口：选图 -> 预览 -> 工具 -> 导出。
+ *
+ * H2a（task-6）换皮约定：本文件不自带背景，由调用方（[com.saki.videocut.photo.PhotoModeHost]）
+ * 用 Surface(color = MaterialTheme.colorScheme.surface) 兜住，避免透出宿主的深色底。
+ * 页面内颜色一律走 MaterialTheme.colorScheme，禁止再写死 Color(0xFF...)；
+ * 布局与业务逻辑保持原样，不在本文件内做视觉改造。
+ */
 @Composable
 fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
     val viewModel: PhotoViewModel = viewModel()

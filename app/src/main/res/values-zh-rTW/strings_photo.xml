@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_gallery_pick">選擇圖片</string>
+    <string name="photo_gallery_empty_title">圖庫裡還沒有圖片</string>
+    <string name="photo_gallery_empty_hint">點下面的按鈕從相簿挑幾張照片，最多 100 張</string>
+    <string name="photo_gallery_selected_count">已選 %1$d 張</string>
+    <string name="photo_gallery_clear">清除</string>
+    <string name="photo_gallery_thumb_cd">第 %1$d 張圖片</string>
+    <string name="photo_gallery_decode_failed">讀不出來</string>
+    <string name="photo_batch_hint">批次浮水印與批次壓縮正在開發中，v1.9.0 上線</string>
+</resources>
