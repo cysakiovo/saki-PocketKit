@@ -1,17 +1,17 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# saki-VideoCut
+# VideoCut
 
-Paste a video link and get parsing, online preview, downloading, editing, frame interpolation and upscaling on your phone — every file and setting stays on the device.
+One app, four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
 
-The source is public, non-commercial use only; commercial use needs separate written permission from the author.
+The source is public under the GNU General Public License v3.0 (GPL-3.0): you may use, modify and redistribute it, including commercially; if you distribute a modified version, you must publish its source under the same terms.
 
-[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
 [![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
-- App name / package: `saki-VideoCut` / `com.saki.videocut`
+- App name / package: `VideoCut` / `com.saki.videocut` (same package id as 1.7.0, upgrade in place)
 - Runs on: Android 7.0 (API 24) and above, `arm64-v8a` only
 - Stack: Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn (native inference layer)
 
@@ -180,7 +180,7 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 - **Security notice**: on first launch the app shows a security notice; once you accept it, it will not ask again.
 - **Vulnerability reports**: please do not post details in a public issue. Use GitHub private vulnerability reporting (<https://github.com/cysakiovo/saki-videocut/security/advisories/new>) or the QQ group, and never include any login credential. The full scope and response times are in [SECURITY.md](SECURITY.md).
 - **Availability**: parsing depends on the public interfaces of each platform, so availability changes whenever platform policies change.
-- **Nature of the project**: this is a personal project with public source, meant for learning and exchange, non-commercial use only; commercial use needs separate written permission from the author.
+- **Nature of the project**: this is a personal project whose source is published under GPL-3.0 — free to use, modify and redistribute, commercial use included; a modified version must be published under the same terms.
 - **Platform icons**: the platform badges in the UI are the real icons of the respective apps, used only to show where a link comes from. Copyright and trademarks belong to their owners and this project claims no rights over them.
 
 ## Project structure
@@ -255,11 +255,11 @@ The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the re
 
 ## License
 
-- Project source: PolyForm Noncommercial License 1.0.0 (SPDX: PolyForm-Noncommercial-1.0.0), applied since 1.1.0; full text in [LICENSE](LICENSE).
-- Third-party components: each under its own license, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md); the same list is shown under "Profile → About → Credits".
-- Older versions: 1.0.1 and earlier remain MIT; the license change is not retroactive.
+- Project source: GNU General Public License v3.0 (SPDX: GPL-3.0-only), applied since 1.8.0; full text in [LICENSE](LICENSE). Free to use, modify and redistribute, commercial use included; a modified version must be published under the same terms.
+- Third-party components: each under its own license, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md); ported and referenced sources are recorded in [docs/BORROWED.md](docs/BORROWED.md); the same list is shown under "Profile → About → Credits".
+- Older versions: 1.0.1 and earlier were released under MIT; the license change is not retroactive.
 - Platform icons and trademarks belong to their owners and are outside the scope of this project's license; this project claims no rights over them.
-- Commercial permission: through the existing QQ group (1139161107) or a GitHub issue; written permission from the author is required.
+- No extra commercial permission is needed: GPL-3.0 already allows commercial use. Please do not rename the app and resell it; sponsorships are welcome (QQ group 1139161107).
 
 ## Looking for feedback
 

@@ -5,7 +5,7 @@
     <string name="app_tab_tools">ツール</string>
     <string name="app_tab_history">履歴</string>
     <string name="app_tab_me">マイ</string>
-    <string name="app_nav_title_home">saki-VideoCut</string>
+    <string name="app_nav_title_home">VideoCut</string>
     <string name="app_nav_title_files">ローカルファイル</string>
     <string name="app_nav_title_tools">ツール</string>
     <string name="app_nav_title_history">解析履歴</string>

@@ -30,7 +30,7 @@
 | `CHANGELOG.md` | 变更记录 |
 | `DECISIONS.md` | 关键取舍记录（编号 D-xx） |
 | `CONTRIBUTING.md` / `SECURITY.md` / `PRIVACY.md` | 贡献方式、漏洞上报、隐私说明 |
-| `LICENSE` / `THIRD_PARTY_LICENSES.md` | PolyForm Noncommercial 1.0.0 / 第三方许可 |
+| `LICENSE` / `THIRD_PARTY_LICENSES.md` / `docs/BORROWED.md` | GPL-3.0（自 1.8.0 起；1.0.1 及更早为 MIT）/ 第三方许可 / 迁入与参考来源 |
 | `docs/` | 文档，索引见 [docs/README.md](README.md) |
 | `tools/` | 构建、发布、校验、原生主机测试脚本 |
 | `.github/` | CI、Dependabot、Issue 模板 |
@@ -276,6 +276,6 @@ OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.
 
 - 应用版本页：版本号、更新源选择、错误提示集中到「我的 → 应用版本」。
 - 更新改三源（GitHub 镜像 / 直连 / 阿里云 OSS 兜底）并支持断点续传（DECISIONS D-20、D-21）；nginx 旧通道退役（D-22）。
-- 隐私协议落在仓库 `PRIVACY.md`，安全声明补非商用与提取限制（D-23）。
+- 隐私协议落在仓库 `PRIVACY.md`，安全声明补许可说明与提取限制（D-23；许可口径自 1.8.0 起改为 GPL-3.0，见 D-42）。
 - 鸣谢名单上方新增源码仓库地址与复制入口。
 - 个性化页预加载。

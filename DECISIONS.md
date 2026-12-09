@@ -3,7 +3,7 @@
 > 计划书未定义、由执行方按「最保守方案」自行决定的事项记录。每条写：决定 / 原因 / 计划书原文 / 回退方式。
 > 计划书：《BiliCut 视频补帧与画质增强 开发计划书》，由作者在仓库外维护，不随仓库分发。
 
-最后更新：2026-12-08
+最后更新：2026-12-09
 
 ## D-01 入口位置：独立功能项，不并入剪辑页
 
@@ -187,6 +187,8 @@
 - 实测：UpdateCooldownSourceTest 6 例 + UpdateCooldownTest 6 例全绿；未真机验证。
 
 ## D-29 仓库许可改为 PolyForm Noncommercial License 1.0.0（2026-12-06）
+
+> 状态：已被 D-42 取代（2026-12-09 起改用 GPL-3.0-only）。本条保留为历史记录。
 - 决定：仓库根 LICENSE 自 1.1.0 起改为 PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），文件开头一行 `Required Notice: Copyright 2026 cysakiovo (https://github.com/cysakiovo)`，其后为官方原文逐字；README.md、PRIVACY.md、ui/AppDialogs.kt（SECURITY_BODY）、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 统一口径为「源码公开，仅限非商业用途，商用需获得作者书面授权」。历史版本：1.0.0、1.0.1 及更早版本仍可按 MIT 使用，许可变更不追溯。平台图标与商标不在本项目授权范围内（见 D-11），收到平台投诉时回退为文字徽标。以上是工程记录，不是法律意见。
 - 原因：① 选型——PolyForm Noncommercial 是专为软件写的非商用许可，条款完整（含专利授权与终止条款），比「MIT + 应用内声明」更贴合「个人作品、不允许商用」的诉求；它属于源码公开（source-available）而非 OSI 意义上的开源许可，因此文案一律改用「源码公开」口径。② 审计结论——GPL 审计未发现任何文件照搬 GPL-3.0 项目，唯一与 GPL 仓库的实质共同片段是 `bili/Wbi.kt` 的 `mixinKeyEncTab` 64 项数值表，属 B 站 wbi 协议常量（事实数据），不是独创表达；`extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 与 `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）；贡献者审计显示全历史只有作者本人与已声明的自动化身份 saki-repo-manager[bot]，另有 1 个与作者同名但邮箱为 QQ 邮箱的身份（Initial commit）待作者确认是否本人；第三方组件许可均为宽松许可，已补齐缺失的许可全文（Apache-2.0、glslang、ncnn、rife-ncnn-vulkan）。审计报告保存在仓库外的工作笔记。
 - 回退：还原 LICENSE 为 MIT，并恢复 README.md、PRIVACY.md、ui/AppDialogs.kt、ui/ProfileScreen.kt、THIRD_PARTY_LICENSES.md 与 docs 的原措辞，即 revert 本阶段提交。
@@ -308,3 +310,40 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 原因：用户明确要求「模仿了剪映的 UI，记得做特殊标识避免法律安全问题」。交互布局属于通用操作范式，自有品牌标识 + 自绘图形可以避免与第三方应用外观混淆。
 - 回退：删除 `EditorBrand.kt`，并去掉 `EditorPreview.kt` 里的 `EditorBrandWatermark` 调用、`EditorExportSheet.kt` 里的 `EditorBrandBadge` 调用；字符串 `editor_brand_badge` / `editor_brand_watermark` 可留可删。
 - 实测依据：全仓搜索「剪映 / CapCut / jianying」共 46 处命中，全部在抖音解析相关文件（`extract/DouyinExtractor.kt`、`AppViewModel.kt`、README/CHANGELOG/ISSUE 模板），限定 `ui/`、`res/`、`docs/` 三个目录命中 0 处。
+
+## D-42 许可改为 GPL-3.0-only，自 1.8.0 起生效，不追溯（2026-12-09）
+
+- 决定：自有源码从 PolyForm Noncommercial 1.0.0 改为 GNU GPL-3.0（SPDX：GPL-3.0-only），LICENSE 换为官方全文；README、README.en、SECURITY、PRIVACY、THIRD_PARTY_LICENSES、docs/BORROWED.md、应用内安全声明与关于页文案同步改口径。
+- 原因：图片模式迁入 saki-LinkDeck（GPL-3.0）的 52 个源文件，GPL-3.0 的传染性要求整包以同条款发布；继续用「非商业」既与迁入代码的许可冲突，也无法给出准确的商用说明。改后口径统一为：可自由使用/修改/分发/商用，分发修改版须同条款开源，无担保。
+- 不追溯：1.0.1 及更早版本发布时按 MIT 授权，历史发行物不受影响。
+- 回退：LICENSE 换回 PolyForm 全文并恢复各文档的非商业表述，同时必须移除 photo/photoeditor 下迁入的 GPL 代码（否则许可冲突）。
+
+## D-43 显示名去 saki- 前缀改 VideoCut，applicationId 保持 com.saki.videocut（2026-12-09）
+
+- 决定：`app_name` 与 `app_nav_title_home` 改为 VideoCut（四语言同步），应用内四个模式显示名为 VideoCut / FileGet / Livehub / PicLab；`applicationId`、仓库 URL、更新源、versionCode/versionName 一律不动。
+- 原因：显示名是品牌层，包名是升级与更新的唯一凭据。改包名会导致覆盖安装失败、更新检查与签名自检失效、用户数据丢失，代价远大于收益。
+- 回退：把 `app_name` / `app_nav_title_home` 改回 saki-VideoCut 即可，其它文件不受影响。
+
+## D-44 minSdk 保持 24，不为四模式抬高或降低（2026-12-09）
+
+- 决定：继续 minSdk 24（Android 7.0），只打包 arm64-v8a。
+- 原因：四模式共用一个包，图片模式的解码与内存预算按 API 24 的 Bitmap 行为验证过；降到 21 只多覆盖极少存量设备，却要为每条解码路径额外兜底；抬到 26 会丢掉现有可升级用户。低版本没有系统 Photo Picker 时由 ActivityResultContracts 回落到系统文档选择器，不需要额外的版本分支。
+- 回退：改 `app/build.gradle.kts` 的 minSdk 后在真机回归四条模式入口与图片解码/导出。
+
+## D-45 文件与直播模式 v1.8.0 只落骨架，界面留占位页（2026-12-09）
+
+- 决定：FileGet 与 Livehub 在 1.8.0 只提供模式入口、三个底栏页签与 `ModePlaceholder` 占位页；不接半成品真实界面。下载内核（`filemode/download`）可以先落库，但不挂到 UI。
+- 原因：四模式骨架的价值是让模式契约、顶栏切换、页签状态隔离先稳定下来；把未验证的提取/播放界面挂上去，出问题会连带拖垮整个外壳（同一 Activity、同一 ViewModel）。
+- 回退：后续任务实现 `FileModeHost` / `LiveModeHost` 的真实内容时，直接替换 `ModePlaceholder` 调用，签名不变。
+
+## D-46 图片模式 v1.8.0 边界：只做无损几何与格式/EXIF，不做图层与调色（2026-12-09）
+
+- 决定：能裁剪、旋转 90/180/270、水平/垂直翻转、按像素调尺寸、转格式（JPEG/PNG/WebP）、清 EXIF、批量；不能文字、贴纸、涂鸦、马赛克、调色/滤镜、图层。撤销/重做用「源位图 + 操作日志重放」，不做全量位图快照。
+- 原因：几何操作与格式转换可以做到参数化重放，内存占用可预测（图片模式是 Bitmap 大户，低端机容易 OOM）；调色与非破坏图层需要另一套渲染与缓存模型，v1.8.0 塞进来会拖长周期并放大崩溃面。
+- 回退：能力清单与 user-guide「四、图片模式」、CHANGELOG 1.8.0 条目同步；新增能力时先补操作类型再改文档，避免文档先行。
+
+## D-47 构建产物文件名暂不改名，仍用 saki-VideoCut-<版本>-<变体>.apk（2026-12-09）
+
+- 决定：1.8.0 只改显示名，`tools/build.sh` 与 CI 产物文件名保持 `saki-VideoCut-<版本>-debug.apk` / `release.apk`。
+- 原因：产物名被 tools/build.sh、CI 工作流、更新检查的下载 URL 与用户侧的升级脚本同时引用；改文件名要与更新源同步切换，容易造成老版本拉不到新包。显示名与包名不变，用户可见差异仅在桌面图标文字。
+- 回退：`tools/build.sh:38` 的 `DEST` 与 CI 里对应的产物名一起改，并同步 README 安装说明与更新检查 URL。

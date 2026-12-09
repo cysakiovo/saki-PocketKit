@@ -1,9 +1,9 @@
-# saki-VideoCut 第三方开源许可
+# VideoCut 第三方开源许可
 
-本项目自身适用 PolyForm Noncommercial License 1.0.0（自 1.1.0 起；1.0.1 及更早版本仍按 MIT 使用）。下列第三方组件各自适用其许可，与本项目许可无关，版权与许可声明均予保留。
+本项目自身以 GNU General Public License v3.0（GPL-3.0-only）发布，自 1.8.0 起生效；1.0.1 及更早版本发布时按 MIT 授权，不追溯。下列第三方组件各自适用其许可，与本项目许可无关，版权与许可声明均予保留。代码迁入与参考项逐条登记在 [docs/BORROWED.md](docs/BORROWED.md)。
 
-本文件汇总 saki-VideoCut 内置或随包分发的第三方开源组件及其许可全文。
-生成日期：2026-12-06
+本文件汇总 VideoCut 内置或随包分发的第三方开源组件及其许可全文。
+首次生成：2026-12-06；最近更新：2026-12-09（GPL-3.0 变更、新增 piclab 相关组件）
 
 | 组件 | 用途 | 许可 |
 |---|---|---|
@@ -15,6 +15,7 @@
 | Real-ESRGAN (Xintao Wang) | realesr-general-x4v3 超分模型权重 | BSD 3-Clause |
 | realesrgan-mobile (Ibrahim Ghadre) | 上述权重的 ncnn 转换版本 | MIT |
 | AndroidX Media3（ExoPlayer / Transformer） | 播放与转码 | Apache-2.0 |
+| AndroidX ExifInterface 1.3.7 | 图片 EXIF 读取与清除（图片模式） | Apache-2.0 |
 | AndroidX core-ktx 1.15.0 | Android 核心扩展 | Apache-2.0 |
 | AndroidX activity-compose 1.9.3 | Activity 与 Compose 集成 | Apache-2.0 |
 | AndroidX lifecycle-runtime-ktx 2.8.7 | 生命周期运行时 | Apache-2.0 |
@@ -34,9 +35,19 @@
 
 ---
 
+## GPL-3.0 组件（代码迁入）
+
+图片模式（PicLab）的裁剪、旋转、翻转、缩放与手势代码迁入自 [saki-LinkDeck](https://github.com/cysakiovo/saki-LinkDeck)（同一作者，GPL-3.0）。两者同为 GPL-3.0，属等价许可下的整模块搬移，迁入部分保留 GPL-3.0 授权；完整 GPL-3.0 文本见仓库根目录 [LICENSE](LICENSE)，无需在此重复。
+
+| 组件 | 用途 | 许可 |
+|---|---|---|
+| saki-LinkDeck（cysakiovo，commit fb20167） | 图片编辑整套实现迁入：`app/src/main/java/com/saki/videocut/photo/`、`app/src/main/java/com/saki/videocut/photoeditor/` | GPL-3.0 |
+
+逐文件的来源、commit、改动说明见 [docs/BORROWED.md](docs/BORROWED.md)。
+
 ## Apache-2.0 组件
 
-上表中标注 Apache-2.0 的组件以 Apache License 2.0 随包分发，覆盖 AndroidX Media3（ExoPlayer / Transformer）、AndroidX core-ktx 1.15.0、activity-compose 1.9.3、lifecycle-runtime-ktx 2.8.7、lifecycle-viewmodel-compose 2.8.7、compose-bom 2024.10.01、material-icons-extended、ui-tooling-preview、ui-tooling（仅 debug）、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose / Material3。Coil 与 nowinandroid 只借鉴了实现思路与写法，应用内没有引入它们的依赖，也没有随包分发其代码。
+上表中标注 Apache-2.0 的组件以 Apache License 2.0 随包分发，覆盖 AndroidX Media3（ExoPlayer / Transformer）、AndroidX core-ktx 1.15.0、activity-compose 1.9.3、lifecycle-runtime-ktx 2.8.7、lifecycle-viewmodel-compose 2.8.7、compose-bom 2024.10.01、material-icons-extended、ui-tooling-preview、ui-tooling（仅 debug）、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose / Material3、AndroidX ExifInterface 1.3.7。Coil 与 nowinandroid 只借鉴了实现思路与写法，应用内没有引入它们的依赖，也没有随包分发其代码。
 
 Apache License 2.0 全文（官方原文）：
 
@@ -472,8 +483,12 @@ THE SOFTWARE.
 | BBDown | MIT | B 站下载与解析流程 |
 | yt-dlp | Unlicense | 各平台解析流程与接口配方 |
 | bilibili-API-collect | CC-BY-NC-4.0（仅文档） | B 站接口字段与签名算法文档 |
+| link-downloader（MoyerZhang-Claude） | GPL-3.0 | 文件模式（FileGet）提取流程与界面组织，未复制代码 |
+| Seal（JunkFood02） | GPL-3.0-only | 下载队列与任务列表交互，未复制代码 |
+| ImageToolbox（T8RIN） | Apache-2.0 | 图片模式编辑页信息层级与批量交互，未复制代码 |
 
 - 上述项目均未复制其代码、未引入其依赖，仅参考接口行为与算法配方；本项目对应实现为独立编写。
+- 因许可不可复用、只读思路而没有复制任何代码的项目：PanDL / cloud-drive-link-parsing（仓库根目录无 LICENSE，视为保留所有权利）、PureLive 及其各 fork（许可未确认，且为 Flutter/Dart 实现）。详见 [docs/BORROWED.md](docs/BORROWED.md)。
 - `extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 移植自 yt-dlp（Unlicense，public domain）。
 - `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）。
 - `bili/Wbi.kt` 的 `mixinKeyEncTab` 数值表取自 yt-dlp（Unlicense）的实现，属 B 站 wbi 协议常量（事实数据），不是独创表达。

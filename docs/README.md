@@ -6,7 +6,7 @@
 
 | 文档 | 内容 | 什么时候读 |
 | --- | --- | --- |
-| [user-guide.md](user-guide.md) | 从粘贴链接到解析、下载、剪辑、补帧、字幕、历史、个性化、更新的逐步说明 | 想弄清某个功能怎么用 |
+| [user-guide.md](user-guide.md) | 四个模式（VideoCut 视频 / FileGet 文件 / Livehub 直播 / PicLab 图片）的用法，每个模式分「能做什么 / 怎么用 / 当前版本边界」 | 想弄清某个功能怎么用 |
 | [screenshots/README.md](screenshots/README.md) | 截图清单与尺寸 / 命名约定（图片待补） | 要补截图或改截图引用 |
 
 ## 面向开发者
@@ -24,3 +24,4 @@
 | [enhance-benchmarks.md](enhance-benchmarks.md) | 补帧 / 超分 CPU 推理微基准记录（设备 / 线程数 / fp16） |
 | [binaries.sha256](binaries.sha256) | 入库二进制 SHA-256 清单，由 `tools/verify_binaries.sh --update` 生成 |
 | [../THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) | 第三方许可汇总 |
+| [BORROWED.md](BORROWED.md) | 迁入与参考来源登记（来源 URL / commit / SPDX / 复制的文件 / 本仓库路径 / 改动说明） |

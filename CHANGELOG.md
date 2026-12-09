@@ -1,6 +1,30 @@
 # 更新日志
 
-本文件记录 saki-VideoCut 的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
+本文件记录 VideoCut 的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
+
+## 1.8.0（2026-12-09）
+
+**许可变更**
+
+- 自本版本起，自有源码改为 GNU General Public License v3.0（SPDX：GPL-3.0-only）发布，全文见 LICENSE。GPL-3.0 允许自由使用、修改、分发与商业使用；分发修改后的版本时须以同样条款开放源代码。
+- 1.0.1 及更早版本发布时按 MIT 授权，本次变更不追溯。
+- 新增 [docs/BORROWED.md](docs/BORROWED.md) 登记迁入与参考来源；THIRD_PARTY_LICENSES.md、README 鸣谢表、应用内「关于 → 鸣谢名单」同步更新。新增 androidx.exifinterface 1.3.7（Apache-2.0）。
+
+**改名**
+
+- 显示名由 saki-VideoCut 改为 VideoCut，桌面图标名、顶栏标题、关于页一致；包名仍为 com.saki.videocut，可直接覆盖安装，数据不受影响。
+- 应用名下面多了四个模式的显示名：VideoCut（视频）、FileGet（文件）、Livehub（直播）、PicLab（图片）。
+
+**新增**
+
+- 四模式骨架：顶部模式栏 + 每个模式三个底栏页签（视频：首页/本地/历史；文件：提取/下载/历史；直播：发现/收藏/历史；图片：图库/修图/批量）。模式切换不重启、不清空历史，模式内容由 mode/ModeSpecs 与 mode/ModeHosts 统一分发。
+- 图片模式（PicLab）接入：图库用系统 Photo Picker 多选、缩略图本机解码；修图支持裁剪（含预设比例）、旋转 90/180/270、水平/垂直翻转、按像素调尺寸、转格式（JPEG/PNG/WebP）、清 EXIF（全部清除/只清 GPS/保留并改写字段），操作日志可撤销重做；批量可对多图套用同一组操作再统一导出。图片全程本机处理，不发网络请求。
+- 文件模式（FileGet）与直播模式（Livehub）本次只落骨架与页签，界面为占位页，功能后续版本补齐。
+
+**文档**
+
+- README 改为四模式介绍，新增「四个模式」总览；docs/user-guide.md 按四模式重写，每个模式分「能做什么 / 怎么用 / 当前版本边界」。
+- docs/DECISIONS.md 追加 D-42 起条目，记录许可变更、改名范围、minSdk 24 与图片模式边界等决策。
 
 ## 1.7.0（2026-12-08）
 

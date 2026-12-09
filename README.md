@@ -1,19 +1,49 @@
 [简体中文](README.md) | [English](README.en.md)
 
-# saki-VideoCut
+# VideoCut
 
-粘贴一个视频链接，就能在手机上完成解析、在线预览、下载、剪辑、补帧与画质增强——文件与设置全部只存本机。
+一个 APP 装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
 
-源码公开，仅限非商业用途；商用需另行获得作者书面授权。
+源码公开，按 GNU General Public License v3.0（GPL-3.0）发布：可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。
 
-[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-lightgrey.svg)](docs/developer-guide.md)
 [![Release](https://img.shields.io/github/v/release/cysakiovo/saki-videocut?label=Release&color=ff69b4)](https://github.com/cysakiovo/saki-videocut/releases)
 
-- 界面名 / 包名：`saki-VideoCut` / `com.saki.videocut`
+- 显示名 / 包名：`VideoCut` / `com.saki.videocut`（包名与 1.7.0 一致，覆盖安装即可升级）
 - 运行环境：Android 7.0（API 24）及以上，仅打包 `arm64-v8a`
 - 技术栈：Kotlin + Jetpack Compose + Media3 1.5.1 + OkHttp + Gson + ncnn（原生推理层）
+
+## 四个模式
+
+| 模式 | 显示名 | 三个页签 | 做什么 |
+| --- | --- | --- | --- |
+| 视频 | VideoCut | 首页 / 本地 / 历史 | 粘贴链接解析、在线预览、下载成完整 MP4、字幕提取、本地剪辑、补帧与画质增强 |
+| 文件 | FileGet | 提取 / 下载 / 历史 | 粘贴网盘或直链链接提取文件、排队下载、查看下载历史 |
+| 直播 | Livehub | 发现 / 收藏 / 历史 | 浏览与收藏直播频道、回看观看历史 |
+| 图片 | PicLab | 图库 / 修图 / 批量 | 裁剪、旋转、翻转、调尺寸、转格式、清 EXIF、批量处理 |
+
+顶部四个模式的顺序固定为 视频 → 文件 → 直播 → 图片，切换模式不重启应用、不清空历史，正在跑的后台任务（下载、补帧、批量导出）会继续执行。
+
+> v1.8.0 是四模式骨架的第一版：视频模式能力完整，图片模式已接入可用；文件与直播模式的页签、入口与占位界面已就位，具体功能在后续版本补齐。各模式能做什么、不能做什么，见 [docs/user-guide.md](docs/user-guide.md)。
+
+## 目录
+
+- [四个模式](#四个模式)
+- [亮点速览（视频模式）](#亮点速览视频模式)
+- [截图展示（视频模式）](#截图展示视频模式)
+- [支持平台（视频模式）](#支持平台视频模式)
+- [安装方法](#安装方法)
+- [使用教程（视频模式）](#使用教程视频模式)
+- [常见问题 FAQ](#常见问题-faq)
+- [隐私与声明](#隐私与声明)
+- [项目结构](#项目结构)
+- [从源码构建](#从源码构建)
+- [鸣谢](#鸣谢)
+- [征求建议](#征求建议)
+- [许可证](#许可证)
+- [给个 Star 吧](#给个-star-吧)
 
 ## 目录
 
@@ -31,7 +61,9 @@
 - [许可证](#许可证)
 - [给个 Star 吧](#给个-star-吧)
 
-## 亮点速览
+## 亮点速览（视频模式）
+
+以下集中在视频模式，文件、直播、图片三个模式的说明见 [docs/user-guide.md](docs/user-guide.md)。
 
 1. **一键解析**：粘贴链接自动识别平台，20 个平台专用解析器 + 通用网页解析 + WebView 兜底。
 2. **分 P 与清晰度**：列出全部可用清晰度；多 P 视频可单选，也可勾选后批量下载。
@@ -46,7 +78,9 @@
 
 剪辑、补帧、增强的导出结果一律另存为新文件，原视频不会被修改或删除。
 
-## 截图展示
+## 截图展示（视频模式）
+
+以下截图为视频模式与设置页；文件、直播、图片模式的界面在后续版本补充截图。
 
 | 首页 | 平台选择 |
 | --- | --- |
@@ -62,7 +96,7 @@
 | 自定义图片背景 · 首页 | 自定义图片背景 · 本地文件 |
 | ![自定义图片背景 · 首页](docs/screenshots/20-home-custom-bg.jpg) | ![自定义图片背景 · 本地文件](docs/screenshots/21-files-custom-bg.jpg) |
 
-## 支持平台
+## 支持平台（视频模式）
 
 解析链路：专用解析器 → 通用网页解析（og:video / JSON-LD / 直链嗅探）→ WebView 嗅探（m3u8 / mp4）→ 中文原因提示。
 
@@ -100,7 +134,7 @@
 
 ### 方式一：下载 APK
 
-1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。
+1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。安装包文件名仍沿用旧版命名，构建脚本暂未改名，装上后桌面显示名是 VideoCut。
 2. 安装包只含 `arm64-v8a`，请确认手机是 64 位 ARM 架构（近几年的主流机型都是）。
 3. 首次安装需要在系统里允许「安装未知应用 / 未知来源应用」，安装完成后可随时关掉。
 4. 之后升级直接覆盖安装即可，历史记录、下载文件、外观设置与 SESSDATA 都会保留。
@@ -113,9 +147,9 @@
 
 见 [从源码构建](#从源码构建)，完整说明（含 NDK / CMake 原生层）在 [docs/developer-guide.md](docs/developer-guide.md)。
 
-## 使用教程
+## 使用教程（视频模式）
 
-更细的图文步骤见 [docs/user-guide.md](docs/user-guide.md)。
+以下是视频模式的操作步骤；文件、直播、图片三个模式的完整说明见 [docs/user-guide.md](docs/user-guide.md)。
 
 1. **粘贴链接**：打开「首页」，把视频链接粘进输入框（支持「视频链接 / BV 号 / av 号」）。B 站额外支持 b23.tv 短链与分 P 链接。
 2. **选平台或自动识别**：输入框左侧的小方块是平台选择，默认自动识别；点它弹出平台面板，可指定某个平台解析器，面板底部「自动识别」恢复默认。
@@ -161,14 +195,14 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 - **只存本机**：SESSDATA、解析历史、外观设置、下载与导出的媒体文件全部保存在手机本机，不上传、不统计。完整说明见 [PRIVACY.md](PRIVACY.md)，应用内「我的 → 关于 → 隐私协议」可跳转查看。
 - **安全声明**：首次启动会弹出安全声明，同意后不再提示。
 - **可用性**：解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。
-- **性质**：本应用是个人开发作品，源码公开，仅供学习交流使用，仅限非商业用途；商用需另行获得作者书面授权。
+- **性质**：本应用是个人开发作品，源码以 GPL-3.0 公开：可以自由使用、修改、分发，也可以用于商业用途；分发修改后的版本时须以同样条款开放源代码。
 - **平台图标**：界面里的平台徽标用的是各平台 App 的真实图标，仅用于标识链接来源，版权与商标归各平台所有者所有，本项目不主张任何权利。
 
 ## 项目结构
 
 | 目录 | 内容 |
 | --- | --- |
-| `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`model` 数据模型、`data` 本地存储、`bili` B 站专用、`extract` 20 个平台解析器、`media` 下载合并与剪辑、`enhance` 补帧超分、`update` 应用内更新、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
+| `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`mode` 四模式契约（AppMode / ModeSpec / ModeSpecs / ModeEnv）与占位界面、`model` 数据模型、`data` 本地存储、`bili` B 站专用、`extract` 20 个平台解析器、`media` 下载合并与剪辑、`enhance` 补帧超分、`photo` 图片编辑（crop / gesture）、`photoeditor` 图片后处理与 EXIF、`update` 应用内更新、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
 | `app/src/main/cpp/` | 原生推理层（CMake + ncnn + RIFE / Real-ESRGAN JNI） |
 | `app/src/main/res/` | 资源；文案按模块拆分在 `values*/strings_*.xml`（简中 / 英 / 日 / 繁体） |
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6、realesr-general-x4v3） |
@@ -183,7 +217,7 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 
 ```bash
 bash tools/setup_env.sh      # 首次：JDK 17 + Gradle 8.9 + Android SDK 35
-bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
+bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk（脚本产物名暂未改）
 bash tools/build.sh release  # 需签名，配置见详细文档
 ```
 
@@ -191,7 +225,7 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ## 鸣谢
 
-与应用内「我的 → 关于 → 鸣谢名单」一致。
+与应用内「我的 → 关于 → 鸣谢名单」大体一致；本表额外收录仅参考、未随包分发的来源，完整清单（含 commit、SPDX 与复制范围）见 [docs/BORROWED.md](docs/BORROWED.md)。
 
 | 项目 | 作者 | 用途 | 许可证 |
 | --- | --- | --- | --- |
@@ -212,27 +246,32 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 | Real-ESRGAN | Xintao Wang | realesr-general-x4v3 超分模型权重 | BSD 3-Clause |
 | realesrgan-mobile | Ibrahim Ghadre | 上述超分权重的 ncnn 转换版本 | MIT |
 | android/snippets | Android Open Source Project | 共享轴转场动效参考 | Apache-2.0 |
+| saki-LinkDeck | cysakiovo | 图片模式的 photo / photoeditor 模块整体迁入（裁剪、手势、编辑管线） | GPL-3.0 |
+| link-downloader | MoyerZhang-Claude | 文件模式的网盘链接提取与下载队列流程参考（未复制代码） | GPL-3.0 |
+| Seal | JunkFood02 | 下载队列与任务状态的交互参考（未复制代码） | GPL-3.0 |
+| ImageToolbox | T8RIN | 图片编辑参数面板与批量操作的交互参考（未复制代码） | Apache-2.0 |
+| AndroidX ExifInterface | Google AndroidX | 图片 EXIF 读取与清除 | Apache-2.0 |
 
-补帧 / 超分相关组件的许可全文见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+第三方组件的许可全文见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，迁入与参考来源的逐项记录见 [docs/BORROWED.md](docs/BORROWED.md)。
+
+下表列出的来源**没有复用**：PanDL / cloud-drive-link-parsing 仓库根目录没有 LICENSE（保留所有权利），只读了思路、没有复制任何代码；PureLive 及其各 fork 许可未确认且为 Flutter 实现，只参考了行为；bilibili-API-collect 是 CC-BY-NC-4.0 的文档，只当资料查阅，没有搬代码。
 
 ## 更新日志
 
-### 1.7.0（2026-12-08）
+### 1.8.0（2026-12-09）
 
 **新增**
 
-- 剪辑页重做：带缩略图的时间线、贯穿轨道的白色播放头、捏合缩放；点选片段后拖两端拖柄即可裁剪。
-- 独立播放控制行（上一帧 / 播放暂停 / 下一帧 / 时间码 / 全屏）与两级工具栏。
-- 参数面板改为横向参数标签 + 单滑杆 + 数值 + 复位；新增撤销 / 重做（20 步）。
-- 导出面板：导出前确认模式、选区时长、拼接数量与输出分辨率；拼接片段可排序。
-- 预览区手势：双指捏合缩放、双指平移、双指上下滑调音量。
+- 四模式骨架：顶部切换 VideoCut 视频 / FileGet 文件 / Livehub 直播 / PicLab 图片，每个模式三个底栏页签，切换不重启、不清空历史。
+- 图片模式（PicLab）接入：裁剪、旋转、翻转、调尺寸、转格式、清 EXIF、批量处理，全部在本机完成。
+- 文件模式与直播模式的页签、入口与占位界面就位，具体功能在后续版本补齐。
 
-**优化**
+**其它**
 
-- 剪辑界面改用本应用自有品牌标识，不使用任何第三方应用的名称或图形。
-- 横屏与矮屏布局更紧凑，时间轴不再被工具栏遮挡；贴边拖柄也能拖动。
+- 显示名由 saki-VideoCut 改为 VideoCut（包名 com.saki.videocut 不变，覆盖安装即可升级）。
+- 许可自本版本起改为 GNU GPL-3.0：可以商用，分发修改版须同样条款开源；1.0.1 及更早版本仍按 MIT，不追溯。
 
-完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+更早的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 征求建议
 
@@ -240,11 +279,11 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ## 许可证
 
-- 本项目自有源码：PolyForm Noncommercial License 1.0.0（SPDX：PolyForm-Noncommercial-1.0.0），自 1.1.0 起适用，全文见 [LICENSE](LICENSE)。
-- 第三方组件：各自适用其许可，见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，应用内「我的 → 关于 → 鸣谢名单」同步列出。
-- 历史版本：1.0.1 及更早版本仍按 MIT 使用，许可变更不追溯。
+- 本项目自有源码：GNU General Public License v3.0（SPDX：GPL-3.0-only），自 1.8.0 起适用，全文见 [LICENSE](LICENSE)。可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。
+- 第三方组件：各自适用其许可，见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，迁入与参考来源逐项记录在 [docs/BORROWED.md](docs/BORROWED.md)，应用内「我的 → 关于 → 鸣谢名单」同步列出。
+- 历史版本：1.0.1 及更早版本在其发布时按 MIT 提供，许可变更不追溯。
 - 平台图标与商标归各平台所有者所有，不在本项目授权范围内（见 D-11），本项目不主张任何权利。
-- 商用授权：沿用现有 QQ 群（1139161107）与 GitHub Issue 渠道，需作者书面授权。
+- 商用无需另行授权：GPL-3.0 本身允许商业使用；只是请勿改名换皮后倒卖，也欢迎赞助作者（QQ 群 1139161107）。
 
 ## 给个 Star 吧
 
