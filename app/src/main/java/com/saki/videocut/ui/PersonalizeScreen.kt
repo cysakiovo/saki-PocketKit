@@ -520,6 +520,7 @@ fun PersonalizeScreen(
                     )
                 }
             }
+            }
             VerticalScrollHint(listState, Modifier.align(Alignment.CenterEnd))
         }
     }

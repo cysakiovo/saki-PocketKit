@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
 import com.saki.videocut.ErrorInfo
 import com.saki.videocut.LocalFile
 import com.saki.videocut.TaskProgress
@@ -348,6 +350,13 @@ fun EnhanceScreen(file: File, state: UiState, vm: AppViewModel) {
                             )
                         )
                     }
+                    // C-egg: 帧率设置项的梗；补帧 / 增强的进度文案保持直白，不加梗
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(EggLines.textRes(EggScene.FRAME_RATE_SETTING)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    )
                     if (fpsChoice == CUSTOM_FPS) {
                         Spacer(modifier = Modifier.height(8.dp))
                         LabeledSlider(

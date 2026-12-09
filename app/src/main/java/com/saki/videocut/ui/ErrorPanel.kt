@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.ErrorInfo
 import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
 import com.saki.videocut.UiState
 import com.saki.videocut.util.DiagnosticsShare
 import com.saki.videocut.util.ErrorCatalog
@@ -129,6 +130,8 @@ fun ErrorPanel(
     dismissText: String? = null,
     showFeedback: Boolean = true,
     onCopyGroup: (() -> Unit)? = null,
+    /** C-egg: 彩蛋行（只给解析失败弹窗用）。非空时与真实原因拼在同一条「可能原因」里，不另起一段。 */
+    eggLine: String? = null,
     extraRecords: List<ErrorRecord> = emptyList(),
     actions: DiagnosticsActions = rememberDiagnosticsActions(info, extraRecords = extraRecords)
 ) {
@@ -172,7 +175,9 @@ fun ErrorPanel(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = info.reason,
+                // C-egg: 有彩蛋行时按「梗 + 真实原因」两行显示，真实原因不能被梗盖掉
+                text = if (eggLine.isNullOrBlank()) info.reason
+                else EggLines.withReason(eggLine, info.reason),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )

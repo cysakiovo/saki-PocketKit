@@ -34,6 +34,10 @@ import com.saki.videocut.BuildConfig
 import com.saki.videocut.UiState
 import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
+import com.saki.videocut.egg.EggLines
+import com.saki.videocut.egg.EggScene
+import com.saki.videocut.util.ErrorCatalog
+import com.saki.videocut.util.ErrorKind
 
 
 /** 隐私协议地址（GitHub 仓库内的 PRIVACY.md） */
@@ -271,12 +275,37 @@ fun ErrorDialog(info: ErrorInfo, onDismiss: () -> Unit, onCopyGroup: () -> Unit)
                     .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                // C-egg: 解析失败分两类——网络 / 服务端问题走 A，链接本身的问题走 B
+                val eggScene = parseEggScene(info)
                 ErrorPanel(
                     info = info,
+                    eggLine = eggScene?.let { stringResource(EggLines.textRes(it)) },
                     onDismiss = onDismiss,
                     onCopyGroup = onCopyGroup
                 )
             }
         }
     )
+}
+
+/**
+ * C-egg: 解析失败彩蛋分类。
+ *
+ * 只对解析阶段的报错生效（[ErrorInfo.source] 为空或 "parse"）：
+ * 网络 / 服务端类 → [EggScene.PARSE_FAIL_A]；链接无效 / 不支持 / 解析不出内容 → [EggScene.PARSE_FAIL_B]。
+ * OOM、磁盘满、权限等真正要用户动手的错误不出梗，免得用玩笑盖住该处理的问题。
+ */
+private fun parseEggScene(info: ErrorInfo): EggScene? {
+    if (info.source.isNotBlank() && info.source != ErrorCatalog.SOURCE_PARSE) return null
+    return when (info.kind) {
+        ErrorKind.OFFLINE, ErrorKind.DNS, ErrorKind.TIMEOUT, ErrorKind.CONN_REFUSED,
+        ErrorKind.HTTP_403, ErrorKind.HTTP_404, ErrorKind.HTTP_429, ErrorKind.HTTP_5XX,
+        ErrorKind.BILI_412, ErrorKind.BILI_352, ErrorKind.BILI_509, ErrorKind.BILI_799,
+        ErrorKind.BAD_RESPONSE, ErrorKind.IO_ERROR -> EggScene.PARSE_FAIL_A
+
+        ErrorKind.LINK_UNRECOGNIZED, ErrorKind.UNSUPPORTED_PLATFORM, ErrorKind.PARSE_FAILED,
+        ErrorKind.NO_VIDEO_INFO, ErrorKind.NO_PLAYABLE_URL -> EggScene.PARSE_FAIL_B
+
+        else -> null
+    }
 }
