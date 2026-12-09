@@ -13,4 +13,5 @@
     <string name="egg_video_list_empty">まだ何もありません</string>
     <string name="egg_video_not_found">動画が見つかりません</string>
     <string name="egg_live_mode_enter">ライブモードを開始</string>
+    <string name="egg_hidden_seven_taps">タイトルを7回タップしました</string>
 </resources>

@@ -32,6 +32,7 @@ import com.saki.videocut.media.Muxer
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.media.VideoEditor
 import com.saki.videocut.mode.AppMode
+import com.saki.videocut.mode.ModeSpecs
 import com.saki.videocut.util.CacheCleaner
 import com.saki.videocut.util.ErrorCatalog
 import com.saki.videocut.util.ErrorKind
@@ -126,6 +127,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val noticeEnabled = settingsStore.noticeEnabled
             val taskFloatEnabled = settingsStore.taskFloatEnabled
             val taskFloatSnap = settingsStore.taskFloatSnap
+            // C：恢复上次停留的模式与底栏项（杀进程重开回到原处）。
+            // 存档里的 tab 必须仍属于该模式，否则只恢复模式、底栏回该模式第一项。
+            val savedMode = AppMode.fromId(settingsStore.lastMode.ifBlank { null })
+            val savedTabId = settingsStore.lastModeTab
+            val savedTabOk = ModeSpecs.of(savedMode).tabs.any { it.id == savedTabId }
             // 启动时清理旧的更新安装包（保留最近一个 .part 供断点续传）
             UpdateManager.attach(application)
             UpdateManager.cleanupOldApks(application)
@@ -144,6 +150,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     noticeEnabled = noticeEnabled,
                     taskFloatEnabled = taskFloatEnabled,
                     taskFloatSnap = taskFloatSnap,
+                    modeId = savedMode.id,
+                    tabIdByMode = if (savedTabOk) {
+                        it.tabIdByMode + (savedMode.id to savedTabId)
+                    } else {
+                        it.tabIdByMode
+                    },
+                    tab = if (savedTabOk && savedMode == AppMode.VIDEO) videoTabOf(savedTabId) else it.tab,
                     update = it.update.copy(source = preferredSource)
                 )
             }
@@ -775,6 +788,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 modeBadge = 0
             )
         }
+        // C：记住这次的选择，杀进程重开回到原处
+        persistMode(target.id, state.value.tabIdByMode[target.id])
     }
 
     /**
@@ -790,6 +805,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 tabIdByMode = it.tabIdByMode + (mode.id to tabId),
                 tab = if (mode == AppMode.VIDEO) videoTabOf(tabId) else it.tab
             )
+        }
+        // C：记住这次的选择，杀进程重开回到原处
+        persistMode(mode.id, tabId)
+    }
+
+    /**
+     * C：把当前模式与底栏项写进 SharedPreferences（IO 线程，不阻塞点击）。
+     * 存档只是「上次停在哪」，写失败不影响本次使用，所以不回报错误。
+     */
+    private fun persistMode(modeId: String, tabId: String?) {
+        val tab = tabId ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            settingsStore.lastMode = modeId
+            settingsStore.lastModeTab = tab
         }
     }
 

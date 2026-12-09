@@ -13,4 +13,5 @@
     <string name="egg_video_list_empty">天命人，这里还空着</string>
     <string name="egg_video_not_found">超脱三界之外，不在五行之中</string>
     <string name="egg_live_mode_enter">任意门已开启</string>
+    <string name="egg_hidden_seven_taps">连点标题七次，被我发现了</string>
 </resources>

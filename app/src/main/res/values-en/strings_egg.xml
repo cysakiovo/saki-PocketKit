@@ -13,4 +13,5 @@
     <string name="egg_video_list_empty">Nothing here yet</string>
     <string name="egg_video_not_found">Video not found</string>
     <string name="egg_live_mode_enter">Live mode ready</string>
+    <string name="egg_hidden_seven_taps">You tapped the title seven times</string>
 </resources>

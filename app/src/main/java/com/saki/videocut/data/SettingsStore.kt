@@ -306,6 +306,20 @@ class SettingsStore internal constructor(
             prefs.edit().putBoolean(KEY_SHOW_SPLASH, value).commit()
         }
 
+    /** C：上次停留的模式 id（对应 AppMode.id）；空串表示没有记录，按默认视频模式处理 */
+    var lastMode: String
+        get() = prefs.getString(KEY_LAST_MODE, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_LAST_MODE, value).commit()
+        }
+
+    /** C：上次停留的底栏项 id（对应 ModeTab.id）；空串表示没有记录，按该模式第一项处理 */
+    var lastModeTab: String
+        get() = prefs.getString(KEY_LAST_MODE_TAB, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_LAST_MODE_TAB, value).commit()
+        }
+
     fun shouldShowNoticeToday(): Boolean = noticeEnabled && noticeMutedDate != todayString()
 
     fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -369,6 +383,10 @@ class SettingsStore internal constructor(
         private const val KEY_TASK_FLOAT_SNAP = "task_float_snap"
         /** H4：显示开屏页开关；缺省按 true 读，旧存档不需要迁移 */
         private const val KEY_SHOW_SPLASH = "show_splash"
+
+        // C：上次停留的模式与底栏项，杀进程重开要回到原处
+        private const val KEY_LAST_MODE = "ui.last_mode"
+        private const val KEY_LAST_MODE_TAB = "ui.last_mode_tab"
 
         /**
          * H4：冷启动最早阶段（super.onCreate 之前、开屏还压着的时候）读「显示开屏」开关。

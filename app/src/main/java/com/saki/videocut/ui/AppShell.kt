@@ -343,10 +343,28 @@ private fun ModeTopBar(state: UiState, vm: AppViewModel, spec: ModeSpec) {
                 .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // C：连点标题七次触发隐藏彩蛋（两次点击间隔超过 2 秒就重新计数）
+            val ctx = LocalContext.current
+            var titleTaps by remember { mutableStateOf(0) }
+            var titleTapAt by remember { mutableStateOf(0L) }
             // 标题吃掉剩余空间并单行省略：360dp 窄屏下宁可截断，也不缩字号 / 换行 / 挤掉右侧图标组
             Text(
                 text = stringResource(spec.title),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable {
+                        val now = System.currentTimeMillis()
+                        titleTaps = if (now - titleTapAt <= 2_000L) titleTaps + 1 else 1
+                        titleTapAt = now
+                        if (titleTaps >= 7) {
+                            titleTaps = 0
+                            Toast.makeText(
+                                ctx,
+                                ctx.getString(R.string.egg_hidden_seven_taps),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
