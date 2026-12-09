@@ -87,8 +87,8 @@ android {
         minSdk = 24
         targetSdk = 35
         // 2.0.0：换安装标识，版本号从 1 重新计（旧包名的 21 不再对齐）。
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 2
+        versionName = "2.0.1"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
