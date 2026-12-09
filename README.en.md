@@ -2,7 +2,7 @@
 
 # saki-PocketKit
 
-<p align="center"><img src="docs/assets/cover-saki.png" width="360" alt="saki-PocketKit"></p>
+<p align="center"><img src="docs/assets/cover-saki-banner.png" width="720" alt="saki-PocketKit"></p>
 
 
 One app (display name **saki-PocketKit** since 1.8.0), four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
@@ -125,7 +125,7 @@ Notes:
 
 ### Option 1: download the APK
 
-1. Open the [Releases](https://github.com/cysakiovo/saki-videocut/releases) page and download `saki-VideoCut-<version>-release.apk` (or the debug build).
+1. Open the [Releases](https://github.com/cysakiovo/saki-videocut/releases) page and download `saki-PocketKit-<version>-debug.apk`. Since 2.0.0 the application id is `com.saki.pocketkit`, which is not compatible with older builds: uninstall first.
 2. The APK contains `arm64-v8a` only, so make sure your phone is 64-bit ARM (almost every mainstream phone from the last few years is).
 3. The first install needs "install unknown apps" allowed in system settings; you can turn it off again right after installing.
 4. Later upgrades can be installed over the old version; history, downloaded files, appearance settings and SESSDATA are kept.
@@ -244,7 +244,7 @@ Per-file details live in the "目录结构" section of [docs/developer-guide.md]
 
 ```bash
 bash tools/setup_env.sh      # first time: JDK 17 + Gradle 8.9 + Android SDK 35
-bash tools/build.sh          # output: dist/saki-VideoCut-<version>-debug.apk
+bash tools/build.sh          # output: dist/saki-PocketKit-<version>-debug.apk
 bash tools/build.sh release  # needs signing, see the detailed guide
 ```
 
@@ -301,9 +301,9 @@ The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the re
 
 **Other**
 
-- The display name changed from saki-VideoCut to saki-PocketKit (package `com.saki.videocut` is unchanged, so it upgrades in place).
+- The display name changed from saki-VideoCut to saki-PocketKit; from 2.0.0 the application id is `com.saki.pocketkit` (not compatible with older builds, reinstall required).
 - The old "Tools" tab was removed together with its three sponsored link cards.
-- APK and update-source asset names still use the `saki-VideoCut-` prefix (update source URLs and asset names are unchanged so older builds keep updating).
+- APK and update-source asset names use the `saki-PocketKit-` prefix.
 - Licensing: the project's own source is now GPL-3.0-only (commercial use allowed, modified distributions must stay under the same terms); 1.0.1 and earlier remain MIT.
 
 ### 1.7.0 (2026-12-08)

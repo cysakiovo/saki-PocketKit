@@ -369,3 +369,17 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 回退：删掉 `signingConfigs` 里 `getByName("debug")` 那一段即可回到 AGP 默认行为；但一旦回到默认，跨 runner 的签名又不一致，无法覆盖升级。
 - 安全说明：这是标准的 Android 调试测试密钥（CN=Android Debug），只能用于 debug/beta 产物，不能用于正式发布；发布仍走 `secrets.RELEASE_KEYSTORE_BASE64`（见 ci.yml 里的可选签名 step）。
 - 实测依据：`keytool -list` 显示该 keystore 证书 SHA-256 为 `B2:6C:A3:D5:81:7C:45:15:89:1E:AA:ED:E8:9B:62:2C:B1:CD:8E:3F:45:55:B4:46:23:20:B7:A6:0A:94:E2:95`；该提交后的 CI 产物需用 `apksigner verify --print-certs` 核对与此一致（本机未跑通 gradle，待 CI 验证）。
+
+## D-51 2.0.0 起安装标识改为 com.saki.pocketkit，versionCode 从 1 重新计（2026-12-09）
+
+- 决定：`app/build.gradle.kts` 的 `applicationId` 改为 `com.saki.pocketkit`，`versionCode = 1`、`versionName = "2.0.0"`；Kotlin `namespace` 与源码目录保持 `com.saki.videocut`。
+- 原因：品牌已统一为 saki-PocketKit，包名仍叫 videocut 会一直对不上；而 `namespace` 只影响生成的 R 类与源码包声明，改它要搬 250 个文件并逐个改 package，收益为零，故只改安装标识这一处。
+- 代价与取舍：换包名等于换应用——旧版数据不迁移、不能覆盖升级。选择此刻执行是因为调试签名固定（D-50）已经要求所有已装用户卸载重装一次，两次强制重装合并成一次。
+- 版本号故意从 1 重新计：如果新包沿用 22，旧包（versionCode 21）会认为有更新，下载到不同包名的 APK 后安装必然失败，陷入「提示更新 → 安装失败」循环；重置为 1 后旧包直接判定无更新，静默停在旧版。
+- 回退：把 `applicationId` 改回 `com.saki.videocut`、`versionCode` 回到 22 即可；但已装 2.0.0 的用户会变成另一个应用，同样要卸载。
+
+## D-52 发布封面使用横版主视觉并按比例派生多份（2026-12-09）
+
+- 决定：`docs/assets/` 下同时保留 `cover-saki-banner.png`（16:9，1672×941，主视觉）、`cover-2x1.png`（1280×640，GitHub 社交预览）、`cover-3x1.png`（1500×500，仓库头图）、`cover-1x1.png`（1080×1080）、`cover-4x3.png`（1200×900）、`cover-square-saki.png`（原方形插画）；README 顶部改用横版（width 720），旧 `cover-saki.png` 保留给历史发布页链接。
+- 原因：GitHub 发布页正文宽度约 800px、社交预览固定 2:1、仓库头图 3:1，同一张图直接塞进不同位置会被裁掉标题或字标；比例不匹配时用「背景放大模糊 + 前景等比内嵌」填充，避免纯色补边出现接缝。
+- 回退：删掉派生图、README 顶部换回 `cover-saki.png` 即可，主视觉原图仍在 `docs/assets/cover-saki-banner.png`。

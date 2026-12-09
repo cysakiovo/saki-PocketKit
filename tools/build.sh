@@ -35,7 +35,7 @@ VER="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/
 
 SRC="$(ls -1 "$OUT_DIR"/*.apk | head -n1)"
 mkdir -p "$ROOT/dist"
-DEST="$ROOT/dist/saki-VideoCut-$VER-$VARIANT.apk"
+DEST="$ROOT/dist/saki-PocketKit-$VER-$VARIANT.apk"
 cp -f "$SRC" "$DEST"
 ls -lh "$DEST"
 sha256sum "$DEST"

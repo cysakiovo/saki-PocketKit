@@ -69,7 +69,7 @@ The first time, install JDK 17, Gradle 8.9 and Android SDK 35 with the helper sc
 
 ```bash
 bash tools/setup_env.sh      # first time only
-bash tools/build.sh          # output: dist/saki-VideoCut-<version>-debug.apk
+bash tools/build.sh          # output: dist/saki-PocketKit-<version>-debug.apk
 ```
 
 `bash tools/build.sh release` builds a signed release APK; the signing setup is described in [docs/developer-guide.md](docs/developer-guide.md). The native layer (NDK 26.1.10909125 + CMake 3.22.1) for frame interpolation and upscaling is documented in the same file.

@@ -45,7 +45,7 @@ object UpdateConfig {
     const val MIRROR_PREFIX = "https://ghfast.top/"
 
     /** 资产文件名前缀 / 构建后缀：与 tools/publish_oss.py 保持一致 */
-    private const val ASSET_PREFIX = "saki-VideoCut-"
+    private const val ASSET_PREFIX = "saki-PocketKit-"
     private const val ASSET_BUILD = "-debug"
 
     /** 仓库（镜像 / 直连）资产后缀 */

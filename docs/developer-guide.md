@@ -108,13 +108,13 @@
 
 ```bash
 bash tools/setup_env.sh     # 首次
-bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk
+bash tools/build.sh          # 产物 dist/saki-PocketKit-<版本>-debug.apk
 bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
 ```
 
 - `tools/build.sh [debug|release] [额外 gradle 参数...]` 会先 `source tools/build_env.sh`，产物复制到 `dist/`（文件名带版本号）。
 - release 缺签名配置时打印提示并 `exit 2`。
-- 产物 `dist/saki-VideoCut-<版本>-debug.apk` 为 debug 签名，可直接装到手机（需允许「安装未知来源应用」）。
+- 产物 `dist/saki-PocketKit-<版本>-debug.apk` 为 debug 签名，可直接装到手机（需允许「安装未知来源应用」）。
 
 ## 测试
 
@@ -187,7 +187,7 @@ source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliPar
 }
 ```
 
-- 下载：落到 `cacheDir/update/saki-VideoCut-<versionName>.apk`，先写 `.part`，SHA-256 校验通过再改名；启动时清理旧版本 APK。
+- 下载：落到 `cacheDir/update/saki-PocketKit-<versionName>.apk`，先写 `.part`，SHA-256 校验通过再改名；启动时清理旧版本 APK。
 - 断点续传：206 追加、200 截断重写、416 长度对不上则删 `.part` 重来。
 - 冷却（1.0.1 起按源区分）：`COOLDOWN_PREFS = "saki_update"` 记 `checked_version_code` / `checked_at` / `checked_source`（上次实际用到的源）；`UpdateCooldown.REPO_COOLDOWN_MS = 0`（国内镜像 / GitHub 直连不设冷却）、`OSS_COOLDOWN_MS = 24 小时`；升级到新版本自动重置，请求成功才记录，失败可立刻重试。只有首选源是 OSS 且上次真的打了 OSS 时才会被拦住，手动检查会提示还需等待多久。
 

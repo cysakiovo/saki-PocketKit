@@ -45,31 +45,31 @@ class UpdateSourceTest {
     /** 仓库（镜像 / 直连）资产是 .apk */
     @Test
     fun fileNameOfRepoSourcesUsesApk() {
-        assertEquals("saki-VideoCut-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "1.2.3"))
-        assertEquals("saki-VideoCut-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.DIRECT, "1.2.3"))
-        assertEquals("saki-VideoCut-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "  1.2.3  "))
+        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "1.2.3"))
+        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.DIRECT, "1.2.3"))
+        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "  1.2.3  "))
     }
 
     /** OSS 资产是 .zip：默认公网域名禁止分发 .apk（DECISIONS.md D-16） */
     @Test
     fun fileNameOfOssUsesZip() {
-        assertEquals("saki-VideoCut-1.2.3-debug.zip", UpdateConfig.fileNameOf(UpdateSource.OSS, "1.2.3"))
+        assertEquals("saki-PocketKit-1.2.3-debug.zip", UpdateConfig.fileNameOf(UpdateSource.OSS, "1.2.3"))
     }
 
     /** 传进来的已经是完整文件名 / URL 时不重复拼前缀 */
     @Test
     fun fileNameOfKeepsReadyFileName() {
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf(UpdateSource.MIRROR, "saki-VideoCut-1.2.3-debug.apk")
+            "saki-PocketKit-1.2.3-debug.apk",
+            UpdateConfig.fileNameOf(UpdateSource.MIRROR, "saki-PocketKit-1.2.3-debug.apk")
         )
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.zip",
-            UpdateConfig.fileNameOf(UpdateSource.OSS, "saki-VideoCut-1.2.3-debug.zip")
+            "saki-PocketKit-1.2.3-debug.zip",
+            UpdateConfig.fileNameOf(UpdateSource.OSS, "saki-PocketKit-1.2.3-debug.zip")
         )
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf(UpdateSource.DIRECT, "https://h/a/saki-VideoCut-1.2.3-debug.apk?x=1")
+            "saki-PocketKit-1.2.3-debug.apk",
+            UpdateConfig.fileNameOf(UpdateSource.DIRECT, "https://h/a/saki-PocketKit-1.2.3-debug.apk?x=1")
         )
     }
 
@@ -90,15 +90,15 @@ class UpdateSourceTest {
     @Test
     fun apkUrlOfPerSource() {
         assertEquals(
-            "https://ghfast.top/" + githubBase + "saki-VideoCut-1.2.3-debug.apk",
+            "https://ghfast.top/" + githubBase + "saki-PocketKit-1.2.3-debug.apk",
             UpdateConfig.apkUrlOf(UpdateSource.MIRROR, "1.2.3")
         )
         assertEquals(
-            githubBase + "saki-VideoCut-1.2.3-debug.apk",
+            githubBase + "saki-PocketKit-1.2.3-debug.apk",
             UpdateConfig.apkUrlOf(UpdateSource.DIRECT, "1.2.3")
         )
         assertEquals(
-            UpdateConfig.ossBase + "saki-VideoCut-1.2.3-debug.zip",
+            UpdateConfig.ossBase + "saki-PocketKit-1.2.3-debug.zip",
             UpdateConfig.apkUrlOf(UpdateSource.OSS, "1.2.3")
         )
         for (source in UpdateSource.entries) {
@@ -161,16 +161,16 @@ class UpdateSourceTest {
     @Test
     fun fileNameOfUrlStripsQueryAndFragment() {
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf("https://github.com/cysakiovo/saki-videocut/releases/latest/download/saki-VideoCut-1.2.3-debug.apk")
+            "saki-PocketKit-1.2.3-debug.apk",
+            UpdateConfig.fileNameOf("https://github.com/cysakiovo/saki-videocut/releases/latest/download/saki-PocketKit-1.2.3-debug.apk")
         )
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf("https://h/a/saki-VideoCut-1.2.3-debug.apk?token=abc&x=1")
+            "saki-PocketKit-1.2.3-debug.apk",
+            UpdateConfig.fileNameOf("https://h/a/saki-PocketKit-1.2.3-debug.apk?token=abc&x=1")
         )
         assertEquals(
-            "saki-VideoCut-1.2.3-debug.zip",
-            UpdateConfig.fileNameOf("  https://h/a/saki-VideoCut-1.2.3-debug.zip#frag  ")
+            "saki-PocketKit-1.2.3-debug.zip",
+            UpdateConfig.fileNameOf("  https://h/a/saki-PocketKit-1.2.3-debug.zip#frag  ")
         )
     }
 

@@ -2,7 +2,20 @@
 
 本文件记录 saki-PocketKit（原 VideoCut / saki-VideoCut）的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
 
-## 1.9.0（未发布）
+## 2.0.0（2026-12-09）
+
+**品牌与安装标识**
+
+- 应用名、安装标识、发布资产名统一为 saki-PocketKit：`applicationId` 由 `com.saki.videocut` 改为 `com.saki.pocketkit`，`versionCode` 从 1 重新计，`versionName` 2.0.0；Kotlin `namespace` 与源码目录仍为 `com.saki.videocut`（两者解耦，不影响运行，避免搬动 250 个源文件）。
+- 与旧版不互通：新旧包名可并存，旧版无法覆盖升级，本地历史、下载记录、外观设置、SESSDATA 都不迁移；旧版检查更新时因远端 versionCode 更小而静默停在旧版，不会再下载一个装不上的包。
+- 更新资产前缀由 `saki-VideoCut-` 改为 `saki-PocketKit-`（`UpdateConfig.kt`、`UpdateManager.kt`、`tools/build.sh` 同步）。
+- 发布封面换成 saki-PocketKit 横版主视觉，并附带 16:9 / 2:1 / 3:1 / 1:1 / 4:3 五种比例，供发布页、社交预览与方形展示使用。
+
+**内容继承 1.9.0**
+
+- 本版包含 1.9.0 的全部改动：完整开屏动画、设置页重排与账号管理、文字底衬、直播广场与信息区、图片模式修复。详见下节。
+
+## 1.9.0（2026-12-09，预览版；已并入 2.0.0）
 
 **开屏动画**
 

@@ -43,7 +43,7 @@
 
 ## C. 打磨与技术债
 
-9. **应用内更新资产前缀收敛**：`update/UpdateConfig.kt:48`、`update/UpdateManager.kt:46` 仍是 `saki-VideoCut-`（老版本更新检查依赖），1.9 可做「双前缀兼容 → 下一版切换」
+9. ~~**应用内更新资产前缀收敛**~~：已在 2.0.0 完成——资产前缀统一改 `saki-PocketKit-`，安装标识改 `com.saki.pocketkit`（旧版不再更新，避免装不上的循环）。
 10. **导出目录改名后的旧文件提示**：`data/MediaStoreSaver.kt:66/:99` 已改 `saki-PocketKit`，旧 `VideoCut` / `LinkDeck` 目录下的文件不迁移（可在设置加一条说明或迁移引导）
 11. **直播广场图片加载器**：现为自建 OkHttp + LruCache + 降采样（无 Coil 依赖），可评估换 Coil（需接受新依赖并登记许可）
 12. **单测缺口**：直播广场（`live/LiveCatalog.kt` 三平台分页解析）与 `live/LiveImageLoader.kt` 无单测；1.8.1 新增文件全部只过静态核查
@@ -53,7 +53,7 @@
 ## D. 文档与发布
 
 15. CHANGELOG / README / README.en / PRIVACY（新增联网域名）/ BORROWED / 应用内鸣谢四处一致
-16. 版本号 1.9.0、versionCode 21；CI 通过后发 Release，资产名沿用 `saki-VideoCut-1.9.0-debug.apk` 或按第 9 条双前缀方案
+16. ~~版本号 1.9.0、versionCode 21~~：已改为 2.0.0 / versionCode 1（换安装标识后重新计），资产名 `saki-PocketKit-2.0.0-debug.apk`
 17. `docs/DECISIONS.md` 记录本版取舍（尤其第 5、7 条是否做）
 
 ## 明确不在 1.9 范围（除非另行决定）

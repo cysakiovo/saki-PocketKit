@@ -79,15 +79,16 @@ android {
     ndkVersion = "26.1.10909125"
 
     defaultConfig {
-        // 0.0.6 起 applicationId 与 namespace 一致（com.saki.videocut）。
-        // 与 0.0.5 及更早（com.meow.bilicut）互不覆盖：必须卸载旧版后重装，
+        // 2.0.0 起安装标识改为 com.saki.pocketkit（品牌统一 saki-PocketKit）；
+        // namespace 仍是 com.saki.videocut，Kotlin 包名与安装标识解耦，源码目录不用搬。
+        // 与旧包名（com.saki.videocut）互不覆盖：必须卸载旧版后重装，
         // 旧版的历史 / 下载 / 外观 / SESSDATA 不会迁移。
-        applicationId = "com.saki.videocut"
+        applicationId = "com.saki.pocketkit"
         minSdk = 24
         targetSdk = 35
-        // C：v1.8.0 四模式合版（四模式框架 + PicLab 接入 + 静态开屏）
-        versionCode = 21
-        versionName = "1.9.0-preview"
+        // 2.0.0：换安装标识，版本号从 1 重新计（旧包名的 21 不再对齐）。
+        versionCode = 1
+        versionName = "2.0.0"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")

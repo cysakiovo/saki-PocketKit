@@ -38,7 +38,7 @@ echo "设备: $SERIAL"
 echo "开始安装，tailnet 传 45MB 约需 2~5 分钟 ..."
 if "$ADB" -s "$SERIAL" install -r -g "$APK"; then
   echo "安装成功"
-  "$ADB" -s "$SERIAL" shell dumpsys package com.saki.videocut | grep -m2 'versionName\|versionCode' || true
+  "$ADB" -s "$SERIAL" shell dumpsys package com.saki.pocketkit | grep -m2 'versionName\|versionCode' || true
   exit 0
 else
   echo "安装失败；若提示 INSTALL_FAILED_INSUFFICIENT_STORAGE 请先清理手机存储"

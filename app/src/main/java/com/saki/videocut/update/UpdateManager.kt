@@ -43,7 +43,7 @@ import kotlin.coroutines.coroutineContext
 object UpdateManager {
 
     private const val UPDATE_DIR = "update"
-    private const val APK_PREFIX = "saki-VideoCut-"
+    private const val APK_PREFIX = "saki-PocketKit-"
     private const val APK_SUFFIX = ".apk"
     private const val PART_SUFFIX = ".part"
     private const val APK_MIME = "application/vnd.android.package-archive"

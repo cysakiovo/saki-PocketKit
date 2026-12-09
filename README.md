@@ -2,7 +2,7 @@
 
 # saki-PocketKit
 
-<p align="center"><img src="docs/assets/cover-saki.png" width="360" alt="saki-PocketKit"></p>
+<p align="center"><img src="docs/assets/cover-saki-banner.png" width="720" alt="saki-PocketKit"></p>
 
 
 一个 APP（显示名 **saki-PocketKit**，1.8.0 起启用）装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
@@ -131,7 +131,7 @@
 
 ### 方式一：下载 APK
 
-1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。安装包文件名仍沿用旧版命名，构建脚本暂未改名，装上后桌面显示名是 saki-PocketKit。
+1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-PocketKit-<版本>-debug.apk`。2.0.0 起安装标识为 `com.saki.pocketkit`，与旧版不互通，需先卸载旧版再安装。
 2. 安装包只含 `arm64-v8a`，请确认手机是 64 位 ARM 架构（近几年的主流机型都是）。
 3. 首次安装需要在系统里允许「安装未知应用 / 未知来源应用」，安装完成后可随时关掉。
 4. 之后升级直接覆盖安装即可，历史记录、下载文件、外观设置与 SESSDATA 都会保留。
@@ -248,7 +248,7 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 
 ```bash
 bash tools/setup_env.sh      # 首次：JDK 17 + Gradle 8.9 + Android SDK 35
-bash tools/build.sh          # 产物 dist/saki-VideoCut-<版本>-debug.apk（脚本产物名暂未改）
+bash tools/build.sh          # 产物 dist/saki-PocketKit-<版本>-debug.apk
 bash tools/build.sh release  # 需签名，配置见详细文档
 ```
 
@@ -306,8 +306,8 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 **其它**
 
 - 底栏「工具」页已下线，原推荐工具卡片与封面资源一并删除，该位置现为当前模式的三个页签；「我的」改到底栏最后一项并在顶栏右上保留入口。
-- 显示名由 saki-VideoCut 改为 saki-PocketKit（包名 com.saki.videocut 不变，覆盖安装即可升级）。
-- 安装包与更新源资源名仍沿用 `saki-VideoCut-` 前缀（更新源地址与资源名不改，避免老版本更新检查失效）。
+- 显示名由 saki-VideoCut 改为 saki-PocketKit；2.0.0 起安装标识也改为 `com.saki.pocketkit`，与旧版不互通，需卸载重装。
+- 安装包与更新源资源名统一为 `saki-PocketKit-` 前缀。
 - 许可自本版本起改为 GNU GPL-3.0-only：可以商用，分发修改版须同样条款开源；1.0.1 及更早版本仍按 MIT，不追溯。
 
 更早的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
