@@ -354,3 +354,10 @@ runner（NOAVX 变体）：ymm=0，HOST TEST OK，golden fnv1a64=0x91488650b89f1
 - 决定：`SplashTimeline.TOTAL_MS = 2800`、`FINISH_AT_MS = 2680`、`FADE_START_MS = 2450`、`FADE_MS = 230`。方案初稿写的 2.4s，按用户创意（四彩色工具 + 口袋 + 落袋 + 书写 + 短句）重排相位后延长到 2.8s。
 - 原因：书写相位单独要 600ms（六笔按 `PathMeasure` 分段推进，短了看不出「写」的过程），四件依次落袋再要 560ms；压回 2.4s 只能砍淡入或砍书写，观感会变成「闪一下」。淡出必须整体收在 `FINISH_AT_MS` 之前——2680ms 触发 onFinish 摘掉开屏，若淡出还没走完，摘掉那一刻会看到半透明帧跳变。
 - 回退：只改 `SplashTimeline` 里这四个常量；`SplashTimelineTest` 的相位区间断言随之更新，`SplashGate` 与 `MainActivity` 不需要动。
+
+## D-49 发布必须先传 version.json 并显式 make_latest=true（2026-12-09）
+
+- 决定：任何 Release（含预览版）上传产物时，必须同时上传 `version.json`，并在上传完成后 `PATCH /releases/{id}` 带 `{"prerelease": false, "make_latest": "true"}`。`tools/publish_github.py` 已内置这两步。
+- 原因：应用检查更新只读 `releases/latest/download/version.json`，且 `releases/latest` 只指向「最新的非草稿、非预发布」release，GitHub 的 latest 指针也不会因为把 prerelease 改成 false 自动前移。1.8.1 检测不到 1.9.0-preview 就是这两条叠加：预览版既没传 version.json，又设了 prerelease=true 且没设 make_latest。对比 v1.7.0/v1.6.0 两个 Release 都有 version.json 资产，1.8.x 起改用手写发布脚本后漏掉了。
+- 回退：`tools/publish_github.py` 里删掉 `make_latest` 的 PATCH 块；但删掉后旧版本就无法通过 `releases/latest` 拿到更新，除非改成从指定 tag 读取 version.json（`UpdateConfig` 要一起改）。
+- 实测依据：2026-12-09 补传 version.json（453 B）+ 改 prerelease=false + make_latest=true 后，`releases/latest/download/version.json` 直连与 ghfast.top 镜像均 200 且内容正确，`releases/latest/download/saki-VideoCut-1.9.0-preview-debug.apk` 的 Range 请求返回 206。

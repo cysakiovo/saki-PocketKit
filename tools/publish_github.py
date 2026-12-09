@@ -149,6 +149,14 @@ def main():
             sys.exit(1)
         print("uploaded:", fname)
 
+    # 必须显式把本版设为 latest：GitHub 的 latest 指针不会因为 prerelease=false 自动前移，
+    # 之前预览版发布漏了这一步 + 漏传 version.json，导致 1.8.1 检查更新拿不到（2026-12-09 事故）。
+    code, body = api("PATCH", "/repos/%s/%s/releases/%d" % (OWNER, REPO, rel["id"]), {
+        "prerelease": False,
+        "make_latest": "true",
+    })
+    print("设为 latest:", code, rel["tag_name"] if code == 200 else body[:300])
+
     base = "https://github.com/%s/%s/releases/latest/download/" % (OWNER, REPO)
     ok = False
     for attempt in range(6):
