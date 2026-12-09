@@ -220,7 +220,7 @@ object DownloadQueue {
         slots = target
         val delta = target - previous
         if (delta > 0) {
-            permits.release(delta)
+            repeat(delta) { permits.release() }
         } else if (delta < 0) {
             scope.launch { repeat(-delta) { permits.acquire() } }
         }

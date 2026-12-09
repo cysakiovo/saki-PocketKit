@@ -503,7 +503,6 @@ fun PersonalizeScreen(
                     )
                 }
             }
-            }
 
             item {
                 SectionCard(stringResource(R.string.personalize_section_mode_icon)) {
