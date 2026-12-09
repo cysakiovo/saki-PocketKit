@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_tab_home">首页</string>
-    <string name="app_tab_files">本地</string>
-    <string name="app_tab_history">历史</string>
-    <string name="app_tab_me">我的</string>
-    <string name="app_nav_title_home">VideoCut</string>
-    <string name="app_nav_title_files">本地文件</string>
-    <string name="app_nav_title_history">解析历史</string>
     <string name="app_nav_title_me">我的</string>
     <!-- 平台名称（Platform.nameRes） -->
     <string name="app_platform_bili">哔哩哔哩</string>
