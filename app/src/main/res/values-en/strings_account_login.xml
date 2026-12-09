@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_qr_open">Bilibili QR sign-in</string>
+    <string name="account_qr_open_desc">Scan with the Bilibili app and the credential is filled in automatically</string>
+    <string name="account_qr_title">Scan to sign in to Bilibili</string>
+    <string name="account_qr_self_hint">This phone cannot scan its own screen. Take a screenshot, then open the Bilibili app and pick it in Scan → Album.</string>
+    <string name="account_qr_loading">Requesting QR code…</string>
+    <string name="account_qr_waiting">Waiting for scan…</string>
+    <string name="account_qr_scanned">Scanned. Confirm the sign-in on your phone.</string>
+    <string name="account_qr_expires_in">%1$d s left</string>
+    <string name="account_qr_expired">QR code expired</string>
+    <string name="account_qr_refresh">Refresh QR code</string>
+    <string name="account_qr_failed">Could not get the QR code. Check your network and try again.</string>
+    <string name="account_qr_retry">Try again</string>
+    <string name="account_qr_cancel">Cancel</string>
+    <string name="account_qr_success">Signed in</string>
+    <string name="account_qr_image_cd">Sign-in QR code</string>
+</resources>

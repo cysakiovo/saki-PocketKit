@@ -3,7 +3,7 @@
 本项目自身以 GNU General Public License v3.0（GPL-3.0-only）发布，自 1.8.0 起生效；1.0.1 及更早版本发布时按 MIT 授权，不追溯。下列第三方组件各自适用其许可，与本项目许可无关，版权与许可声明均予保留。代码迁入与参考项逐条登记在 [docs/BORROWED.md](docs/BORROWED.md)。
 
 本文件汇总 VideoCut 内置或随包分发的第三方开源组件及其许可全文。
-首次生成：2026-12-06；最近更新：2026-12-09（GPL-3.0 变更、新增 piclab 相关组件）
+首次生成：2026-12-06；最近更新：2026-12-09（GPL-3.0 变更、新增 piclab 相关组件、直播广场与扫码登录：ZXing core）
 
 | 组件 | 用途 | 许可 |
 |---|---|---|
@@ -26,6 +26,7 @@
 | AndroidX Compose ui-tooling（仅 debug） | 调试工具，不随正式包分发 | Apache-2.0 |
 | OkHttp | 网络请求 | Apache-2.0 |
 | Gson | JSON 解析 | Apache-2.0 |
+| ZXing core 3.5.3 (ZXing Authors) | 二维码编码：B 站扫码登录时在本机生成二维码位图 | Apache-2.0 |
 | kotlinx.coroutines | 协程调度 | Apache-2.0 |
 | Jetpack Compose / Material3 | 界面 | Apache-2.0 |
 | JUnit 4.13.2 | 仅单元测试，不随包分发 | EPL-1.0 |

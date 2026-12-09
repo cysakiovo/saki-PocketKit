@@ -62,6 +62,10 @@ object LiveCatalog {
     /** 拉取某平台第 page 页（从 1 开始）的直播卡片，失败抛 [LiveException] */
     suspend fun load(platform: String, page: Int): List<LiveCard> {
         val safePage = page.coerceAtLeast(1)
+        // B 档平台没有站内列表接口：这里必须显式挡掉，否则会掉进下面的 loadBilibili 分支，
+        // 把 B 站的热门房间当成本平台内容显示出来。
+        val source = LiveSourceRegistry.require(platform)
+        if (!source.playable) throw LiveException(R.string.live_error_unsupported)
         return when (platform) {
             LiveHttp.PLATFORM_DOUYU -> loadDouyu(safePage)
             LiveHttp.PLATFORM_HUYA -> loadHuya(safePage)

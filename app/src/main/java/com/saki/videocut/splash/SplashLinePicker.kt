@@ -26,6 +26,9 @@ object SplashLinePicker {
     /** 默认使用时段句的概率。 */
     const val DEFAULT_TIME_CHANCE = 0.3f
 
+    /** 低概率彩蛋句的出现概率：约 25 次开屏出现一次。 */
+    const val DEFAULT_RARE_CHANCE = 0.04f
+
     /**
      * 小时 → 时段。越界小时按 24 折回（24 → 0、-1 → 23），任何 int 都不会抛异常。
      */
@@ -59,7 +62,13 @@ object SplashLinePicker {
         lastLine: String?,
         rnd: Random,
         timeChance: Float = DEFAULT_TIME_CHANCE,
+        rare: List<String> = emptyList(),
+        rareChance: Float = DEFAULT_RARE_CHANCE,
     ): String {
+        // 低概率彩蛋句优先：先抽签，中就从 rare 里取，不中再走正常池子
+        if (rare.isNotEmpty() && rnd.nextFloat() < rareChance.coerceIn(0f, 1f)) {
+            return rare[rnd.nextInt(rare.size)]
+        }
         val pool = resolvePool(hour, general, byPeriod, rnd, timeChance)
         if (pool.isEmpty()) {
             return ""

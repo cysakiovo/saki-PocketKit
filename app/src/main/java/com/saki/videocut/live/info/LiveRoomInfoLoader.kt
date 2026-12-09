@@ -18,6 +18,9 @@ object LiveRoomInfoLoader {
 
     private const val API_BILI_ROOM_BASE =
         "https://api.live.bilibili.com/xlive/web-room/v1/index/getRoomBaseInfo?req_biz=web_room_componet&room_ids="
+    // getRoomBaseInfo 在多数房间里不返回 uface，头像要单独问一次主播信息接口
+    private const val API_BILI_ANCHOR =
+        "https://api.live.bilibili.com/live_user/v1/UserInfo/get_anchor_in_room?roomid="
     private const val API_DOUYU_ROOM = "https://www.douyu.com/betard/"
     private const val API_HUYA_PROFILE =
         "https://mp.huya.com/cache.php?m=Live&do=profileRoom&roomid="
@@ -57,13 +60,25 @@ object LiveRoomInfoLoader {
             platform = room.platform,
             title = item.text("title").orNull(),
             anchor = item.text("uname").orNull() ?: anchorInfo.text("uname").orNull(),
-            avatarUrl = item.text("uface").orNull() ?: anchorInfo.text("face").orNull(),
+            avatarUrl = item.text("uface").orNull()
+                ?: anchorInfo.text("face").orNull()
+                ?: fetchBilibiliFace(id),
             online = item.num("online"),
             area = item.text("area_name").orNull(),
             quality = null,
             isLiving = item.num("live_status")?.let { it == 1L }
         )
     }
+
+    /**
+     * B 站头像兜底：getRoomBaseInfo 返回的 uface 常年为空，改问 get_anchor_in_room。
+     * 返回 data.info.face（https://i0.hdslb.com/bfs/face/xxx.jpg），失败一律 null。
+     */
+    private suspend fun fetchBilibiliFace(roomId: String): String? = runCatching {
+        val root = LiveHttp.json(API_BILI_ANCHOR + roomId, ExtractHttp.headers(referer = LiveHttp.BILI_REFERER))
+        if (root.num("code") != 0L) return@runCatching null
+        root.obj("data").obj("info").text("face").orNull()
+    }.getOrNull()
 
     private suspend fun fetchDouyu(room: LiveRoom): LiveRoomInfo? {
         val id = roomKey(room)

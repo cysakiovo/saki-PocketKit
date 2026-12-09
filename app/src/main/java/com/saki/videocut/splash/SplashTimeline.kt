@@ -17,44 +17,48 @@ package com.saki.videocut.splash
  */
 internal object SplashTimeline {
 
-    /** 动画总长。计划原定 2.4s，因为多了一段「落袋」改成 2.8s，见 DECISIONS.md。 */
-    const val TOTAL_MS = 2800L
+    /** 动画总长。v1.9.0 原为 2.8s；2026-12-09 用户反馈冷启动加上系统开屏太长，去掉 300ms 空档并压缩到 1.96s；同日又要求「写完之后停一下让人看清短句」，加 700ms 尾帧停留，见 DECISIONS.md D-53。 */
+    const val TOTAL_MS = 2660L
 
-    /** 系统开屏按时间放行的时长，必须远小于 [TOTAL_MS]。 */
-    const val SYSTEM_HANDOFF_MS = 300L
+    /** 系统开屏按时间放行的时长：只做最短覆盖，第一帧仍由系统自己等到能画才放行。 */
+    const val SYSTEM_HANDOFF_MS = 90L
 
     /** 到这一刻就通知 Activity 进主界面，比 [TOTAL_MS] 早 120ms，避免末尾黑帧。 */
-    const val FINISH_AT_MS = 2680L
+    const val FINISH_AT_MS = 2630L
 
     /** 工具件数：录像 / 文件 / 直播 / 图片。 */
     const val TOOL_COUNT = 4
 
     // 第 1 步：四件工具依次淡入
-    private const val TOOLS_START_MS = 440L
-    private const val TOOL_STAGGER_MS = 140L
-    private const val TOOL_FADE_MS = 220L
+    internal const val TOOLS_START_MS = 0L
+    internal const val TOOL_STAGGER_MS = 130L
+    internal const val TOOL_FADE_MS = 200L
 
     // 第 2 步：袋子浮现
-    private const val POCKET_START_MS = 1040L
-    private const val POCKET_MS = 260L
+    internal const val POCKET_START_MS = 590L
+    internal const val POCKET_MS = 240L
 
     // 第 3 步：四件工具依次落袋
-    private const val DROP_START_MS = 1300L
-    private const val DROP_STAGGER_MS = 120L
-    private const val DROP_MS = 200L
+    internal const val DROP_START_MS = 830L
+    internal const val DROP_STAGGER_MS = 100L
+    internal const val DROP_MS = 175L
 
     // 第 4 步：Saki 字标书写
-    private const val WRITE_START_MS = 1900L
-    private const val WRITE_MS = 600L
+    internal const val WRITE_START_MS = 1305L
+    internal const val WRITE_MS = 490L
 
     // 第 5 步：整页淡出
     // 注意：淡出必须在 FINISH_AT_MS 之前走完，否则摘掉开屏那一下会看到半透明跳变
-    private const val FADE_START_MS = 2450L
-    private const val FADE_MS = 230L
+    // 写完字之后先停一停：用户要求尾帧停留 0.5~1s，好把口袋下方那行短句看清（2026-12-09）
+    internal const val HOLD_MS = 700L
+
+    // 整页淡出
+    internal const val FADE_START_MS = 1795L + HOLD_MS
+    internal const val FADE_MS = 135L
 
     // 短句气质
-    private const val GREETING_START_MS = 460L
-    private const val GREETING_MS = 260L
+    internal const val GREETING_START_MS = 40L
+    internal const val GREETING_MS = 240L
 
     /**
      * 第 [index] 件工具在扇形里亮起的进度，0 = 还没出现，1 = 完全就位。

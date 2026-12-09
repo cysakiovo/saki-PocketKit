@@ -3,29 +3,20 @@
     <!-- S2: 起動画面のひとこと。汎用プール + 時間帯別プール、各 28 文字以内。配線は H4 -->
     <string-array name="splash_lines_general">
         <item>今日は何を見ますか</item>
-        <item>リンクを貼れば、あとは任せて</item>
-        <item>すべてのフレームを滑らかに</item>
-        <item>いい一枚は、もうひと手間</item>
         <item>今は保存して、あとでゆっくり</item>
-        <item>今夜の配信、もう見た？</item>
-        <item>空っぽも寂しいので、ひとつ</item>
-        <item>ゆっくりでいいよ、急がない</item>
         <item>この場面、残しておきたい</item>
-        <item>さっと切って、ちょうどいい</item>
-        <item>残したいものは、ここに</item>
-        <item>保存済み、いつでもどうぞ</item>
         <item>リンクさえあれば、なんとかなる</item>
         <item>まだ行かないで、ちょっと見て</item>
         <item>少しぼやけてる、直す？</item>
         <item>音が小さい、少し上げようか</item>
-        <item>誤って消しても、取り戻せる</item>
-        <item>いいものは、待つ価値がある</item>
         <item>大きいファイル、ゆっくり送る</item>
         <item>今日の運は、一本のリンクから</item>
-        <item>少し休んで、こちらでやります</item>
-        <item>一フレームずつ、無駄にしない</item>
-        <item>ゆっくり保存、急がなくていい</item>
-        <item>決めてから押して、待ってる</item>
+        <item>万物つながる</item>
+        <item>これ、いいよ。シェアして</item>
+        <item>画像よ、来い</item>
+        <item>もう見たら弾ける</item>
+        <item>今日もごきげんに</item>
+        <item>一瞬を、まなざしに</item>
     </string-array>
     <string-array name="splash_lines_early_morning">
         <item>早起きですね、まず水を</item>
@@ -65,5 +56,8 @@
         <item>また夜更かし、明日つらいよ</item>
         <item>深夜は長めの一本</item>
         <item>まだいるの、少し付き合う</item>
+    </string-array>
+    <string-array name="splash_lines_rare">
+        <item>開発者はチューリング派じゃない</item>
     </string-array>
 </resources>

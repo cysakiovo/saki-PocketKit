@@ -8,14 +8,32 @@ import com.saki.videocut.live.LiveHttp
 /**
  * 直播源的解析器标识。
  *
- * 只是「这个源归哪个解析器管」的标记：真正的解析实现仍然在 LiveCatalog 里的三个 private
+ * 只是「这个源归哪个解析器管」的标记：真正的解析实现仍然在 LiveCatalog 里的 private
  * suspend 函数，本文件不碰任何接口地址与签名，避免改坏已经跑通的解析链路。
- * 新增平台时在这里加一项，再到 LiveCatalog.load 的 when 里补一条分支。
+ * 新增可解析平台时在这里加一项，再到 LiveCatalog.load 的 when 里补一条分支。
  */
 enum class LiveParserId {
     BILIBILI,
     DOUYU,
     HUYA,
+
+    /** 没有站内解析器：只提供平台入口与浏览器跳转（B 档） */
+    NONE,
+}
+
+/**
+ * 直播源能力分档。
+ *
+ * - [A]：能在站内解析出真实播放地址，广场可拉房间列表、点开即播；
+ * - [B]：没有免登录的公开播放地址（需登录 / 私有签名 / 接口未开放），
+ *   广场只展示平台入口卡，播放动作改成「用浏览器打开」。
+ *
+ * 分档只决定「能不能站内播」，不决定「能不能在清单里出现」——B 档同样需要上线，
+ * 用户至少能从这里一键跳到平台官网。
+ */
+enum class LiveTier {
+    A,
+    B,
 }
 
 /**
@@ -23,9 +41,11 @@ enum class LiveParserId {
  *
  * [key] 同时是 LiveHttp.PLATFORM_* 常量与持久化用的键，**已有源的 key 不许改**，否则用户
  * 存下来的启用状态会失联。
- * [nameRes] / [coverRes] 只放资源 id，文案与图标不写在 Kotlin 里。
+ * [nameRes] / [coverRes] 只放资源 id，文案与图标不写在 Kotlin 里；[coverRes] 指向
+ * drawable-nodpi/plat_<key>.png（各平台官方图标的本地副本）。
  * [roomUrlTemplate] 里的 [ROOM_ID_TOKEN] 会被替换成房间号；解析链路只认这里生成出来的
- * 房间页地址，所以换域名只要改这一条数据。
+ * 房间页地址，所以换域名只要改这一条数据。[roomUrlTemplate] 留空表示该平台没有可写的
+ * 房间页地址（不要凭空编），此时只有 [homeUrl] 可用。
  */
 data class LiveSource(
     val key: String,
@@ -35,9 +55,17 @@ data class LiveSource(
     val roomUrlTemplate: String,
     /** 首次安装（还没有持久化记录）时是否启用 */
     val enabledByDefault: Boolean = true,
+    /** 能力分档，见 [LiveTier] */
+    val tier: LiveTier = LiveTier.A,
+    /** 平台首页，B 档「用浏览器打开」用的就是它；A 档留空即可 */
+    val homeUrl: String = "",
 ) {
-    /** 房间号 → 房间页地址 */
-    fun roomUrl(roomId: String): String = roomUrlTemplate.replace(ROOM_ID_TOKEN, roomId)
+    /** 房间号 → 房间页地址；模板为空时退回平台首页 */
+    fun roomUrl(roomId: String): String =
+        if (roomUrlTemplate.isEmpty()) homeUrl else roomUrlTemplate.replace(ROOM_ID_TOKEN, roomId)
+
+    /** 是否能在站内直接播放 */
+    val playable: Boolean get() = tier == LiveTier.A && parser != LiveParserId.NONE
 
     companion object {
         /** 房间页模板里的房间号占位符 */
@@ -48,13 +76,16 @@ data class LiveSource(
 /**
  * 内置直播源清单 —— 整个直播模块里「有哪些源」的唯一出处。
  *
+ * 清单对齐开源的 Pure Live（github.com/liuchuancong/pure_live）的 34 个直播站点：
+ * 国内 18 站 + 海外 16 站，顺序也是它的房间顺序，方便两边对照。
+ *
  * ## 新增一个源怎么做
  * 1. LiveHttp 里加一个 `PLATFORM_xxx` 常量（复用已有平台的 key 就不用加）；
- * 2. 本文件 [BUILT_IN] 末尾加一条 [LiveSource]：key、四语言显示名 nameRes、24dp 封面
- *    coverRes、解析器标识 parser、房间页模板 roomUrlTemplate；
+ * 2. 本文件 [BUILT_IN] 末尾加一条 [LiveSource]：key、四语言显示名 nameRes、图标
+ *    coverRes、解析器标识 parser、房间页模板 roomUrlTemplate、分档 tier、首页 homeUrl；
  * 3. 四份 strings（values / values-en / values-ja / values-zh-rTW）补显示名；
- * 4. res/drawable 或 res/drawable-nodpi 补封面资源；
- * 5. LiveCatalog.load 里补一条 when 分支，调对应的解析器。
+ * 4. res/drawable-nodpi 补 `plat_<key>.png`（官方图标，别自绘）；
+ * 5. A 档才需要到 LiveCatalog.load 里补 when 分支，B 档给 [LiveParserId.NONE] 即可。
  *
  * 持久化只存「被停用的 key」，新源的 key 不在停用清单里，所以**新源默认启用，不需要数据迁移**。
  * 注意：本清单只是数据，不要在这里写网络请求、也不要在这里接任何平台的私有接口。
@@ -63,26 +94,334 @@ object LiveSourceRegistry {
 
     /** 内置源，顺序即源切换菜单的顺序 */
     private val BUILT_IN: List<LiveSource> = listOf(
+        /* ------------------------------------------------ A 档：站内可播 */
         LiveSource(
             key = LiveHttp.PLATFORM_BILIBILI,
             nameRes = R.string.live_platform_bilibili,
-            coverRes = R.drawable.plat_bili,
+            coverRes = R.drawable.plat_bilibili,
             parser = LiveParserId.BILIBILI,
             roomUrlTemplate = "https://live.bilibili.com/{roomId}",
+            tier = LiveTier.A,
+            homeUrl = "https://live.bilibili.com",
         ),
         LiveSource(
             key = LiveHttp.PLATFORM_DOUYU,
             nameRes = R.string.live_platform_douyu,
-            coverRes = R.drawable.ic_plat_douyu,
+            coverRes = R.drawable.plat_douyu,
             parser = LiveParserId.DOUYU,
             roomUrlTemplate = "https://www.douyu.com/{roomId}",
+            tier = LiveTier.A,
+            homeUrl = "https://www.douyu.com",
         ),
         LiveSource(
             key = LiveHttp.PLATFORM_HUYA,
             nameRes = R.string.live_platform_huya,
-            coverRes = R.drawable.ic_plat_huya,
+            coverRes = R.drawable.plat_huya,
             parser = LiveParserId.HUYA,
             roomUrlTemplate = "https://www.huya.com/{roomId}",
+            tier = LiveTier.A,
+            homeUrl = "https://www.huya.com",
+        ),
+
+        /* -------------------------------- B 档：国内 15 站（仅入口 + 跳转） */
+        LiveSource(
+            key = LiveHttp.PLATFORM_DOUYIN,
+            nameRes = R.string.live_platform_douyin,
+            coverRes = R.drawable.plat_douyin,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://live.douyin.com/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://live.douyin.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_KUAISHOU,
+            nameRes = R.string.live_platform_kuaishou,
+            coverRes = R.drawable.plat_kuaishou,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://live.kuaishou.com/u/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://live.kuaishou.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_YY,
+            nameRes = R.string.live_platform_yy,
+            coverRes = R.drawable.plat_yy,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.yy.com/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://www.yy.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_NETEASECC,
+            nameRes = R.string.live_platform_neteasecc,
+            coverRes = R.drawable.plat_neteasecc,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://cc.163.com/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://cc.163.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_ACFUN,
+            nameRes = R.string.live_platform_acfun,
+            coverRes = R.drawable.plat_acfun,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://live.acfun.cn/live/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://live.acfun.cn",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_MAOYIN,
+            nameRes = R.string.live_platform_maoyin,
+            coverRes = R.drawable.plat_maoyin,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://fm.missevan.com/live/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://fm.missevan.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_INKE,
+            nameRes = R.string.live_platform_inke,
+            coverRes = R.drawable.plat_inke,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.inke.cn/liveroom/index.html?uid={roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://www.inke.cn",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_KILAKILA,
+            nameRes = R.string.live_platform_kilakila,
+            coverRes = R.drawable.plat_kilakila,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "",
+            tier = LiveTier.B,
+            homeUrl = "https://www.kilakila.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_XIAOHONGSHU,
+            nameRes = R.string.live_platform_xiaohongshu,
+            coverRes = R.drawable.plat_xiaohongshu,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "",
+            tier = LiveTier.B,
+            homeUrl = "https://www.xiaohongshu.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_WEIBO,
+            nameRes = R.string.live_platform_weibo,
+            coverRes = R.drawable.plat_weibo,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://weibo.com/l/wblive/p/show/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://weibo.com/live",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_JD,
+            nameRes = R.string.live_platform_jd,
+            coverRes = R.drawable.plat_jd,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "",
+            tier = LiveTier.B,
+            homeUrl = "https://live.jd.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_KUGOU,
+            nameRes = R.string.live_platform_kugou,
+            coverRes = R.drawable.plat_kugou,
+            parser = LiveParserId.NONE,
+            // 繁星（酷狗直播）房间页是 /{房间号} 之外的形态且未验证，只给首页，不编路径
+            roomUrlTemplate = "",
+            tier = LiveTier.B,
+            homeUrl = "https://fanxing.kugou.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_BAIDU,
+            nameRes = R.string.live_platform_baidu,
+            coverRes = R.drawable.plat_baidu,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "",
+            tier = LiveTier.B,
+            homeUrl = "https://live.baidu.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_LIUJIANFANG,
+            nameRes = R.string.live_platform_liujianfang,
+            coverRes = R.drawable.plat_liujianfang,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://v.6.cn/{roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://v.6.cn",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_LOOK,
+            nameRes = R.string.live_platform_look,
+            coverRes = R.drawable.plat_look,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://look.163.com/live?id={roomId}",
+            tier = LiveTier.B,
+            homeUrl = "https://look.163.com",
+        ),
+
+        /* -------------------- B 档：海外 16 站（默认关闭，管理面板里手动开启） */
+        LiveSource(
+            key = LiveHttp.PLATFORM_TWITCH,
+            nameRes = R.string.live_platform_twitch,
+            coverRes = R.drawable.plat_twitch,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.twitch.tv/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.twitch.tv",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_SOOP,
+            nameRes = R.string.live_platform_soop,
+            coverRes = R.drawable.plat_soop,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://play.sooplive.co.kr/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://play.sooplive.co.kr",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_YOUTUBE,
+            nameRes = R.string.live_platform_youtube,
+            coverRes = R.drawable.plat_youtube,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.youtube.com/live/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.youtube.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_TIKTOK,
+            nameRes = R.string.live_platform_tiktok,
+            coverRes = R.drawable.plat_tiktok,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.tiktok.com/@{roomId}/live",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.tiktok.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_KICK,
+            nameRes = R.string.live_platform_kick,
+            coverRes = R.drawable.plat_kick,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://kick.com/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://kick.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_CHZZK,
+            nameRes = R.string.live_platform_chzzk,
+            coverRes = R.drawable.plat_chzzk,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://chzzk.naver.com/live/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://chzzk.naver.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_BIGO,
+            nameRes = R.string.live_platform_bigo,
+            coverRes = R.drawable.plat_bigo,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.bigo.tv/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.bigo.tv",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_LIVE17,
+            nameRes = R.string.live_platform_17live,
+            coverRes = R.drawable.plat_17live,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://17.live/en/live/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://17.live",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_LIVEME,
+            nameRes = R.string.live_platform_liveme,
+            coverRes = R.drawable.plat_liveme,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.liveme.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_SHOWROOM,
+            nameRes = R.string.live_platform_showroom,
+            coverRes = R.drawable.plat_showroom,
+            parser = LiveParserId.NONE,
+            // showroom-live.com/{id} 实测 404，只给首页
+            roomUrlTemplate = "",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.showroom-live.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_NICONICO,
+            nameRes = R.string.live_platform_niconico,
+            coverRes = R.drawable.plat_niconico,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://live.nicovideo.jp/watch/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://live.nicovideo.jp",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_PICARTO,
+            nameRes = R.string.live_platform_picarto,
+            coverRes = R.drawable.plat_picarto,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://picarto.tv/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://picarto.tv",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_TWITCASTING,
+            nameRes = R.string.live_platform_twitcasting,
+            coverRes = R.drawable.plat_twitcasting,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://twitcasting.tv/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://twitcasting.tv",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_FC2,
+            nameRes = R.string.live_platform_fc2,
+            coverRes = R.drawable.plat_fc2,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://live.fc2.com/{roomId}/",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://live.fc2.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_STEAM,
+            nameRes = R.string.live_platform_steam,
+            coverRes = R.drawable.plat_steam,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://steamcommunity.com/broadcast/watch/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://steamcommunity.com",
+        ),
+        LiveSource(
+            key = LiveHttp.PLATFORM_PANDATV,
+            nameRes = R.string.live_platform_pandatv,
+            coverRes = R.drawable.plat_pandatv,
+            parser = LiveParserId.NONE,
+            roomUrlTemplate = "https://www.pandalive.co.kr/live/play/{roomId}",
+            enabledByDefault = false,
+            tier = LiveTier.B,
+            homeUrl = "https://www.pandalive.co.kr",
         ),
     )
 
@@ -99,6 +438,9 @@ object LiveSourceRegistry {
 
     /** 房间号 → 房间页地址，未知 key 按第一个内置源处理（与旧行为一致） */
     fun roomUrl(key: String, roomId: String): String = require(key).roomUrl(roomId)
+
+    /** 是否能在站内直接播放（B 档只能跳浏览器） */
+    fun isPlayable(key: String): Boolean = require(key).playable
 
     /** 从全部源里挑出启用的那批（保持原顺序）；一条都不剩时退回全部，保证菜单永不为空 */
     fun filterEnabled(enabledKeys: Set<String>): List<LiveSource> {

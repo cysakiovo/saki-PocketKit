@@ -21,7 +21,8 @@
     <string name="live_error_huya_numeric">虎牙只支援數字房間號，例如 huya.com/441195</string>
     <string name="live_error_network">網路請求失敗，請檢查網路後重試</string>
     <string name="live_error_room_missing">房間不存在，或實況主已下播</string>
-    <string name="live_error_unsupported">暫不支援這個平台，目前支援嗶哩嗶哩、鬥魚、虎牙與直連</string>
+    <string name="live_error_unsupported">暫不支援解析這個直播連結，請在清單中選擇已登記的平台</string>
+    <string name="live_error_tier_b">該平台需要登入或私有簽章，本版無法直接播放，請在瀏覽器中開啟直播間</string>
     <string name="live_error_url_invalid">連結格式不正確，請貼上完整的直播連結</string>
     <string name="live_history_limit">最多保留 %1$d 筆</string>
     <string name="live_hot_hint">以下為範例房間，僅用於測試解析流程</string>
@@ -47,4 +48,7 @@
     <string name="live_status_offline">未開播</string>
     <string name="live_toast_favorited">已加入收藏</string>
     <string name="live_toast_unfavorited">已取消收藏</string>
+    <string name="live_player_fullscreen">全螢幕</string>
+    <string name="live_player_exit_fullscreen">退出全螢幕</string>
+    <string name="live_player_pause">暫停</string>
 </resources>

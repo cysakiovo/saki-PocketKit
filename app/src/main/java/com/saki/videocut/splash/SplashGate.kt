@@ -375,6 +375,11 @@ internal object SplashLine {
             context.resources.getStringArray(resId).filter { it.isNotBlank() }
         }
 
+        // 低概率彩蛋句单独一组，4% 概率出现
+        val rare = context.resources
+            .getStringArray(R.array.splash_lines_rare)
+            .filter { it.isNotBlank() }
+
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastLine = prefs.getString(KEY_LAST_LINE, null)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -383,7 +388,8 @@ internal object SplashLine {
             general = general,
             byPeriod = byPeriod,
             lastLine = lastLine,
-            rnd = Random(System.nanoTime())
+            rnd = Random(System.nanoTime()),
+            rare = rare
         )
         if (picked.isBlank()) {
             // 数组缺失或为空时的兜底，任何时候都不该走到这里

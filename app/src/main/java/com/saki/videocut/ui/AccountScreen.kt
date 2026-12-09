@@ -1,5 +1,6 @@
 package com.saki.videocut.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import com.saki.videocut.R
 import com.saki.videocut.UiState
 import com.saki.videocut.data.SessdataIssue
 import com.saki.videocut.data.SettingsStore
+import com.saki.videocut.live.login.BiliQrLoginDialog
 
 /**
  * 账号管理页（v1.9.0，需求见 ROADMAP 第 21 / 25 项）。
@@ -65,6 +69,8 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
     var credentialIssue by remember { mutableStateOf(settingsStore.sessdataStatus()) }
     var showSess by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
+    // B 站扫码登录弹窗（v1.9.0 新增入口，手动粘贴 SESSDATA 仍然保留）
+    var showQrLogin by remember { mutableStateOf(false) }
 
     val loggedIn = state.sessdata.isNotBlank()
 
@@ -124,6 +130,22 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
 
             item {
                 SectionCard(stringResource(R.string.account_add_section)) {
+                    // v1.9.0：扫码入口放在最上面，手动粘贴 SESSDATA 的路径保留在下方
+                    Button(
+                        onClick = { showQrLogin = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.account_qr_open))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.account_qr_open_desc),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = state.sessdata,
                         onValueChange = {
@@ -188,6 +210,19 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
                 }
             }
         }
+    }
+
+    if (showQrLogin) {
+        BiliQrLoginDialog(
+            onDismiss = { showQrLogin = false },
+            onLoggedIn = { sessdata ->
+                // 走现成的 setSessdata 落库（只收裸值），弹窗内部不再碰存储
+                vm.setSessdata(sessdata)
+                credentialIssue = settingsStore.sessdataStatus()
+                showQrLogin = false
+                Toast.makeText(context, R.string.account_qr_success, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     if (confirmRemove) {

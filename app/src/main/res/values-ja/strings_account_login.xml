@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_qr_open">bilibili QR ログイン</string>
+    <string name="account_qr_open_desc">bilibili アプリでスキャンすると認証情報が自動入力されます</string>
+    <string name="account_qr_title">QR コードをスキャンして bilibili にログイン</string>
+    <string name="account_qr_self_hint">同じ端末では自分の画面の QR コードを読み取れません。スクリーンショットを撮ってから、bilibili アプリの「スキャン → アルバム」でその画像を選んでください。</string>
+    <string name="account_qr_loading">QR コードを取得しています…</string>
+    <string name="account_qr_waiting">スキャンを待っています…</string>
+    <string name="account_qr_scanned">スキャン済み。スマホでログインを確定してください。</string>
+    <string name="account_qr_expires_in">残り %1$d 秒</string>
+    <string name="account_qr_expired">QR コードの有効期限が切れました</string>
+    <string name="account_qr_refresh">QR コードを更新</string>
+    <string name="account_qr_failed">QR コードを取得できませんでした。通信環境を確認して再試行してください。</string>
+    <string name="account_qr_retry">再試行</string>
+    <string name="account_qr_cancel">キャンセル</string>
+    <string name="account_qr_success">ログインしました</string>
+    <string name="account_qr_image_cd">ログイン用 QR コード</string>
+</resources>

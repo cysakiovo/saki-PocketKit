@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_qr_open">B站掃碼登入</string>
+    <string name="account_qr_open_desc">用嗶哩嗶哩 App 掃一掃，登入成功後自動填入憑證</string>
+    <string name="account_qr_title">掃描 QR Code 登入嗶哩嗶哩</string>
+    <string name="account_qr_self_hint">同一支手機無法掃描自己螢幕上的 QR Code：截圖後用嗶哩嗶哩 App 的「掃一掃 → 相簿」選擇這張截圖即可。</string>
+    <string name="account_qr_loading">正在取得 QR Code…</string>
+    <string name="account_qr_waiting">等待掃碼…</string>
+    <string name="account_qr_scanned">已掃碼，請在手機上確認登入</string>
+    <string name="account_qr_expires_in">QR Code 剩餘 %1$d 秒</string>
+    <string name="account_qr_expired">QR Code 已過期</string>
+    <string name="account_qr_refresh">重新整理 QR Code</string>
+    <string name="account_qr_failed">取得 QR Code 失敗，請檢查網路後重試</string>
+    <string name="account_qr_retry">重試</string>
+    <string name="account_qr_cancel">取消</string>
+    <string name="account_qr_success">已登入</string>
+    <string name="account_qr_image_cd">登入用 QR Code</string>
+</resources>

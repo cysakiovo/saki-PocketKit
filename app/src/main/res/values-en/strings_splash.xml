@@ -3,29 +3,20 @@
     <!-- S2: splash lines. general pool + six time-of-day pools, <= 60 chars each; wired in H4 only -->
     <string-array name="splash_lines_general">
         <item>What are we watching today?</item>
-        <item>Drop a link, I will take it from here</item>
-        <item>Every frame deserves to flow</item>
-        <item>A good shot deserves another pass</item>
         <item>Save it now, watch it later</item>
-        <item>Is the stream on tonight?</item>
-        <item>An empty shelf looks lonely. Fill it</item>
-        <item>No rush, take your time</item>
         <item>This part is worth keeping</item>
-        <item>A quick trim, just right</item>
-        <item>Everything you keep lives here</item>
-        <item>Saved and ready whenever</item>
         <item>If there is a link, there is a way</item>
         <item>Do not scroll past just yet</item>
         <item>A bit blurry, want it fixed?</item>
         <item>A little quiet, I can boost it</item>
-        <item>Deleted by accident? Still recoverable</item>
-        <item>Good things are worth waiting for</item>
         <item>Big file, taking it slow</item>
         <item>Today starts with one good link</item>
-        <item>Take a break, I will handle this</item>
-        <item>Not a single frame wasted</item>
-        <item>Saving slowly, no need to hurry</item>
-        <item>Think it over, I am not in a hurry</item>
+        <item>Everything is connected</item>
+        <item>So good - go share it</item>
+        <item>Pics, come to me</item>
+        <item>One more look and it pops</item>
+        <item>Be happy today too</item>
+        <item>A moment, kept in sight</item>
     </string-array>
     <string-array name="splash_lines_early_morning">
         <item>Up this early? Water first</item>
@@ -65,5 +56,8 @@
         <item>Up again? Tomorrow will hurt</item>
         <item>Long videos suit late night</item>
         <item>Still here? I will stay a while</item>
+    </string-array>
+    <string-array name="splash_lines_rare">
+        <item>The dev is no Turing fan</item>
     </string-array>
 </resources>

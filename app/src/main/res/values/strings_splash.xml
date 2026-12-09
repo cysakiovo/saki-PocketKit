@@ -3,29 +3,20 @@
     <!-- S2: 开屏短句。通用池 + 六时段池，中文每句 ≤14 字；H4 才接线，本版本不要引用 -->
     <string-array name="splash_lines_general">
         <item>今天想看点什么</item>
-        <item>链接一贴，剩下的交给我</item>
-        <item>让每一帧都再顺一点</item>
-        <item>好图值得多修两下</item>
         <item>先存下来，回头慢慢看</item>
-        <item>今晚的直播，开了吗</item>
-        <item>空着怪寂寞的，贴一个</item>
-        <item>慢慢来，我不催你</item>
         <item>这一段，值得留住</item>
-        <item>随手一剪，刚刚好</item>
-        <item>想留下的，都在这里</item>
-        <item>存好了，随时能翻</item>
         <item>有链接就有办法</item>
         <item>别急着划走，先看看</item>
         <item>画面糊了一点，修一下？</item>
         <item>声音小了点，帮你抬抬</item>
-        <item>手滑删了也不怕，能找回</item>
-        <item>好看的东西，值得等</item>
         <item>文件大，慢慢传</item>
         <item>今天的运气，从一条链接开始</item>
-        <item>你先歇会儿，这活我来</item>
-        <item>一帧一帧，都不浪费</item>
-        <item>慢慢存，不差这一会儿</item>
-        <item>想好了再点，我不着急</item>
+        <item>万物互联</item>
+        <item>这么好用的工具，快去分享</item>
+        <item>图来，图来</item>
+        <item>再多看一眼就会爆炸</item>
+        <item>今天也要开开心心的过呀</item>
+        <item>片刻，留在眼底</item>
     </string-array>
     <string-array name="splash_lines_early_morning">
         <item>起这么早，先喝口水</item>
@@ -65,5 +56,8 @@
         <item>又熬夜，明天要困的</item>
         <item>深夜适合看长一点的</item>
         <item>这个点还在，陪你一会儿</item>
+    </string-array>
+    <string-array name="splash_lines_rare">
+        <item>开发者不是图灵派!</item>
     </string-array>
 </resources>

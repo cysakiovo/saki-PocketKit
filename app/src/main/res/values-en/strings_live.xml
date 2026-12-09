@@ -21,7 +21,8 @@
     <string name="live_error_huya_numeric">Huya needs a numeric room id, for example huya.com/441195</string>
     <string name="live_error_network">Network request failed, check your connection and retry</string>
     <string name="live_error_room_missing">Room not found, or the streamer is offline</string>
-    <string name="live_error_unsupported">Unsupported platform. Bilibili, Douyu, Huya and direct URLs are supported</string>
+    <string name="live_error_unsupported">This live link cannot be resolved; pick a registered platform from the list</string>
+    <string name="live_error_tier_b">This platform needs sign-in or a private signature; playback is not supported in this version, open the room in a browser</string>
     <string name="live_error_url_invalid">Invalid link, paste a full live room URL</string>
     <string name="live_history_limit">Keeps up to %1$d entries</string>
     <string name="live_hot_hint">Sample rooms only, for testing the resolver flow</string>
@@ -47,4 +48,7 @@
     <string name="live_status_offline">Offline</string>
     <string name="live_toast_favorited">Added to favorites</string>
     <string name="live_toast_unfavorited">Removed from favorites</string>
+    <string name="live_player_fullscreen">Fullscreen</string>
+    <string name="live_player_exit_fullscreen">Exit fullscreen</string>
+    <string name="live_player_pause">Pause</string>
 </resources>

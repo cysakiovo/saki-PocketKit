@@ -6,10 +6,20 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
+import android.content.pm.ActivityInfo
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -70,6 +80,7 @@ import com.saki.videocut.R
 import com.saki.videocut.live.LiveRoom
 import com.saki.videocut.live.LiveStream
 import com.saki.videocut.live.info.LiveInfoPanel
+import kotlinx.coroutines.delay
 
 /**
  * 直播播放页（全屏覆盖）。
@@ -106,6 +117,22 @@ fun LivePlayerScreen(
     // 竖屏才显示下半部信息区；横屏 / 全屏时保持原来的整屏播放器
     val configuration = LocalConfiguration.current
     val portrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    // 全屏按钮：竖屏 → 锁横屏；横屏 → 解除方向限制（由系统决定回竖屏还是保持）
+    val toggleFullscreen: () -> Unit = {
+        activity?.requestedOrientation = if (portrait) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    // 退出播放页时必须解开方向限制，否则退出去整个 App 还卡在横屏
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
 
     val exoPlayer = remember { ExoPlayer.Builder(context).build() }
 
@@ -194,6 +221,10 @@ fun LivePlayerScreen(
                             }
                         },
                         onClose = onClose,
+                        // 竖屏：清晰度 chip 已挪到下方信息区，画面上不再叠一排按钮
+                        showQualityOverlay = false,
+                        isFullscreen = false,
+                        onToggleFullscreen = toggleFullscreen,
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
@@ -202,6 +233,12 @@ fun LivePlayerScreen(
                         room = room,
                         streams = streams,
                         selectedIndex = index,
+                        onSelectStream = { target ->
+                            if (target != index) {
+                                buffering = true
+                                index = target
+                            }
+                        },
                         onRefreshRequested = { retryToken += 1 },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -229,6 +266,8 @@ fun LivePlayerScreen(
                         }
                     },
                     onClose = onClose,
+                    isFullscreen = true,
+                    onToggleFullscreen = toggleFullscreen,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -251,14 +290,33 @@ private fun LivePlayerSurface(
     onRetry: () -> Unit,
     onSelect: (Int) -> Unit,
     onClose: () -> Unit,
+    showQualityOverlay: Boolean = true,
+    isFullscreen: Boolean = false,
+    onToggleFullscreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var playing by remember(exoPlayer) { mutableStateOf(true) }
+    // 切换线路时重新起播，播放/暂停图标跟着回到「播放中」
+    LaunchedEffect(selectedIndex) { playing = true }
+    // 横屏（独占全屏）默认不显示顶栏/清晰度/控制条：点一下画面才出现，2.6 秒后自动收起
+    var chromeVisible by remember { mutableStateOf(true) }
+    val interactionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(isFullscreen, chromeVisible) {
+        if (isFullscreen && chromeVisible) {
+            delay(2600)
+            chromeVisible = false
+        }
+    }
+    // 竖屏始终显示；横屏跟随点击状态
+    val showChrome = chromeVisible || !isFullscreen
     Box(modifier = modifier) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    useController = true
+                    // 关掉 media3 自带控制条：它的进度条会横在画面底部，直播场景没有 seek 意义
+                    // 播放/暂停与全屏改用自绘的 PlayerControlBar（右下角）
+                    useController = false
                     // 画面比例交给 PlayerView，不自己算宽高
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
@@ -268,12 +326,28 @@ private fun LivePlayerSurface(
             update = { view -> view.player = exoPlayer }
         )
 
+        // 横屏时加一层透明点击区切换控制条显隐；控件在它之后绘制，点击仍由控件优先处理
+        if (isFullscreen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null
+                    ) { chromeVisible = !chromeVisible }
+            )
+        }
+
         val fallbackTitle = stringResource(R.string.live_player_title_fallback)
-        TopOverlay(
-            title = if (room.title.isBlank()) fallbackTitle else room.title,
-            onClose = onClose,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
+        if (showChrome) {
+            TopOverlay(
+                title = if (room.title.isBlank()) fallbackTitle else room.title,
+                onClose = onClose,
+                onToggleFullscreen = onToggleFullscreen,
+                isFullscreen = isFullscreen,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
+        }
 
         if (buffering && errorRes == null) {
             CircularProgressIndicator(
@@ -293,7 +367,22 @@ private fun LivePlayerSurface(
             )
         }
 
-        if (streams.size > 1) {
+        if (showChrome) {
+            PlayerControlBar(
+                playing = playing,
+                isFullscreen = isFullscreen,
+                onTogglePlay = {
+                    playing = !playing
+                    exoPlayer.playWhenReady = playing
+                },
+                onToggleFullscreen = onToggleFullscreen,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 8.dp, bottom = 8.dp)
+            )
+        }
+
+        if (streams.size > 1 && showQualityOverlay && showChrome) {
             QualitySwitcher(
                 streams = streams,
                 selected = selectedIndex,
@@ -307,31 +396,90 @@ private fun LivePlayerSurface(
 }
 
 @Composable
-private fun TopOverlay(title: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun TopOverlay(
+    title: String,
+    onClose: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    isFullscreen: Boolean,
+    modifier: Modifier = Modifier
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            // 渐变遮罩：只压暗顶部一条，不再用整块不透明条盖住画面
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent)
+                )
+            )
+            .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.live_player_back),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = Color.White
             )
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(end = 12.dp)
+                .padding(end = 4.dp)
         )
+        // 用户明确要求「给播放器加个横屏按钮」，顶栏右侧固定放一个，任何屏幕方向都在原位
+        IconButton(onClick = onToggleFullscreen) {
+            Icon(
+                imageVector = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                contentDescription = stringResource(
+                    if (isFullscreen) R.string.live_player_exit_fullscreen else R.string.live_player_fullscreen
+                ),
+                tint = Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlBar(
+    playing: Boolean,
+    isFullscreen: Boolean,
+    onTogglePlay: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black.copy(alpha = 0.42f))
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onTogglePlay, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(
+                    if (playing) R.string.live_player_pause else R.string.live_action_play
+                ),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                contentDescription = stringResource(
+                    if (isFullscreen) R.string.live_player_exit_fullscreen else R.string.live_player_fullscreen
+                ),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 

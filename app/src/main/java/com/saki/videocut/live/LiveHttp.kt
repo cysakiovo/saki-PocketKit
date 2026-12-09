@@ -19,6 +19,43 @@ internal object LiveHttp {
     const val PLATFORM_HUYA = "huya"
     const val PLATFORM_DIRECT = "direct"
 
+    /* ---- B 档平台 key（只做入口与跳转，没有站内解析器） ---- */
+
+    // 国内 15 站
+    const val PLATFORM_DOUYIN = "douyin"
+    const val PLATFORM_KUAISHOU = "kuaishou"
+    const val PLATFORM_YY = "yy"
+    const val PLATFORM_NETEASECC = "neteasecc"
+    const val PLATFORM_ACFUN = "acfun"
+    const val PLATFORM_MAOYIN = "maoyin"
+    const val PLATFORM_INKE = "inke"
+    const val PLATFORM_KILAKILA = "kilakila"
+    const val PLATFORM_XIAOHONGSHU = "xiaohongshu"
+    const val PLATFORM_WEIBO = "weibo"
+    const val PLATFORM_JD = "jd"
+    const val PLATFORM_KUGOU = "kugou"
+    const val PLATFORM_BAIDU = "baidu"
+    const val PLATFORM_LIUJIANFANG = "liujianfang"
+    const val PLATFORM_LOOK = "look"
+
+    // 海外 16 站
+    const val PLATFORM_TWITCH = "twitch"
+    const val PLATFORM_SOOP = "soop"
+    const val PLATFORM_YOUTUBE = "youtube"
+    const val PLATFORM_TIKTOK = "tiktok"
+    const val PLATFORM_KICK = "kick"
+    const val PLATFORM_CHZZK = "chzzk"
+    const val PLATFORM_BIGO = "bigo"
+    const val PLATFORM_LIVE17 = "17live"
+    const val PLATFORM_LIVEME = "liveme"
+    const val PLATFORM_SHOWROOM = "showroom"
+    const val PLATFORM_NICONICO = "niconico"
+    const val PLATFORM_PICARTO = "picarto"
+    const val PLATFORM_TWITCASTING = "twitcasting"
+    const val PLATFORM_FC2 = "fc2"
+    const val PLATFORM_STEAM = "steam"
+    const val PLATFORM_PANDATV = "pandatv"
+
     const val BILI_REFERER = "https://live.bilibili.com/"
     const val DOUYU_REFERER = "https://www.douyu.com/"
     const val HUYA_REFERER = "https://www.huya.com/"

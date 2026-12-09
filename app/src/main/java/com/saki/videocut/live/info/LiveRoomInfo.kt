@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.saki.videocut.R
 import com.saki.videocut.live.LiveHttp
 import com.saki.videocut.live.LiveRoom
+import com.saki.videocut.live.source.LiveSourceRegistry
 
 /**
  * 直播播放页下半部信息区的展示数据。
@@ -59,12 +60,9 @@ data class LiveRoomInfo(
     }
 }
 
-/** 平台文字标识：只用已有的四语言字符串，未知平台给「未知」。 */
+/** 平台文字标识：按注册表登记的平台名走，直链与未知平台给兜底文案。 */
 @StringRes
-fun platformLabelRes(platform: String): Int = when (platform) {
-    LiveHttp.PLATFORM_BILIBILI -> R.string.live_platform_bilibili
-    LiveHttp.PLATFORM_DOUYU -> R.string.live_platform_douyu
-    LiveHttp.PLATFORM_HUYA -> R.string.live_platform_huya
+fun platformLabelRes(platform: String): Int = LiveSourceRegistry.byKey(platform)?.nameRes ?: when (platform) {
     LiveHttp.PLATFORM_DIRECT -> R.string.live_platform_direct
     else -> R.string.live_platform_unknown
 }

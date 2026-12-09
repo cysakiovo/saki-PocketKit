@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
         const val SPLASH_KEEP_MS = SplashTimeline.SYSTEM_HANDOFF_MS
 
         /** 系统开屏图标的退出淡出时长。 */
-        const val SYSTEM_EXIT_FADE_MS = 180L
+        const val SYSTEM_EXIT_FADE_MS = 100L
     }
 
     private fun applyImmersive() {
