@@ -68,3 +68,14 @@
 - CHANGELOG 结构（C §3.6 版本一致性）: 原有两个重复小节（## Unreleased 与 ## 1.8.0（2026-12-09））已合并为单一 1.8.0，把「QQ 群验证名待用户确认」「更新资源名仍用 saki-VideoCut- 前缀」并入改名小节，补「开屏动画」条目，末尾加「**留到 v1.9.0**」小节（图层引擎、开屏完整动画、可收起侧边栏）。现 186 行。
 - APK 体积增量（C §4「100KB 级」）: 本机无法判定。ci-artifacts 分支只有 debug 包（apk/ddabfd5-debug.apk 与 apk/app-debug.apk，各 46.33 MB），debug 带调试符号且 minify 关闭，与 1.7.0 release 不可比。需发布负责人用 release 包与 1.7.0 release 包对比。
 - 动画时长（C §4「选中态 ≤200ms」）: 图标配色 animateColorAsState 160ms、指示器 spring(DampingRatioNoBouncy) 满足；ui/AppShell.kt:175-183 模式切换的 320/240ms 是转场动画（H1 所有，非选中态），不改，仅记录。
+
+## 补记三：纯 JVM 单测复跑与文案/合规修补（本轮）
+
+- 单元测试不再只靠 CI：用 gradle 8.9 自带的 kotlin-compiler-embeddable-1.9.23.jar 直接编译 6 个主源文件 + 4 个测试类 + 自建 R 桩，产物在 /tmp/ktv18，编译 0 error 0 warning。结果：SplashLinePickerTest 21、EggLinesTest 10、BatchRenameTest 25、OverlayMathTest 20，共 76 用例全通过（java -cp ... org.junit.runner.JUnitCore，cwd = 仓库根，因为测试按相对路径读 values/*.xml）。
+- 负对照（证明不是空跑）：把 cwd 换成 /tmp 重跑 SplashLinePickerTest 立刻 4 条失败，原文 `java.lang.AssertionError: resource not found: values/strings_splash.xml, tried [/tmp/values/strings_splash.xml, /tmp/src/main/res/values/strings_splash.xml, /tmp/app/src/main/res/values/strings_splash.xml, /tmp/../app/src/main/res/values/strings_splash.xml]`，结果 `Tests run: 21, Failures: 4` —— 说明那 4 个用例确实在读仓库里的真实 XML 校验句数与去重。
+- 纯 JVM 编译没有踩 Android 依赖：4 个测试类只 import org.junit.Assert.*、java.io.File、kotlin.random.Random；OverlayMathTest 依赖的 PresetLayer 来自 photo/model/OverlayPreset.kt 的纯 data class；SplashLinePickerTest 完全不引用 R。启动器需要把 kotlin-stdlib / trove4j / annotations / kotlin-reflect / kotlin-script-runtime / kotlin-daemon-embeddable 放进 `java -cp`（只给单 jar 会 NoClassDefFoundError: kotlin/jvm/internal/Intrinsics；缺 trove4j 会 NoClassDefFoundError: gnu/trove/THashMap），而编译器 `-cp` 参数里只放 stdlib+junit+hamcrest。
+- R 桩核对顺带查出一个易误判点：`splash_line_default` 与 `splash_logo_content_description` 不在 values/strings_splash.xml，而在 strings_splash_ui.xml:9-10（四语言齐全）；values/strings_splash.xml 里 `<string name=` 计数为 0，只有 7 个 `<string-array>`（general 池 24 句）。egg 的 12 个键在 strings_egg.xml 四语言 12/12 齐全，缺失 0。
+- 文案修补：values-ja 与 values-zh-rTW 的 strings_player.xml 各补 29 个 1.7.0 遗留的 editor_* 键（4d2aacc），补后四语言 real gaps 归零，仅剩 app_name 与 4 个 mode_*_title（均 translatable="false"，属预期）。
+- 合规表述：四语言 `dialog_security_body` 首句「仅供学习交流与技术研究使用」改为「按 GPL-3.0 授权发布……（含商业用途）」（31f2424），与 DECISIONS.md D-42 的 GPL-3.0-only 一致；源码里已无该句式。
+- 文档与新四模式结构脱节处已修（4f3fd05）：CONTRIBUTING.md 标题与翻译流程（原以已删的 strings_tools.xml 为例）、SECURITY.md 标题与进群验证名、docs/developer-guide.md 的 ToolsScreen 行 / strings 清单 / 版本号 / 「1.0.0（在途）」、docs/tools-audit.md 第 1 条状态。
+- 仍需他人决策：① 21 处 SPDX 头写 GPL-3.0-or-later，与 D-42 的 GPL-3.0-only 口径不一（只影响文档表述，不建议改文件头）；② 鸣谢四处（应用内 Thanks / README 表 / THIRD_PARTY_LICENSES / BORROWED）条数口径需统一；③ 应用内是否需随包提供 GPL 全文（当前 assets/ 只有 enhance/）。
