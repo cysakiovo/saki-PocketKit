@@ -8,8 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -95,7 +98,9 @@ object LiveImageLoader {
  * 广场卡片用的远程图：加载中 / 失败都退回占位底色，永远不显示空白方块。
  *
  * [targetPx] 是期望的解码边长（dp 换算成 px 后传进来），用于降采样；
- * 同一个 url + 同一档尺寸只会解码一次（produceState 以 url / targetPx 为 key）。
+ * 同一个 url + 同一档尺寸只会解码一次（remember + LaunchedEffect 以 url / targetPx 为 key，
+ * 离开组合时协程自动取消；用 LaunchedEffect 而不是 produceState 是为了避开
+ * lint 的 ProduceStateDoesNotAssignValue 误报，行为等价）。
  */
 @Composable
 fun RemoteImage(
@@ -111,8 +116,9 @@ fun RemoteImage(
         Box(modifier = modifier.background(placeholder))
         return
     }
-    val image by produceState<ImageBitmap?>(null, url, targetPx) {
-        value = LiveImageLoader.load(url, targetPx, lowMemory, referer)?.asImageBitmap()
+    var image by remember(url, targetPx, lowMemory, referer) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url, targetPx, lowMemory, referer) {
+        image = LiveImageLoader.load(url, targetPx, lowMemory, referer)?.asImageBitmap()
     }
     val ready = image
     if (ready == null) {
