@@ -4,8 +4,11 @@ package com.saki.videocut.photoeditor.exif
 
 import android.content.Context
 import android.net.Uri
-import com.saki.videocut.photoeditor.decode.ImageSizeProbe
 import androidx.exifinterface.media.ExifInterface
+// S6：方向换算走纯函数 ExifGeometry（可 JVM 单测），这里只负责把原始尺寸与方向拼起来
+import com.saki.videocut.photo.core.ExifGeometry
+import com.saki.videocut.photo.core.ImgSize
+import com.saki.videocut.photoeditor.decode.ImageSizeProbe
 import java.io.File
 
 /** 一条可展示的 EXIF 记录。[editable] 为 false 的标签（位置）不在编辑器里开放改写。 */
@@ -301,6 +304,21 @@ object ExifTools {
         }
         destination.saveAttributes()
         copied
+    }
+
+    /**
+     * 按 EXIF 方向换算后的"显示尺寸"（转正后宽高）。
+     *
+     * 相册缩略图、比对画布都需要它：解码器给的 outWidth/outHeight 是存储尺寸，
+     * 竖拍照片（Orientation 6/8）不换算就会画成躺倒的。
+     * 尺寸与方向的组合逻辑在 [ExifGeometry.effectiveSize]，可纯 JVM 单测。
+     *
+     * @return 转正后尺寸；读不到尺寸（流打不开 / 解码失败）时返回 null
+     */
+    fun effectiveSize(context: Context, uri: Uri): ImgSize? {
+        val raw = ImageSizeProbe.probe(context, uri) ?: return null
+        val orientation = orientation(context, uri)
+        return ExifGeometry.effectiveSize(raw.width, raw.height, orientation)
     }
 
     private fun <T> withExif(context: Context, uri: Uri, block: (ExifInterface) -> T): T? {
