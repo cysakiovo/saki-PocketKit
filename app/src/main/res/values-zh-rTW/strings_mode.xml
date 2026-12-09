@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S0: 四模式契约文案 -->
+    <string name="mode_video_desc">影片模式</string>
+    <string name="mode_file_desc">檔案模式</string>
+    <string name="mode_live_desc">直播模式</string>
+    <string name="mode_photo_desc">圖片模式</string>
+    <string name="mode_icon_hint">切換模式</string>
+    <string name="mode_placeholder">此模式正在開發中</string>
+    <string name="tab_video_home">首頁</string>
+    <string name="tab_video_local">本機</string>
+    <string name="tab_video_history">歷史</string>
+    <string name="tab_file_extract">擷取</string>
+    <string name="tab_file_download">下載</string>
+    <string name="tab_file_history">歷史</string>
+    <string name="tab_live_discover">探索</string>
+    <string name="tab_live_favorite">收藏</string>
+    <string name="tab_live_history">歷史</string>
+    <string name="tab_photo_gallery">圖庫</string>
+    <string name="tab_photo_edit">編輯</string>
+    <string name="tab_photo_batch">批次</string>
+</resources>

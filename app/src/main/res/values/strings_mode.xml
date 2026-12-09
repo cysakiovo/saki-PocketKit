@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S0: 四模式契约文案 -->
+    <string name="mode_video_title" translatable="false">VideoCut</string>
+    <string name="mode_file_title" translatable="false">FileGet</string>
+    <string name="mode_live_title" translatable="false">Livehub</string>
+    <string name="mode_photo_title" translatable="false">PicLab</string>
+    <string name="mode_video_desc">视频模式</string>
+    <string name="mode_file_desc">文件模式</string>
+    <string name="mode_live_desc">直播模式</string>
+    <string name="mode_photo_desc">图片模式</string>
+    <string name="mode_icon_hint">切换模式</string>
+    <string name="mode_placeholder">该模式正在开发中</string>
+    <string name="tab_video_home">首页</string>
+    <string name="tab_video_local">本地</string>
+    <string name="tab_video_history">历史</string>
+    <string name="tab_file_extract">提取</string>
+    <string name="tab_file_download">下载</string>
+    <string name="tab_file_history">历史</string>
+    <string name="tab_live_discover">发现</string>
+    <string name="tab_live_favorite">收藏</string>
+    <string name="tab_live_history">历史</string>
+    <string name="tab_photo_gallery">图库</string>
+    <string name="tab_photo_edit">修图</string>
+    <string name="tab_photo_batch">批量</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S0: 四模式契约文案 -->
+    <string name="mode_video_desc">動画モード</string>
+    <string name="mode_file_desc">ファイルモード</string>
+    <string name="mode_live_desc">ライブモード</string>
+    <string name="mode_photo_desc">画像モード</string>
+    <string name="mode_icon_hint">モードを切り替え</string>
+    <string name="mode_placeholder">このモードは準備中です</string>
+    <string name="tab_video_home">ホーム</string>
+    <string name="tab_video_local">ローカル</string>
+    <string name="tab_video_history">履歴</string>
+    <string name="tab_file_extract">抽出</string>
+    <string name="tab_file_download">ダウンロード</string>
+    <string name="tab_file_history">履歴</string>
+    <string name="tab_live_discover">発見</string>
+    <string name="tab_live_favorite">お気に入り</string>
+    <string name="tab_live_history">履歴</string>
+    <string name="tab_photo_gallery">ギャラリー</string>
+    <string name="tab_photo_edit">編集</string>
+    <string name="tab_photo_batch">一括</string>
+</resources>

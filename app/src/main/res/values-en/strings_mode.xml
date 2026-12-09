@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S0: 四模式契约文案 -->
+    <string name="mode_video_desc">Video mode</string>
+    <string name="mode_file_desc">File mode</string>
+    <string name="mode_live_desc">Live mode</string>
+    <string name="mode_photo_desc">Photo mode</string>
+    <string name="mode_icon_hint">Switch mode</string>
+    <string name="mode_placeholder">This mode is under construction</string>
+    <string name="tab_video_home">Home</string>
+    <string name="tab_video_local">Local</string>
+    <string name="tab_video_history">History</string>
+    <string name="tab_file_extract">Extract</string>
+    <string name="tab_file_download">Download</string>
+    <string name="tab_file_history">History</string>
+    <string name="tab_live_discover">Discover</string>
+    <string name="tab_live_favorite">Favorites</string>
+    <string name="tab_live_history">History</string>
+    <string name="tab_photo_gallery">Gallery</string>
+    <string name="tab_photo_edit">Edit</string>
+    <string name="tab_photo_batch">Batch</string>
+</resources>
