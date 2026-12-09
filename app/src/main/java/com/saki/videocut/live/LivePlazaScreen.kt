@@ -86,6 +86,7 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
 
     // 直播源清单存在独立的 SharedPreferences 里（LiveSourceStore）。这里必须同步初始化，
     // 否则首帧会先按“全部启用”的默认值渲染，再闪一下。
+    // lint：remember 不能返回 Unit（RememberReturnType），让 init 返回自身即可
     remember(context) { LiveSourceStore.init(context.applicationContext) }
     var sourceRevision by remember { mutableIntStateOf(0) }
     val enabledSources = remember(sourceRevision) { LiveSourceStore.enabledSources() }

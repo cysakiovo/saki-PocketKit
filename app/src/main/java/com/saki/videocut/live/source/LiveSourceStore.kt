@@ -25,10 +25,11 @@ object LiveSourceStore {
 
     /** 进直播页之前调一次即可，重复调用无副作用 */
     @Synchronized
-    fun init(context: Context) {
+    fun init(context: Context): LiveSourceStore {
         if (prefs == null) {
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         }
+        return this
     }
 
     /** 已启用的源，顺序与 [LiveSourceRegistry.all] 一致，且保证至少一条 */
