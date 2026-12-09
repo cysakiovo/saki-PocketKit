@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S3: イースターエッグの文言（ストレートな表現、ネタなし） -->
+    <string name="egg_compress_progress">圧縮しています…</string>
+    <string name="egg_loading">起動しています…</string>
+    <string name="egg_frame_rate_setting">フレームレートを選択</string>
+    <string name="egg_parse_fail_a">リンクを解析できません</string>
+    <string name="egg_parse_fail_b">リンクが壊れています</string>
+    <string name="egg_paste_empty">リンクを貼り付けてください</string>
+    <string name="egg_link_too_long">リンクが長すぎます</string>
+    <string name="egg_batch_running">バッチ処理中です</string>
+    <string name="egg_favorites_empty">お気に入りはまだありません</string>
+    <string name="egg_video_list_empty">まだ何もありません</string>
+    <string name="egg_video_not_found">動画が見つかりません</string>
+    <string name="egg_live_mode_enter">ライブモードを開始</string>
+</resources>

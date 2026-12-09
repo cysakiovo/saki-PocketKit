@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S2: 起動画面のひとこと。汎用プール + 時間帯別プール、各 28 文字以内。配線は H4 -->
+    <string-array name="splash_lines_general">
+        <item>今日は何を見ますか</item>
+        <item>リンクを貼れば、あとは任せて</item>
+        <item>すべてのフレームを滑らかに</item>
+        <item>いい一枚は、もうひと手間</item>
+        <item>今は保存して、あとでゆっくり</item>
+        <item>今夜の配信、もう見た？</item>
+        <item>空っぽも寂しいので、ひとつ</item>
+        <item>ゆっくりでいいよ、急がない</item>
+        <item>この場面、残しておきたい</item>
+        <item>さっと切って、ちょうどいい</item>
+        <item>残したいものは、ここに</item>
+        <item>保存済み、いつでもどうぞ</item>
+        <item>リンクさえあれば、なんとかなる</item>
+        <item>まだ行かないで、ちょっと見て</item>
+        <item>少しぼやけてる、直す？</item>
+        <item>音が小さい、少し上げようか</item>
+        <item>誤って消しても、取り戻せる</item>
+        <item>いいものは、待つ価値がある</item>
+        <item>大きいファイル、ゆっくり送る</item>
+        <item>今日の運は、一本のリンクから</item>
+        <item>少し休んで、こちらでやります</item>
+        <item>一フレームずつ、無駄にしない</item>
+        <item>ゆっくり保存、急がなくていい</item>
+        <item>決めてから押して、待ってる</item>
+    </string-array>
+    <string-array name="splash_lines_early_morning">
+        <item>早起きですね、まず水を</item>
+        <item>おはよう、今日も無理せず</item>
+        <item>朝の光は、いちばん綺麗</item>
+        <item>朝から何か見たいの？</item>
+        <item>おはよう、ゆっくりでいい</item>
+    </string-array>
+    <string-array name="splash_lines_morning">
+        <item>おはよう、まずは仕事から</item>
+        <item>この時間、少し息抜きも</item>
+        <item>午前の仕事、ひとつずつ</item>
+        <item>出勤したら、まず保存</item>
+    </string-array>
+    <string-array name="splash_lines_noon">
+        <item>お昼です、まずはごはん</item>
+        <item>ごはんのお伴に何か一本</item>
+        <item>昼休み、長居はほどほど</item>
+        <item>こんにちは、少し休んで</item>
+    </string-array>
+    <string-array name="splash_lines_afternoon">
+        <item>午後ですね、目を覚まそう</item>
+        <item>一番眠い時間、短いので</item>
+        <item>こんにちは、進んでる？</item>
+        <item>息抜きの時間です</item>
+    </string-array>
+    <string-array name="splash_lines_evening">
+        <item>こんばんは、お疲れさま</item>
+        <item>帰ったら、ゆっくり見て</item>
+        <item>夜の光は、編集向き</item>
+        <item>この時間は、こもって見る</item>
+        <item>暗くなった、早めに切り上げて</item>
+    </string-array>
+    <string-array name="splash_lines_late_night">
+        <item>まだ起きてる？こちらも</item>
+        <item>夜更け、音は小さめに</item>
+        <item>また夜更かし、明日つらいよ</item>
+        <item>深夜は長めの一本</item>
+        <item>まだいるの、少し付き合う</item>
+    </string-array>
+</resources>

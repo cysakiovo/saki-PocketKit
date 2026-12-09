@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S3: easter-egg text (plain wording, no memes) -->
+    <string name="egg_compress_progress">Compressing…</string>
+    <string name="egg_loading">Starting up…</string>
+    <string name="egg_frame_rate_setting">Pick your frame rate</string>
+    <string name="egg_parse_fail_a">Cannot parse this link</string>
+    <string name="egg_parse_fail_b">The link looks broken</string>
+    <string name="egg_paste_empty">Paste a link to begin</string>
+    <string name="egg_link_too_long">That link is too long</string>
+    <string name="egg_batch_running">Batch in progress</string>
+    <string name="egg_favorites_empty">No favorites yet</string>
+    <string name="egg_video_list_empty">Nothing here yet</string>
+    <string name="egg_video_not_found">Video not found</string>
+    <string name="egg_live_mode_enter">Live mode ready</string>
+</resources>

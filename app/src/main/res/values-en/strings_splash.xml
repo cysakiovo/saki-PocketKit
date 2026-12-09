@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S2: splash lines. general pool + six time-of-day pools, <= 60 chars each; wired in H4 only -->
+    <string-array name="splash_lines_general">
+        <item>What are we watching today?</item>
+        <item>Drop a link, I will take it from here</item>
+        <item>Every frame deserves to flow</item>
+        <item>A good shot deserves another pass</item>
+        <item>Save it now, watch it later</item>
+        <item>Is the stream on tonight?</item>
+        <item>An empty shelf looks lonely. Fill it</item>
+        <item>No rush, take your time</item>
+        <item>This part is worth keeping</item>
+        <item>A quick trim, just right</item>
+        <item>Everything you keep lives here</item>
+        <item>Saved and ready whenever</item>
+        <item>If there is a link, there is a way</item>
+        <item>Do not scroll past just yet</item>
+        <item>A bit blurry, want it fixed?</item>
+        <item>A little quiet, I can boost it</item>
+        <item>Deleted by accident? Still recoverable</item>
+        <item>Good things are worth waiting for</item>
+        <item>Big file, taking it slow</item>
+        <item>Today starts with one good link</item>
+        <item>Take a break, I will handle this</item>
+        <item>Not a single frame wasted</item>
+        <item>Saving slowly, no need to hurry</item>
+        <item>Think it over, I am not in a hurry</item>
+    </string-array>
+    <string-array name="splash_lines_early_morning">
+        <item>Up this early? Water first</item>
+        <item>Morning, take it easy today</item>
+        <item>Morning light films best</item>
+        <item>Something to watch already?</item>
+        <item>Good morning, no rush</item>
+    </string-array>
+    <string-array name="splash_lines_morning">
+        <item>Morning, work first</item>
+        <item>A little break is fine too</item>
+        <item>One task at a time</item>
+        <item>Just got in? Save something</item>
+    </string-array>
+    <string-array name="splash_lines_noon">
+        <item>Noon already, go eat</item>
+        <item>Something to watch with lunch</item>
+        <item>Keep the break short</item>
+        <item>Good noon, take a rest</item>
+    </string-array>
+    <string-array name="splash_lines_afternoon">
+        <item>Afternoon slump? Wake up a bit</item>
+        <item>Sleepiest hour, watch something short</item>
+        <item>Afternoon, how is it going</item>
+        <item>Break time, officially</item>
+    </string-array>
+    <string-array name="splash_lines_evening">
+        <item>Evening, you made it through</item>
+        <item>Home now, take your time</item>
+        <item>Good light for editing tonight</item>
+        <item>Perfect hour to curl up and watch</item>
+        <item>Dark out, wrap it up early</item>
+    </string-array>
+    <string-array name="splash_lines_late_night">
+        <item>Still up? Me too</item>
+        <item>Late now, keep it quiet</item>
+        <item>Up again? Tomorrow will hurt</item>
+        <item>Long videos suit late night</item>
+        <item>Still here? I will stay a while</item>
+    </string-array>
+</resources>

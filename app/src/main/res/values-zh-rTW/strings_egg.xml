@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S3: 彩蛋文案（繁中 = 梗版本） -->
+    <string name="egg_compress_progress">正在二維化…</string>
+    <string name="egg_loading">行星發動機點火</string>
+    <string name="egg_frame_rate_setting">幀率由我不由天</string>
+    <string name="egg_parse_fail_a">臣妾做不到啊</string>
+    <string name="egg_parse_fail_b">真相只有一個，連結壞了</string>
+    <string name="egg_paste_empty">萬事俱備，只欠連結</string>
+    <string name="egg_link_too_long">額滴神啊，這麼長！</string>
+    <string name="egg_batch_running">影分身之術，開工</string>
+    <string name="egg_favorites_empty">收藏夾是你的大祕寶</string>
+    <string name="egg_video_list_empty">天命人，這裡還空著</string>
+    <string name="egg_video_not_found">超脫三界之外，不在五行之中</string>
+    <string name="egg_live_mode_enter">任意門已開啟</string>
+</resources>
