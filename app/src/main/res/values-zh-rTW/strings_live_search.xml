@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播搜索文案；四语言键集必须完全一致（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_search_placeholder">搜尋主播 / 房間 / 分區</string>
+    <string name="live_search_unsupported">該平台暫不支援搜尋</string>
+    <string name="live_search_clear">清除搜尋</string>
+    <string name="live_search_area">分區</string>
+    <string name="live_search_area_title">選擇分區（%1$s）</string>
+    <string name="live_search_area_loading">正在載入分區…</string>
+    <string name="live_search_area_error">分區載入失敗，點此重試</string>
+    <string name="live_search_area_empty">該平台暫無可用分區</string>
+    <string name="live_search_loading">正在搜尋…</string>
+    <string name="live_search_empty">找不到相關直播間</string>
+    <string name="live_search_error_generic">搜尋失敗，請稍後再試</string>
+    <string name="live_search_error_busy">平台限制了請求頻率，請稍後再試</string>
+</resources>

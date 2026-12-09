@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播搜索文案；四语言键集必须完全一致（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_search_placeholder">Search streamers, rooms or areas</string>
+    <string name="live_search_unsupported">Searching is not supported on this platform</string>
+    <string name="live_search_clear">Clear search</string>
+    <string name="live_search_area">Areas</string>
+    <string name="live_search_area_title">Choose an area (%1$s)</string>
+    <string name="live_search_area_loading">Loading areas…</string>
+    <string name="live_search_area_error">Failed to load areas, tap to retry</string>
+    <string name="live_search_area_empty">No areas available on this platform</string>
+    <string name="live_search_loading">Searching…</string>
+    <string name="live_search_empty">No matching live rooms</string>
+    <string name="live_search_error_generic">Search failed, please try again later</string>
+    <string name="live_search_error_busy">The platform is rate limiting requests, please try again later</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播搜索文案；四语言键集必须完全一致（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_search_placeholder">配信者・ルーム・カテゴリを検索</string>
+    <string name="live_search_unsupported">このプラットフォームは検索に対応していません</string>
+    <string name="live_search_clear">検索をクリア</string>
+    <string name="live_search_area">カテゴリ</string>
+    <string name="live_search_area_title">カテゴリを選択（%1$s）</string>
+    <string name="live_search_area_loading">カテゴリを読み込み中…</string>
+    <string name="live_search_area_error">カテゴリの読み込みに失敗しました。タップして再試行</string>
+    <string name="live_search_area_empty">このプラットフォームに利用可能なカテゴリはありません</string>
+    <string name="live_search_loading">検索中…</string>
+    <string name="live_search_empty">一致する配信ルームが見つかりません</string>
+    <string name="live_search_error_generic">検索に失敗しました。しばらくしてから再試行してください</string>
+    <string name="live_search_error_busy">リクエストが制限されています。しばらくしてから再試行してください</string>
+</resources>

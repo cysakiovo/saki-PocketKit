@@ -1,5 +1,7 @@
 package com.saki.videocut.live
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -58,11 +60,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
+import com.saki.videocut.live.search.LiveAreaDialog
+import com.saki.videocut.live.search.LiveSearchApi
+import com.saki.videocut.live.search.LiveSearchBar
+import com.saki.videocut.live.search.LiveSearchResults
+import com.saki.videocut.live.search.LiveSearchState
 import com.saki.videocut.live.source.LiveSource
 import com.saki.videocut.live.source.LiveSourceRegistry
 import com.saki.videocut.live.source.LiveSourceStore
@@ -105,6 +113,25 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
     var pasteOpen by rememberSaveable { mutableStateOf(false) }
 
     val platform = remember(platformKey) { LiveSourceRegistry.require(platformKey) }
+    // B 档平台的浏览器入口：优先平台首页，没写首页时退回房间页模板（去掉房间号）的样子
+    val platformHome = remember(platform) { platform.homeUrl.ifBlank { platform.roomUrl("") } }
+
+    // 站内搜索：只对当前选中的 A 档源生效；B 档平台不发请求，只提示不支持。
+    // searchTarget 由输入框文本和已选分区共同决定，二者任一变化都会让下面的 effect 重跑。
+    val search = remember(scope) { LiveSearchState(scope) }
+    val searchTarget = search.target()
+
+    // 必须先同步平台，否则换源后的第一次检索还会带着旧平台的过滤条件
+    LaunchedEffect(platformKey) { search.syncPlatform(platformKey) }
+
+    LaunchedEffect(platformKey, searchTarget, search.reloadToken) {
+        if (searchTarget == null || !LiveSearchApi.supports(platformKey)) {
+            search.clearResults()
+            return@LaunchedEffect
+        }
+        // 内部自己做 320ms 防抖 + 取消上一次请求（分区点击则立即发）
+        search.runFirstPage(platformKey, searchTarget)
+    }
 
     // 当前源被停用（管理面板里关掉，或存档里只剩别的源）时，自动回退到第一个启用的源
     LaunchedEffect(enabledSources) {
@@ -123,6 +150,11 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
         nextPage = 2
         failed = false
         endReached = false
+        // B 档平台没有站内列表接口：不发请求，直接把空态交给下面的提示卡
+        if (!platform.playable) {
+            loading = false
+            return@LaunchedEffect
+        }
         loading = true
         val result = fetchPage(platformKey, 1)
         loading = false
@@ -138,6 +170,7 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
 
     fun loadMore() {
         if (loading || failed || endReached) return
+        if (!platform.playable) return
         val page = nextPage
         val target = platformKey
         loading = true
@@ -184,6 +217,20 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
 
     fun open(card: LiveCard) = openSource(card.roomId, card.sourceUrl)
 
+    /** B 档平台的播放动作：交给系统浏览器，站内不碰它的私有接口。 */
+    fun openInBrowser() {
+        val target = platformHome
+        if (target.isBlank()) {
+            Toast.makeText(context, context.getString(R.string.live_plaza_open_failed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+        } catch (e: Exception) {
+            Toast.makeText(context, context.getString(R.string.live_plaza_open_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -222,10 +269,31 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 16.dp, bottom = 2.dp),
-            horizontalArrangement = Arrangement.End,
+                .padding(start = 16.dp, end = 16.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 搜索框占满左侧剩余宽度：weight 保证竖屏不会被右侧两个按钮挤成一条缝
+            LiveSearchBar(
+                state = search,
+                enabled = platform.playable,
+                modifier = Modifier.weight(1f)
+            )
+            // 分区入口：点开选平台分区，等于按分区浏览
+            TextButton(
+                onClick = { search.openAreaDialog() },
+                enabled = platform.playable,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.live_search_area),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (platform.playable) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
             // 次要入口：平台解决不了的 m3u8 / flv 直链
             TextButton(
                 onClick = { pasteOpen = true },
@@ -237,6 +305,14 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        if (search.areaDialogOpen) {
+            LiveAreaDialog(
+                state = search,
+                platformName = stringResource(platform.nameRes),
+                onDismiss = { search.closeAreaDialog() }
+            )
         }
 
         if (pasteOpen) {
@@ -270,6 +346,17 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
 
         Box(modifier = Modifier.fillMaxSize()) {
             when {
+                // 搜索激活时整块换成搜索结果；清空输入 / 换平台后自动退回发现页
+                search.active -> LiveSearchResults(
+                    state = search,
+                    onOpen = { open(it) }
+                )
+
+                !platform.playable -> TierBNotice(
+                    source = platform,
+                    onOpenBrowser = { openInBrowser() }
+                )
+
                 cards.isEmpty() && failed -> PlazaError(
                     message = stringResource(R.string.live_plaza_error_load),
                     action = stringResource(R.string.live_plaza_retry),
@@ -422,7 +509,12 @@ private fun SourceSelector(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stringResource(item.nameRes),
+                            // B 档没有站内播放链路，菜单里先标出来，免得用户选了才发现只能跳转
+                            text = if (item.playable) {
+                                stringResource(item.nameRes)
+                            } else {
+                                stringResource(item.nameRes) + " · " + stringResource(R.string.live_source_tier_b_tag)
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                     },
@@ -525,7 +617,7 @@ private fun LiveSourceManageDialog(
 /* ---------------------------------------------------------------- 卡片 */
 
 @Composable
-private fun LivePlazaCard(card: LiveCard, onClick: () -> Unit) {
+internal fun LivePlazaCard(card: LiveCard, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -607,7 +699,7 @@ private fun formatOnline(value: Long): String = when {
 /* -------------------------------------------------------------- 页脚 / 状态 */
 
 @Composable
-private fun PlazaFooter(
+internal fun PlazaFooter(
     loading: Boolean,
     failed: Boolean,
     endReached: Boolean,
@@ -661,7 +753,7 @@ private fun PlazaFooter(
 }
 
 @Composable
-private fun PlazaLoading(text: String) {
+internal fun PlazaLoading(text: String) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -678,7 +770,7 @@ private fun PlazaLoading(text: String) {
 }
 
 @Composable
-private fun PlazaEmpty(text: String) {
+internal fun PlazaEmpty(text: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
             text = text,
@@ -689,7 +781,7 @@ private fun PlazaEmpty(text: String) {
 }
 
 @Composable
-private fun PlazaError(message: String, action: String, onAction: () -> Unit) {
+internal fun PlazaError(message: String, action: String, onAction: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -703,6 +795,57 @@ private fun PlazaError(message: String, action: String, onAction: () -> Unit) {
         Spacer(modifier = Modifier.height(10.dp))
         Button(onClick = onAction) {
             Text(text = action)
+        }
+    }
+}
+
+/**
+ * B 档平台（没有免登录的站内播放链路）的占位卡。
+ *
+ * 这里一个请求都不发：宁可空着说明，也不去拉别家平台的列表冒充本平台内容。
+ */
+@Composable
+private fun TierBNotice(source: LiveSource, onOpenBrowser: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(source.coverRes),
+            contentDescription = null,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(14.dp))
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = stringResource(R.string.live_source_tier_b_title, stringResource(source.nameRes)),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.live_source_tier_b_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Surface(
+            onClick = onOpenBrowser,
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Text(
+                text = stringResource(R.string.live_source_open_browser),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+            )
         }
     }
 }
