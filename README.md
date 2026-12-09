@@ -126,7 +126,7 @@
 
 ### 方式一：下载 APK
 
-1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。安装包文件名仍沿用旧版命名，构建脚本暂未改名，装上后桌面显示名是 VideoCut。
+1. 打开仓库的 [Releases](https://github.com/cysakiovo/saki-videocut/releases) 页面，下载 `saki-VideoCut-<版本>-release.apk`（或 debug 包）。安装包文件名仍沿用旧版命名，构建脚本暂未改名，装上后桌面显示名是 saki-PocketKit。
 2. 安装包只含 `arm64-v8a`，请确认手机是 64 位 ARM 架构（近几年的主流机型都是）。
 3. 首次安装需要在系统里允许「安装未知应用 / 未知来源应用」，安装完成后可随时关掉。
 4. 之后升级直接覆盖安装即可，历史记录、下载文件、外观设置与 SESSDATA 都会保留。
