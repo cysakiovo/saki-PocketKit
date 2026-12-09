@@ -2,6 +2,7 @@ package com.saki.videocut.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
@@ -447,10 +448,30 @@ private fun ModeIconGroup(state: UiState, vm: AppViewModel, current: ModeSpec) {
         ) {
             ModeSpecs.all.forEach { spec ->
                 val selected = spec.mode == current.mode
+                // C：选中态过渡压到 160ms，切换模式时颜色渐变而不是硬跳
+                val tint by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(durationMillis = 160),
+                    label = "modeIconTint"
+                )
+                val iconBg by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(durationMillis = 160),
+                    label = "modeIconBg"
+                )
                 Box(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(9.dp))
+                        .background(iconBg)
                         // 用 combinedClickable 而不是 Material 的长按手势：后者要先等长按判定，点按会慢半拍
                         .combinedClickable(
                             onClick = { vm.setMode(spec.mode.id) },
@@ -463,11 +484,7 @@ private fun ModeIconGroup(state: UiState, vm: AppViewModel, current: ModeSpec) {
                     Icon(
                         painter = painterResource(if (selected) spec.iconFilled else spec.iconOutline),
                         contentDescription = stringResource(spec.contentDescription),
-                        tint = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        tint = tint,
                         modifier = Modifier.size(20.dp)
                     )
                 }

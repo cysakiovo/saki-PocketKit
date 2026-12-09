@@ -148,6 +148,16 @@ The app has a "Tools" tab that lists services the developer personally uses. Not
 - Card text, including these route chips, is available in English and Japanese through string resources (`values`, `values-en`, `values-ja`); the rest of the app is still Chinese only.
 - All of these are third-party services with no affiliation to this app; whether to use them is entirely your own decision.
 
+## Not yet tested on a device (1.8.0)
+
+The 1.8.0 build has only been compiled and unit-tested on GitHub Actions. The following parts have **not been run on a real device**; if something misbehaves, check it against the expected behaviour first and then report it:
+
+- **Photo mode**: the ported crop / gesture code originally ran on a higher SDK and a newer Compose version. This project is minSdk 24 with Compose 1.7.5, so crop-frame alignment, pinch zoom and rotation feel have not been compared on hardware.
+- **Batch processing**: the chain that normalises EXIF orientation before placing a watermark, and duplicate-name files being suffixed with `(1)` by the gallery, are unverified.
+- **Live mode**: Huya defaults to FLV (Media3 built-in FlvExtractor) and is unverified; if you get a black screen or no audio, switch to the HLS line. Douyu play URLs cannot be resolved (risk-control signature required), so only room info is shown. Bilibili live lines have not been stress-tested.
+- **File mode**: resuming from a `.part` file after the process is killed, where MediaStore.Downloads actually lands on different vendor ROMs, and opening private-directory files with a file manager are all unverified.
+- **Splash**: how the static splash and the short lines look on real hardware (especially 60 Hz panels and with reduce-animations on) has not been compared.
+
 ## FAQ
 
 **Q: Parsing failed, what should I do?**
