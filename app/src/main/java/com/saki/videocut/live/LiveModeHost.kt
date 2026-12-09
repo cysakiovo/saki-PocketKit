@@ -47,9 +47,6 @@ import com.saki.videocut.mode.ModeEnv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * 直播模式宿主（H5）。
@@ -351,5 +348,3 @@ private suspend fun loadSessionOrError(url: String): Pair<LiveSession?, Int?> = 
     null to R.string.live_error_network
 }
 
-private fun formatTime(millis: Long): String =
-    SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(millis))

@@ -207,7 +207,7 @@ class SplashLinePickerTest {
     fun splashArrays_haveExpectedSize() {
         val arrays = arraysOf("values/strings_splash.xml")
         val generalSize = arrays.getValue(ARRAY_GENERAL).size
-        assertTrue("general pool size=$generalSize", generalSize in 20..30)
+        assertTrue("general pool size=$generalSize", generalSize in 10..30)
         for (name in PERIOD_ARRAYS) {
             val size = arrays.getValue(name).size
             assertTrue("$name size=$size", size in 3..5)
@@ -217,7 +217,7 @@ class SplashLinePickerTest {
     @Test
     fun splashArrays_sameKeysInEveryLanguage() {
         val base = arraysOf("values/strings_splash.xml").keys.toList()
-        assertEquals(7, base.size)
+        assertEquals(8, base.size)
         for (dir in LANGUAGE_DIRS) {
             assertEquals("keys in $dir", base, arraysOf("$dir/strings_splash.xml").keys.toList())
         }

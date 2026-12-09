@@ -350,7 +350,7 @@ object LiveSearchApi {
         if (root.fieldInt("status", 0) != 200) throw LiveException(R.string.live_search_error_generic)
         val data = root.fieldObj("data") ?: return LiveSearchPage(emptyList(), false)
         val list = data.fieldArr("datas") ?: return LiveSearchPage(emptyList(), false)
-        val cards = ArrayList<LiveCard>(list.size)
+        val cards = ArrayList<LiveCard>(list.size())
         for (i in 0 until list.size()) {
             val room = list.objAt(i) ?: continue
             val roomId = room.stringOrEmpty("profileRoom")
