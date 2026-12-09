@@ -4,7 +4,7 @@
 分支：`feat/v1.8.0`（基于 `main` = e50f843）
 版本：versionCode 19 / versionName 1.8.0
 
-## 1. 提交总表（origin/main..HEAD，共 51 个提交）
+## 1. 提交总表（origin/main..HEAD，截至 a30ecdc 共 51 个提交）
 
 | 任务 | 提交 | 内容 |
 | --- | --- | --- |
@@ -113,6 +113,7 @@
 | `17e2a7f` | 清理 13 个无引用字符串键（四语言同步）；CHANGELOG 与验收补记同步 |
 | `2f0ba31` | 压制 produceState lint 误报（`@Suppress`） |
 | `a30ecdc` | 模式卡片与侧栏补 `selected` 语义（无障碍）；README 未实测清单补「系统适配」一条 |
+| `0efadd2` | 本文件（C-汇总）更新过期计数、补 §6.4 收尾提交清单与 §6.5 CI 终态证据 |
 
 ### 6.5 CI 终态（关键证据）
 
