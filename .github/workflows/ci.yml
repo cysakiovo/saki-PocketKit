@@ -142,3 +142,25 @@ jobs:
           TREE=$(git write-tree)
           COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT")
           git push --force origin "$COMMIT:refs/heads/ci-logs"
+
+      # C: 把 debug APK 也推到一个独立分支，方便本地无 gh CLI 时取回安装包
+      - name: 把 debug APK 推送到 ci-artifacts 分支
+        if: always()
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          if [ ! -f "$APK" ]; then
+            echo "no debug apk produced, skip"
+            exit 0
+          fi
+          echo "debug apk bytes: $(stat -c %s "$APK")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          SHORT="$(git rev-parse --short HEAD)"
+          BLOB=$(git hash-object -w "$APK")
+          export GIT_INDEX_FILE="$RUNNER_TEMP/apk.idx"
+          git read-tree --empty
+          git update-index --add --cacheinfo 100644,"$BLOB","app-debug.apk"
+          git update-index --add --cacheinfo 100644,"$BLOB","apk/$SHORT-debug.apk"
+          TREE=$(git write-tree)
+          COMMIT=$(git commit-tree "$TREE" -m "ci apk $SHORT")
+          git push --force origin "$COMMIT:refs/heads/ci-artifacts"
