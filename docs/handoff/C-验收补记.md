@@ -79,3 +79,23 @@
 - 合规表述：四语言 `dialog_security_body` 首句「仅供学习交流与技术研究使用」改为「按 GPL-3.0 授权发布……（含商业用途）」（31f2424），与 DECISIONS.md D-42 的 GPL-3.0-only 一致；源码里已无该句式。
 - 文档与新四模式结构脱节处已修（4f3fd05）：CONTRIBUTING.md 标题与翻译流程（原以已删的 strings_tools.xml 为例）、SECURITY.md 标题与进群验证名、docs/developer-guide.md 的 ToolsScreen 行 / strings 清单 / 版本号 / 「1.0.0（在途）」、docs/tools-audit.md 第 1 条状态。
 - 仍需他人决策：① 21 处 SPDX 头写 GPL-3.0-or-later，与 D-42 的 GPL-3.0-only 口径不一（只影响文档表述，不建议改文件头）；② 鸣谢四处（应用内 Thanks / README 表 / THIRD_PARTY_LICENSES / BORROWED）条数口径需统一；③ 应用内是否需随包提供 GPL 全文（当前 assets/ 只有 enhance/）。
+
+## 补记四：关于页许可声明接线、许可口径精确化、CI 可选签名（本机可判定）
+
+### 1. 关于页现在真的会渲染许可说明
+- 现状：`about_license_note` 此前在四语言 `values*/strings_misc.xml` 各有一条，但 `app/src` 内 0 处引用，关于页从不展示。
+- 改动：`app/src/main/java/com/saki/videocut/ui/ProfileScreen.kt` 的 about `SectionCard`（`R.string.about_section_title`，:466 起）里，在两个 `OutlinedButton`（`about_notice_button` / `about_security_button`）之后、`about_feedback_title` 之前插入 6 行：`Text(text = stringResource(R.string.about_license_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)` + `Spacer(12.dp)`。
+- 前提逐项核实：`MaterialTheme` 已在 :38 import；`colorScheme` 该文件内另有 4 处使用；四个语言目录的键均存在（各 1 条）。
+- 未验证：没有跑 Compose 预览，也没有真机截图；排版是否与上下 Block 间距协调属视觉项。
+
+### 2. README 许可口径改精确（SPDX 逐字可查）
+- 自有源码的 3 处中文口语 + 3 处英文口语改成 `GPL-3.0-only`：`README.md:7`、`:219`、`:300`、`:301`（1.8.0 变更条目），`README.en.md:7`、`:217`、`:301`。（`README.md:316` / `README.en.md:326` 讲的是「GPL-3.0 本身就允许商用」，指许可证本身，保留原样。）
+- 第三方条目里 `yutto`、`bilimiao2`、`link-downloader` 仍写 `GPL-3.0`：上游仓库没有标 `-only` / `-or-later`，照录。为此在两份 README 的鸣谢表下方各加一句说明（`README.md:284`、`README.en.md:282`）。
+- 依据：`DECISIONS.md:314-319`（D-42）定为 `GPL-3.0-only`；`grep -c 'SPDX-License-Identifier: GPL-3.0-or-later'` 现为 15，全部在 `app/src/main/java/com/saki/videocut/photoeditor/`（迁入自 saki-LinkDeck，保留上游头）。
+
+### 3. CI 新增可选的 release 签名，产物回推同时收 release
+- `.github/workflows/ci.yml` 现 15 个 step：新增第 14 步「签名 release APK（未配置 secret 时跳过）」（id `sign`），读 4 个 secret：`RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`；没有 `RELEASE_KEYSTORE_BASE64` 或没有 unsigned 包时 `exit 0` 直接跳过，因此**不配 secret 的现在这个仓库行为不变**。
+- 有 secret 时：`base64 -d` 到 `$RUNNER_TEMP/release.jks` → 取 build-tools 最高版本 → `zipalign -f -p 4` → `apksigner sign --min-sdk-version 24 --out app/build/outputs/apk/release/app-release.apk` → `apksigner verify --print-certs` 前 4 行进日志。
+- 第 15 步（原「推 debug APK」）改为 debug/release 都推：根目录 `app-debug.apk` / `app-release.apk`，另有 `apk/<short>-debug.apk` / `apk/<short>-release.apk`；两者都没有时跳过。
+- 已做本机校验：`python3 -c yaml.safe_load` 通过；yaml 中两个新 step 的 `run` 脚本抽出后用 `bash -n` 语法通过。**未做**：没有真跑过一次带 secret 的 workflow（仓库当前没配 secret），所以 apksigner 参数在 runner 上的实际行为属未验证。
+- 因此 C §7「可安装 app-release.apk」的结论仍是：**要真出签名包，得先把 4 个 secret 配上再触发一次 CI**；否则 `ci-artifacts` 分支只有 `app-debug.apk`。

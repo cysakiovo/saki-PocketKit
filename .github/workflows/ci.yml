@@ -146,24 +146,67 @@ jobs:
           COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT job=${{ job.status }} build=${{ steps.build.outcome }} retry=${{ steps.retry.outcome }}")
           git push --force origin "$COMMIT:refs/heads/ci-logs"
 
-      # C: 把 debug APK 也推到一个独立分支，方便本地无 gh CLI 时取回安装包
-      - name: 把 debug APK 推送到 ci-artifacts 分支
+      # C §7：可安装的 release APK。仓库配好 4 个 secret 后自动用 apksigner 签名；未配置时跳过，产物保持 unsigned
+      #   RELEASE_KEYSTORE_BASE64 / RELEASE_KEYSTORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
+      - name: 签名 release APK（未配置 secret 时跳过）
+        id: sign
         if: always()
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          if [ ! -f "$APK" ]; then
-            echo "no debug apk produced, skip"
+          set -euo pipefail
+          UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
+          if [ -z "${KS_B64:-}" ]; then
+            echo "未配置 RELEASE_KEYSTORE_BASE64，跳过签名（产物保持 unsigned）"
             exit 0
           fi
-          echo "debug apk bytes: $(stat -c %s "$APK")"
+          if [ ! -f "$UNSIGNED" ]; then
+            echo "未生成 $UNSIGNED，跳过签名"
+            exit 0
+          fi
+          KS="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KS_B64" | base64 -d > "$KS"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT="$(ls -d "$SDK_ROOT"/build-tools/*/ | sort -V | tail -1)"
+          ALIGNED="$RUNNER_TEMP/aligned.apk"
+          OUT="app/build/outputs/apk/release/app-release.apk"
+          "${BT}zipalign" -f -p 4 "$UNSIGNED" "$ALIGNED"
+          "${BT}apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASS" \
+            --min-sdk-version 24 --out "$OUT" "$ALIGNED"
+          "${BT}apksigner" verify --print-certs "$OUT" | head -4
+          echo "signed apk bytes: $(stat -c %s "$OUT")"
+
+      # C: 把 APK 推到一个独立分支，方便本地无 gh CLI 时取回安装包（有签名包时优先取 release）
+      - name: 把 APK 推送到 ci-artifacts 分支
+        if: always()
+        run: |
+          DBG=app/build/outputs/apk/debug/app-debug.apk
+          REL=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$DBG" ] && [ ! -f "$REL" ]; then
+            echo "no apk produced, skip"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           SHORT="$(git rev-parse --short HEAD)"
-          BLOB=$(git hash-object -w "$APK")
           export GIT_INDEX_FILE="$RUNNER_TEMP/apk.idx"
           git read-tree --empty
-          git update-index --add --cacheinfo 100644,"$BLOB","app-debug.apk"
-          git update-index --add --cacheinfo 100644,"$BLOB","apk/$SHORT-debug.apk"
+          if [ -f "$DBG" ]; then
+            echo "debug apk bytes: $(stat -c %s "$DBG")"
+            BLOB=$(git hash-object -w "$DBG")
+            git update-index --add --cacheinfo 100644,"$BLOB","app-debug.apk"
+            git update-index --add --cacheinfo 100644,"$BLOB","apk/$SHORT-debug.apk"
+          fi
+          if [ -f "$REL" ]; then
+            echo "release apk bytes: $(stat -c %s "$REL")"
+            RBLOB=$(git hash-object -w "$REL")
+            git update-index --add --cacheinfo 100644,"$RBLOB","app-release.apk"
+            git update-index --add --cacheinfo 100644,"$RBLOB","apk/$SHORT-release.apk"
+          fi
           TREE=$(git write-tree)
           COMMIT=$(git commit-tree "$TREE" -m "ci apk $SHORT")
           git push --force origin "$COMMIT:refs/heads/ci-artifacts"

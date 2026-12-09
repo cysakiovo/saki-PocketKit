@@ -1,6 +1,6 @@
 # 代码来源与复用登记（BORROWED）
 
-本文件登记 VideoCut 中非本项目原创、从外部项目复制或移植的代码，以及只参考思路但不复制代码的来源。与 [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md)、README 鸣谢表、应用内「关于 → 鸣谢名单」说的是同一套事实。
+本文件登记 saki-PocketKit（旧名 VideoCut）中非本项目原创、从外部项目复制或移植的代码，以及只参考思路但不复制代码的来源。与 [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md)、README 鸣谢表、应用内「关于 → 鸣谢名单」说的是同一套事实。
 
 本项目自有源码以 GPL-3.0-only 发布（自 1.8.0 起；1.0.1 及更早按 MIT，不追溯）。迁入代码仍适用其原许可，版权归原作者，不并入本项目自有许可：crop / gesture 共 37 个文件源自 ImageToolbox（Apache-2.0），photoeditor 共 15 个文件源自 saki-LinkDeck（GPL-3.0-or-later）。Apache-2.0 与 GPL-3.0 兼容，整包按 GPL-3.0-only 分发，但这 37 个文件保留其 Apache-2.0 头原文（含版权行与许可声明），不被本项目许可覆盖。
 

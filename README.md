@@ -4,7 +4,7 @@
 
 一个 APP（显示名 **saki-PocketKit**，1.8.0 起启用）装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
 
-源码公开，按 GNU General Public License v3.0（GPL-3.0）发布：可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。
+源码公开，按 GNU General Public License v3.0（SPDX：GPL-3.0-only）发布：可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。
 
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
@@ -216,7 +216,7 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 - **只存本机**：SESSDATA、解析历史、外观设置、下载与导出的媒体文件全部保存在手机本机，不上传、不统计。完整说明见 [PRIVACY.md](PRIVACY.md)，应用内「我的 → 关于 → 隐私协议」可跳转查看。
 - **安全声明**：首次启动会弹出安全声明，同意后不再提示。
 - **可用性**：解析能力依赖各平台公开接口，可用性会随平台策略变化而变化。
-- **性质**：本应用是个人开发作品，源码以 GPL-3.0 公开：可以自由使用、修改、分发，也可以用于商业用途；分发修改后的版本时须以同样条款开放源代码。
+- **性质**：本应用是个人开发作品，源码以 GPL-3.0-only 公开：可以自由使用、修改、分发，也可以用于商业用途；分发修改后的版本时须以同样条款开放源代码。
 - **平台图标**：界面里的平台徽标用的是各平台 App 的真实图标，仅用于标识链接来源，版权与商标归各平台所有者所有，本项目不主张任何权利。
 
 ## 项目结构
@@ -250,7 +250,7 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 ## 鸣谢
 
-与应用内「我的 → 关于 → 鸣谢名单」大体一致；本表额外收录仅参考、未随包分发的来源，完整清单（含 commit、SPDX 与复制范围）见 [docs/BORROWED.md](docs/BORROWED.md)。
+本表与应用内「我的 → 关于 → 鸣谢名单」对应同一套来源事实：应用内按来源合并展示（共 24 条），本表按组件/来源粒度分列，并额外收录仅参考、未随包分发的来源，因此条目数与顺序不完全相同；逐项记录（含 commit、SPDX 与复制范围）见 [docs/BORROWED.md](docs/BORROWED.md)。
 
 | 项目 | 作者 | 用途 | 许可证 |
 | --- | --- | --- | --- |
@@ -271,13 +271,17 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 | Real-ESRGAN | Xintao Wang | realesr-general-x4v3 超分模型权重 | BSD 3-Clause |
 | realesrgan-mobile | Ibrahim Ghadre | 上述超分权重的 ncnn 转换版本 | MIT |
 | android/snippets | Android Open Source Project | 共享轴转场动效参考 | Apache-2.0 |
-| saki-LinkDeck | cysakiovo | 图片模式的 photo / photoeditor 模块整体迁入（裁剪、手势、编辑管线） | GPL-3.0 |
+| Coil | Coil Contributors | 仅借鉴图片加载思路（内存 LRU / 并发请求去重 / 磁盘缓存淘汰），未引入依赖、未随包分发 | Apache-2.0 |
+| nowinandroid | Google / AOSP | 仅借鉴写法（列表稳定 key、不可变数据标注、首帧后延后重活），未随包分发 | Apache-2.0 |
+| saki-LinkDeck | cysakiovo | 图片模式的 photoeditor 模块迁入（15 个 .kt，含裁剪、手势、编辑管线） | GPL-3.0-or-later |
 | link-downloader | MoyerZhang-Claude | 文件模式的网盘链接提取与下载队列流程参考（未复制代码） | GPL-3.0 |
-| Seal | JunkFood02 | 下载队列与任务状态的交互参考（未复制代码） | GPL-3.0 |
-| ImageToolbox | T8RIN | 图片编辑参数面板与批量操作的交互参考（未复制代码） | Apache-2.0 |
+| Seal | JunkFood02 | 下载队列与任务状态的交互参考（未复制代码） | GPL-3.0-only |
+| ImageToolbox | T8RIN | 迁入 37 个裁剪 / 手势文件（photo/crop 34、photo/gesture 3，文件头保留 Apache-2.0 原文与版权行） | Apache-2.0 |
 | AndroidX ExifInterface | Google AndroidX | 图片 EXIF 读取与清除 | Apache-2.0 |
 
 第三方组件的许可全文见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，迁入与参考来源的逐项记录见 [docs/BORROWED.md](docs/BORROWED.md)。
+
+表中第三方条目的许可证写作 `GPL-3.0` 时，表示上游仓库没有标注 `-only` / `-or-later`，按上游 LICENSE 原文照录；本项目自有源码统一写作 `GPL-3.0-only`。
 
 下表列出的来源**没有复用**：PanDL / cloud-drive-link-parsing 仓库根目录没有 LICENSE（保留所有权利），只读了思路、没有复制任何代码；PureLive 及其各 fork 许可未确认且为 Flutter 实现，只参考了行为；bilibili-API-collect 是 CC-BY-NC-4.0 的文档，只当资料查阅，没有搬代码。
 
@@ -289,13 +293,16 @@ bash tools/build.sh release  # 需签名，配置见详细文档
 
 - 四模式骨架：顶部切换 VideoCut 视频 / FileGet 文件 / Livehub 直播 / PicLab 图片，每个模式三个底栏页签，切换不重启、不清空历史。
 - 图片模式（PicLab）接入：裁剪、旋转、翻转、调尺寸、转格式、清 EXIF、批量处理，全部在本机完成。
-- 文件模式与直播模式的页签、入口与占位界面就位，具体功能在后续版本补齐。
+- 文件模式（FileGet）接入：粘贴链接或整段文本提取直链，队列下载支持暂停/继续/重试/取消与断点续传，后台走前台服务通知。
+- 直播模式（Livehub）接入：哔哩哔哩 / 虎牙 / 斗鱼房间解析与通用 m3u8、flv 直链播放，支持收藏与最近播放；斗鱼当前只能看房间信息。
+- 彩蛋：13 处藏在加载、空列表、解析失败等处，连点顶栏标题七次也能触发一个。
 
 **其它**
 
+- 底栏「工具」页已下线，原推荐工具卡片与封面资源一并删除，该位置现为当前模式的三个页签；「我的」改到底栏最后一项并在顶栏右上保留入口。
 - 显示名由 saki-VideoCut 改为 saki-PocketKit（包名 com.saki.videocut 不变，覆盖安装即可升级）。
 - 安装包与更新源资源名仍沿用 `saki-VideoCut-` 前缀（更新源地址与资源名不改，避免老版本更新检查失效）。
-- 许可自本版本起改为 GNU GPL-3.0：可以商用，分发修改版须同样条款开源；1.0.1 及更早版本仍按 MIT，不追溯。
+- 许可自本版本起改为 GNU GPL-3.0-only：可以商用，分发修改版须同样条款开源；1.0.1 及更早版本仍按 MIT，不追溯。
 
 更早的版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 

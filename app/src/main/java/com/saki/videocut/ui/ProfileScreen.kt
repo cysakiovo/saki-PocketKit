@@ -489,6 +489,12 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.about_license_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(stringResource(R.string.about_feedback_title), style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(

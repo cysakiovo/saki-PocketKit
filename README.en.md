@@ -4,7 +4,7 @@
 
 One app (display name **saki-PocketKit** since 1.8.0), four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
 
-The source is public under the GNU General Public License v3.0 (GPL-3.0): you may use, modify and redistribute it, including commercially; if you distribute a modified version, you must publish its source under the same terms.
+The source is public under the GNU General Public License v3.0 (SPDX: GPL-3.0-only): you may use, modify and redistribute it, including commercially; if you distribute a modified version, you must publish its source under the same terms.
 
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-3DDC84.svg)](docs/developer-guide.md)
@@ -214,7 +214,7 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 - **Security notice**: on first launch the app shows a security notice; once you accept it, it will not ask again.
 - **Vulnerability reports**: please do not post details in a public issue. Use GitHub private vulnerability reporting (<https://github.com/cysakiovo/saki-videocut/security/advisories/new>) or the QQ group, and never include any login credential. The full scope and response times are in [SECURITY.md](SECURITY.md).
 - **Availability**: parsing depends on the public interfaces of each platform, so availability changes whenever platform policies change.
-- **Nature of the project**: this is a personal project whose source is published under GPL-3.0 — free to use, modify and redistribute, commercial use included; a modified version must be published under the same terms.
+- **Nature of the project**: this is a personal project whose source is published under GPL-3.0-only — free to use, modify and redistribute, commercial use included; a modified version must be published under the same terms.
 - **Platform icons**: the platform badges in the UI are the real icons of the respective apps, used only to show where a link comes from. Copyright and trademarks belong to their owners and this project claims no rights over them.
 
 ## Project structure
@@ -248,7 +248,7 @@ The native layer (NDK 26.1.10909125 + CMake 3.22.1), the directory layout, tests
 
 ## Credits
 
-Same list as "Profile → About → Credits" inside the app.
+The same set of sources as "Profile → About → Credits" inside the app: the in-app list merges some sources into one entry (24 entries), while this table splits by component where that is clearer and also lists reference-only sources that are not shipped, so the row count and order differ. Per-item records (commit, SPDX, copied scope) are in [docs/BORROWED.md](docs/BORROWED.md).
 
 | Project | Author | Used for | License |
 | --- | --- | --- | --- |
@@ -269,8 +269,17 @@ Same list as "Profile → About → Credits" inside the app.
 | Real-ESRGAN | Xintao Wang | realesr-general-x4v3 upscaling model weights | BSD 3-Clause |
 | realesrgan-mobile | Ibrahim Ghadre | ncnn conversion of the upscaling weights above | MIT |
 | android/snippets | Android Open Source Project | Reference for the shared-axis transition animation | Apache-2.0 |
+| Coil | Coil Contributors | Reference for image-loading ideas only (in-memory LRU, request de-duplication, disk-cache eviction); no dependency added and not shipped | Apache-2.0 |
+| nowinandroid | Google / AOSP | Reference for patterns only (stable list keys, immutable data annotations, deferring heavy work until after the first frame); not shipped | Apache-2.0 |
+| saki-LinkDeck | cysakiovo | photoeditor module ported for image mode (15 .kt files covering crop, gestures and the editing pipeline) | GPL-3.0-or-later |
+| link-downloader | MoyerZhang-Claude | Reference for cloud-drive link extraction and the download queue in file mode (no code copied) | GPL-3.0 |
+| Seal | JunkFood02 | Reference for the download queue and task-status interaction (no code copied) | GPL-3.0-only |
+| ImageToolbox | T8RIN | 37 crop / gesture files ported (photo/crop 34, photo/gesture 3), keeping the original Apache-2.0 headers and copyright lines | Apache-2.0 |
+| AndroidX ExifInterface | Google AndroidX | Reading and stripping image EXIF data | Apache-2.0 |
 
 The full license texts of the interpolation / upscaling components are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+Where a third-party row says `GPL-3.0`, the upstream repository does not mark `-only` / `-or-later`, so the value is copied from its LICENSE; the project source is `GPL-3.0-only` throughout.
 
 ## Changelog summary
 
@@ -291,7 +300,7 @@ The full history is in [CHANGELOG.md](CHANGELOG.md); this page only keeps the re
 - The display name changed from saki-VideoCut to saki-PocketKit (package `com.saki.videocut` is unchanged, so it upgrades in place).
 - The old "Tools" tab was removed together with its three sponsored link cards.
 - APK and update-source asset names still use the `saki-VideoCut-` prefix (update source URLs and asset names are unchanged so older builds keep updating).
-- Licensing: the project's own source is now GPL-3.0 (commercial use allowed, modified distributions must stay under the same terms); 1.0.1 and earlier remain MIT.
+- Licensing: the project's own source is now GPL-3.0-only (commercial use allowed, modified distributions must stay under the same terms); 1.0.1 and earlier remain MIT.
 
 ### 1.7.0 (2026-12-08)
 
