@@ -49,10 +49,8 @@
     <string name="filemode_service_text">%1$d 件のタスク、%2$d%% 完了</string>
     <string name="filemode_service_text_empty">ダウンロード準備中</string>
 
-    <string name="filemode_toast_delete_failed">削除に失敗</string>
     <string name="filemode_toast_open_failed">このファイルを開けるアプリがありません</string>
     <string name="filemode_toast_open_downloads">ファイルはアプリ専用フォルダにあります。ファイルマネージャーで開いてください：%1$s</string>
     <string name="filemode_toast_cleared">履歴を消去しました</string>
-    <string name="filemode_toast_concurrency">同時数：%1$d</string>
     <string name="filemode_download_clear_done">完了分を消去</string>
 </resources>

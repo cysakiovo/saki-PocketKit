@@ -128,11 +128,6 @@
     <string name="enhance_failed_suffix">失敗</string>
     <string name="enhance_failed_stopped_at">（%1$d%% で停止）</string>
     <string name="enhance_failed_not_started">（処理を開始していません）</string>
-    <string name="enhance_error_detail">エラー原文：%1$s</string>
-    <string name="enhance_feedback_qq">QQ グループ：%1$s</string>
-    <string name="enhance_feedback_join_hint">参加時の認証にはアプリ名を完全に入力してください：saki-VideoCut（大文字・小文字を区別）</string>
-    <string name="enhance_copied">グループ番号をコピーしました</string>
-    <string name="enhance_copy_qq">グループ番号をコピー</string>
     <string name="enhance_restart">やり直す</string>
     <string name="enhance_clear_error">エラーを消去</string>
     <!-- 1.8.0 补译：1.7.0 遗留的编辑器键 -->

@@ -49,10 +49,8 @@
     <string name="filemode_service_text">%1$d 個任務，已完成 %2$d%%</string>
     <string name="filemode_service_text_empty">準備下載</string>
 
-    <string name="filemode_toast_delete_failed">刪除失敗</string>
     <string name="filemode_toast_open_failed">沒有能開啟這個檔案的應用</string>
     <string name="filemode_toast_open_downloads">檔案在應用私有目錄，請用檔案管理器開啟：%1$s</string>
     <string name="filemode_toast_cleared">歷史已清空</string>
-    <string name="filemode_toast_concurrency">併發數：%1$d</string>
     <string name="filemode_download_clear_done">清空已完成</string>
 </resources>

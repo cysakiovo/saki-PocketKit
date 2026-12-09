@@ -19,7 +19,6 @@
     <string name="settings_auto_check_update_hint">When off, updates can only be checked manually</string>
     <string name="settings_update_source">Update source</string>
     <string name="settings_update_source_hint">Use Direct with a VPN and Mirror without one; if the mirror fails it falls back to OSS.</string>
-    <string name="settings_update_error">Update failed: %1$s</string>
     <string name="settings_source_mirror">China mirror</string>
     <string name="settings_source_direct">GitHub direct</string>
     <string name="settings_source_oss">Alibaba Cloud OSS</string>

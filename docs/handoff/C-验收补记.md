@@ -99,3 +99,32 @@
 - 第 15 步（原「推 debug APK」）改为 debug/release 都推：根目录 `app-debug.apk` / `app-release.apk`，另有 `apk/<short>-debug.apk` / `apk/<short>-release.apk`；两者都没有时跳过。
 - 已做本机校验：`python3 -c yaml.safe_load` 通过；yaml 中两个新 step 的 `run` 脚本抽出后用 `bash -n` 语法通过。**未做**：没有真跑过一次带 secret 的 workflow（仓库当前没配 secret），所以 apksigner 参数在 runner 上的实际行为属未验证。
 - 因此 C §7「可安装 app-release.apk」的结论仍是：**要真出签名包，得先把 4 个 secret 配上再触发一次 CI**；否则 `ci-artifacts` 分支只有 `app-debug.apk`。
+
+## 补记五：C §5 结构条目的 5 处修复（提交 99617bc）
+
+这些是 final-check / c5-struct 两份只读核查指出的「不满足」项，本机可直接改，已改完推送。改动全部只碰代码与四语言 xml，不涉及他人文件所有权。
+
+### 1. 切模式后滚动位置丢失（原判定：不满足）
+- 原因：`ui/HomeScreen.kt:100`、`FilesScreen.kt:78`、`HistoryScreen.kt:84` 的 `rememberLazyListState()` 是页面局部 remember，而 `mode/ModeHosts.kt:15-22` 按模式换分支，旧分支 dispose 后状态就没了。
+- 改法：`ui/AppShell.kt` 的 `TabScaffold`（:622 起）加 `val saveableStateHolder = rememberSaveableStateHolder()`（import 在 :73），把宿主内容包进 `saveableStateHolder.SaveableStateProvider(spec.mode.id + ":" + tab.id) { ModeHosts.Content(env) }`（:654）。`rememberLazyListState` 内部是 rememberSaveable，provider 让它在分支消失时存快照、切回来还原。
+- 没做：子页栈（`AppState.kt:178 val screen: Screen = Screen.Home` 仍是单字段）。C §5 只要求「切模式不重建」，页内子页返回靠各页自己处理，未新增返回栈。
+
+### 2. 横屏四模式不可达（原判定：不满足，侧栏等价）
+- 原因：`ui/AppShell.kt:222 showTopBar = !landscape`，横屏时顶栏与底栏一起消失，只剩侧栏，而 `SideRail` 里只有当前模式的三个页签和「我的」，四个模式的入口只在顶栏 `ModeIconGroup`。
+- 改法：改成 `showTopBar = true`（:225），横屏保留顶栏；侧栏仍自动收起（:152-154 的 LaunchedEffect 未动）。现在横屏形态是「顶栏（四模式入口）+ 收起态侧栏 + 内容」。
+
+### 3. 顶栏没有下载角标（原判定：不满足）
+- 原因：角标只在底栏当前选中项渲染（`ui/AppShell.kt:551-557`），数据源 `modeBadge` 由 `filemode/FileModeHost.kt:88` 上报，切模式时 `AppViewModel.setMode` 会把它清零，所以文件模式在后台下载时切到别的模式就看不见了。
+- 改法：`AppState.kt:208` 新增 `val fileDownloads: Int = 0`；`AppViewModel.kt` 新增 `fun setFileDownloads(count: Int)`（值不变不写状态）；`ui/AppShell.kt:146-149` 在壳层订阅 `DownloadQueue.tasks` 算 `count { it.isActive }` 并上报（不放文件模式宿主里，宿主切走就 dispose 了，后台任务仍在跑）；顶栏「我的」图标外套 `BadgedBox`，`fileDownloads > 0` 时挂 `Badge`。
+- 无障碍：图标 contentDescription 在下载中改为新增的 `app_download_in_progress`（四语言各一条，`strings_app.xml` 第 5 行），否则 TalkBack 只读得到「我的」。
+
+### 4. 首次进入的模式不落盘 tab（原判定：满足但有边界）
+- 原因：`AppViewModel.persistMode` 里 `tabId ?: return`，首次切到某模式时 `tabIdByMode` 还没这个键，于是 `ui.last_mode` 不更新，杀进程重开回不到这个模式。
+- 改法：`setMode` 先算 `val tabId = state.value.tabIdByMode[target.id] ?: ModeSpecs.of(target).tabs.first().id`，upd 里同时写 `tabIdByMode` 与 `tab`，末尾 `persistMode(target.id, tabId)`；`persistMode` 首行兜底改成 `tabId ?: ModeSpecs.of(AppMode.fromId(modeId)).tabs.firstOrNull()?.id ?: return`。
+
+### 5. 导出照片落在 Pictures/LinkDeck（合规：源项目名进了用户可见路径）
+- `photoeditor/save/MediaSaver.kt:26` 的 `GALLERY_SUBDIR` 由 `"LinkDeck"` 改为 `"saki-PocketKit"`。C §5 要求交付物不出现源项目名称，系统相册目录名用户直接可见，属于会被人一眼看到的残留。
+
+### 本机判定不了、留给真机的部分
+- 上面 5 处都只能做静态核对（编译与真机在 CI / 手机）。特别是 `SaveableStateProvider` 的滚动恢复、`BadgedBox` 角标读数、横屏顶栏 360dp 下的排布，必须真机确认。
+

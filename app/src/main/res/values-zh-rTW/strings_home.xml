@@ -76,9 +76,6 @@
     <string name="history_search_placeholder">找找標題、BV 號、UP 主或連結</string>
     <string name="history_clear">清空</string>
     <string name="history_source_all">全部</string>
-    <string name="history_sort_time">時間</string>
-    <string name="history_sort_duration">時間長度</string>
-    <string name="history_sort_size">影片大小</string>
     <string name="history_total_count">共 %1$d 筆</string>
     <string name="history_clear_history">清空歷史</string>
     <string name="history_empty">還沒有解析記錄</string>

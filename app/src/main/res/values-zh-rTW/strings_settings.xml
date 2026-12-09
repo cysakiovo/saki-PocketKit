@@ -19,7 +19,6 @@
     <string name="settings_auto_check_update_hint">關閉後只能手動檢查</string>
     <string name="settings_update_source">更新來源</string>
     <string name="settings_update_source_hint">可連外網時使用直連，無法連外網時使用鏡像；鏡像失敗會自動換 OSS 備援。</string>
-    <string name="settings_update_error">更新出錯：%1$s</string>
     <string name="settings_source_mirror">國內鏡像</string>
     <string name="settings_source_direct">GitHub 直連</string>
     <string name="settings_source_oss">阿里雲 OSS</string>

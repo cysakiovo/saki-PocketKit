@@ -76,9 +76,6 @@
     <string name="history_search_placeholder">Search title, BV ID, uploader or link</string>
     <string name="history_clear">Clear</string>
     <string name="history_source_all">All</string>
-    <string name="history_sort_time">Time</string>
-    <string name="history_sort_duration">Duration</string>
-    <string name="history_sort_size">Video size</string>
     <string name="history_total_count">%1$d items</string>
     <string name="history_clear_history">Clear history</string>
     <string name="history_empty">No parse history yet</string>

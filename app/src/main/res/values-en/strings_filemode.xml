@@ -49,10 +49,8 @@
     <string name="filemode_service_text">%1$d tasks, %2$d%% complete</string>
     <string name="filemode_service_text_empty">Preparing download</string>
 
-    <string name="filemode_toast_delete_failed">Delete failed</string>
     <string name="filemode_toast_open_failed">No app can open this file</string>
     <string name="filemode_toast_open_downloads">File is in the app private folder, open it with a file manager: %1$s</string>
     <string name="filemode_toast_cleared">History cleared</string>
-    <string name="filemode_toast_concurrency">Concurrency: %1$d</string>
     <string name="filemode_download_clear_done">Clear finished</string>
 </resources>

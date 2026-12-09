@@ -19,7 +19,6 @@
     <string name="settings_auto_check_update_hint">オフにすると手動でのみ確認できます</string>
     <string name="settings_update_source">更新ソース</string>
     <string name="settings_update_source_hint">VPN を使う場合は直連、使わない場合はミラー、ミラーが失敗すると自動で OSS に切り替わります。</string>
-    <string name="settings_update_error">更新エラー：%1$s</string>
     <string name="settings_source_mirror">国内ミラー</string>
     <string name="settings_source_direct">GitHub 直連</string>
     <string name="settings_source_oss">Alibaba Cloud OSS</string>

@@ -128,11 +128,6 @@
     <string name="enhance_failed_suffix">failed</string>
     <string name="enhance_failed_stopped_at"> (stopped at %1$d%%)</string>
     <string name="enhance_failed_not_started"> (not started yet)</string>
-    <string name="enhance_error_detail">Error detail: %1$s</string>
-    <string name="enhance_feedback_qq">QQ group: %1$s</string>
-    <string name="enhance_feedback_join_hint">When joining, enter the full app name: saki-VideoCut (case-sensitive)</string>
-    <string name="enhance_copied">Group number copied</string>
-    <string name="enhance_copy_qq">Copy group number</string>
     <string name="enhance_restart">Restart</string>
     <string name="enhance_clear_error">Clear error</string>
     <string name="editor_zoom_in">Zoom in timeline</string>

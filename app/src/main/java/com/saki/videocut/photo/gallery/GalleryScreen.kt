@@ -281,8 +281,11 @@ private sealed class ThumbLoad {
  * 解码请求随之作废，不会在后台堆积；位图本身由 GalleryState 的 LRU 兜住。
  */
 @Composable
+@Suppress("ProduceStateDoesNotAssignValue")
 private fun rememberThumbnail(state: GalleryState, uri: Uri): State<ThumbLoad> {
     val context = LocalContext.current
+    // 赋值确实在 producer lambda 内（:291 的 value = next）。lint 的 ProduceStateDetector
+    // 对「先算局部变量再赋给 value」这一形态识别不到，会误报，故在此显式压制。
     return produceState<ThumbLoad>(ThumbLoad.Loading, state, uri) {
         val bitmap = state.thumbnail(context, uri)
         val next = if (bitmap != null) ThumbLoad.Ready(bitmap.asImageBitmap()) else ThumbLoad.Failed

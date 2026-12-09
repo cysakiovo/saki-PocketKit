@@ -60,8 +60,6 @@
     <string name="dialog_update_now">今すぐ更新</string>
     <string name="dialog_later">後で</string>
     <string name="dialog_go_fill">入力へ</string>
-    <string name="dialog_error_detail">エラー情報：%1$s</string>
-    <string name="dialog_copy_group">グループ番号をコピー</string>
 
     <!-- SubtitleDialog.kt -->
     <string name="subtitle_title">字幕の抽出</string>

@@ -19,7 +19,6 @@
     <string name="settings_auto_check_update_hint">关闭后只能手动检查</string>
     <string name="settings_update_source">更新源</string>
     <string name="settings_update_source_hint">有梯子使用直连，没梯子使用镜像；镜像失败会自动换 OSS 兜底。</string>
-    <string name="settings_update_error">更新出错：%1$s</string>
     <string name="settings_source_mirror">国内镜像</string>
     <string name="settings_source_direct">GitHub 直连</string>
     <string name="settings_source_oss">阿里云 OSS</string>

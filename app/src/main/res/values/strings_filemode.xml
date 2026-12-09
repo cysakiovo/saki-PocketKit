@@ -49,10 +49,8 @@
     <string name="filemode_service_text">%1$d 个任务，已完成 %2$d%%</string>
     <string name="filemode_service_text_empty">准备下载</string>
 
-    <string name="filemode_toast_delete_failed">删除失败</string>
     <string name="filemode_toast_open_failed">没有能打开这个文件的应用</string>
     <string name="filemode_toast_open_downloads">文件在应用私有目录，请用文件管理器打开：%1$s</string>
     <string name="filemode_toast_cleared">历史已清空</string>
-    <string name="filemode_toast_concurrency">并发数：%1$d</string>
     <string name="filemode_download_clear_done">清空已完成</string>
 </resources>

@@ -76,9 +76,6 @@
     <string name="history_search_placeholder">タイトル・BV番号・UP主・リンクで検索</string>
     <string name="history_clear">クリア</string>
     <string name="history_source_all">すべて</string>
-    <string name="history_sort_time">時間</string>
-    <string name="history_sort_duration">再生時間</string>
-    <string name="history_sort_size">動画サイズ</string>
     <string name="history_total_count">全%1$d件</string>
     <string name="history_clear_history">履歴をクリア</string>
     <string name="history_empty">解析履歴がありません</string>

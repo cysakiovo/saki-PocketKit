@@ -60,8 +60,6 @@
     <string name="dialog_update_now">立即更新</string>
     <string name="dialog_later">稍后</string>
     <string name="dialog_go_fill">去填写</string>
-    <string name="dialog_error_detail">报错信息：%1$s</string>
-    <string name="dialog_copy_group">复制群号</string>
 
     <!-- SubtitleDialog.kt -->
     <string name="subtitle_title">字幕提取</string>
