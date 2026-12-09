@@ -29,4 +29,6 @@
     <string name="photo_editor_downsampled">（预览已降采样）</string>
     <string name="photo_editor_exported">已导出 %1$d×%2$d，%3$d 字节，质量 %4$d</string>
     <string name="photo_editor_exported_downsampled">，已降采样</string>
+    <string name="photo_editor_ratio_free">自由</string>
+    <string name="photo_editor_exif">EXIF</string>
 </resources>

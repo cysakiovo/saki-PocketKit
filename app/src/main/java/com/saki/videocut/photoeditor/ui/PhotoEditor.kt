@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -218,8 +219,12 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             )
         }
 
+        // 五个面板入口同行横向滚动，窄屏不换行、不挤压上方预览。
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             PhotoChip(text = stringResource(R.string.photo_editor_crop), selected = panel == EditorPanel.Crop) {
@@ -231,15 +236,10 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             PhotoChip(text = stringResource(R.string.photo_editor_resize), selected = panel == EditorPanel.Resize) {
                 panel = if (panel == EditorPanel.Resize) null else EditorPanel.Resize
             }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
             PhotoChip(text = stringResource(R.string.photo_editor_format), selected = panel == EditorPanel.Format) {
                 panel = if (panel == EditorPanel.Format) null else EditorPanel.Format
             }
-            PhotoChip(text = "EXIF", selected = panel == EditorPanel.Exif) {
+            PhotoChip(text = stringResource(R.string.photo_editor_exif), selected = panel == EditorPanel.Exif) {
                 panel = if (panel == EditorPanel.Exif) null else EditorPanel.Exif
             }
         }
@@ -334,7 +334,7 @@ private fun CropEditor(
         ) {
             TextButton(onClick = onCancel) { Text(stringResource(R.string.photo_editor_cancel)) }
             Text(
-                text = "裁剪",
+                text = stringResource(R.string.photo_editor_crop),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f)
             )
@@ -351,7 +351,7 @@ private fun CropEditor(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PhotoChip(text = "自由", selected = free) { free = true }
+            PhotoChip(text = stringResource(R.string.photo_editor_ratio_free), selected = free) { free = true }
             PhotoChip(text = "1:1", selected = !free && ratioIndex == 3) {
                 free = false
                 ratioIndex = 3

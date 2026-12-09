@@ -28,4 +28,6 @@
     <string name="photo_editor_downsampled"> (preview downsampled)</string>
     <string name="photo_editor_exported">Exported %1$d×%2$d, %3$d bytes, quality %4$d</string>
     <string name="photo_editor_exported_downsampled">, downsampled</string>
+    <string name="photo_editor_ratio_free">Free</string>
+    <string name="photo_editor_exif">EXIF</string>
 </resources>
