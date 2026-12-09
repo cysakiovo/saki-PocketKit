@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -44,8 +45,13 @@ fun PhotoModeHost(env: ModeEnv) {
     val tab = PhotoTab.of(env.tab.id)
     val holder = rememberSaveableStateHolder()
 
-    // 图库 -> 修图 的图传手：只存 Uri 字符串，可被 rememberSaveable 安全保存
-    var selectedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    // 图库 -> 修图 的图传手：一批 Uri 用换行拼成字符串，rememberSaveable 可安全保存。
+    // 用字符串而不是 List<Uri>，是因为 Uri 不是 Bundle 原生类型，List 在进程重建时会丢。
+    var pendingUris by rememberSaveable { mutableStateOf("") }
+    val pendingList: List<Uri> = remember(pendingUris) {
+        if (pendingUris.isBlank()) emptyList()
+        else pendingUris.split('\n').filter { it.isNotBlank() }.map { Uri.parse(it) }
+    }
     val galleryState = rememberSaveable(saver = GalleryStateSaver) { GalleryState() }
 
     // 图片模式是 Bitmap 大户：整个宿主离开组合（切走模式）时释放缩略图缓存。
@@ -59,9 +65,11 @@ fun PhotoModeHost(env: ModeEnv) {
             when (tab) {
                 PhotoTab.GALLERY -> GalleryScreen(
                     state = galleryState,
-                    onPick = { uri ->
-                        selectedUri = uri.toString()
-                        env.vm.setModeTab(AppMode.PHOTO.id, PhotoTab.EDIT.id)
+                    onPick = { uris ->
+                        if (uris.isNotEmpty()) {
+                            pendingUris = uris.joinToString("\n") { it.toString() }
+                            env.vm.setModeTab(AppMode.PHOTO.id, PhotoTab.EDIT.id)
+                        }
                     },
                     modifier = Modifier.padding(env.innerPadding),
                     emptyIconRes = env.spec.iconOutline
@@ -69,8 +77,8 @@ fun PhotoModeHost(env: ModeEnv) {
 
                 PhotoTab.EDIT -> PhotoEditTab(
                     env = env,
-                    incomingUri = selectedUri,
-                    onUriHandled = { selectedUri = null }
+                    incoming = pendingList,
+                    onHandled = { pendingUris = "" }
                 )
 
                 PhotoTab.BATCH -> BatchScreen(
@@ -90,17 +98,18 @@ fun PhotoModeHost(env: ModeEnv) {
 @Composable
 private fun PhotoEditTab(
     env: ModeEnv,
-    incomingUri: String?,
-    onUriHandled: () -> Unit
+    incoming: List<Uri>,
+    onHandled: () -> Unit
 ) {
     val context = LocalContext.current
     val editorViewModel: PhotoViewModel = viewModel()
 
-    LaunchedEffect(incomingUri) {
-        val raw = incomingUri ?: return@LaunchedEffect
-        val uri: Uri = Uri.parse(raw)
-        editorViewModel.onPicked(context, listOf(uri))
-        onUriHandled()
+    // key 用「条数 + 首个 Uri」：同一批只喂一次，重复组合不会把用户的编辑清掉
+    val incomingKey = incoming.size.toString() + "@" + (incoming.firstOrNull()?.toString() ?: "")
+    LaunchedEffect(incomingKey) {
+        if (incoming.isEmpty()) return@LaunchedEffect
+        editorViewModel.onPicked(context, incoming)
+        onHandled()
     }
 
     Surface(

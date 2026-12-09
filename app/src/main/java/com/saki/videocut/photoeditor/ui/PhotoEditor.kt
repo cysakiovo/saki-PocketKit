@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import com.saki.videocut.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,30 +96,6 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .padding(bottom = bottomInnerPadding)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(
-                onClick = {
-                    pickLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                }
-            ) { Text("选图") }
-            TextButton(
-                onClick = { viewModel.undo(context) },
-                enabled = state.canUndo && !state.busy
-            ) { Text("撤销") }
-            TextButton(
-                onClick = { viewModel.redo(context) },
-                enabled = state.canRedo && !state.busy
-            ) { Text("重做") }
-            TextButton(
-                onClick = { viewModel.resetOps(context) },
-                enabled = state.ops.isNotEmpty() && !state.busy
-            ) { Text("重置") }
-        }
 
         if (state.queue.size > 1) {
             Row(
@@ -127,7 +105,7 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
                 TextButton(
                     onClick = { viewModel.select(context, state.index - 1) },
                     enabled = state.index > 0 && !state.busy
-                ) { Text("上一张") }
+                ) { Text(stringResource(R.string.photo_editor_prev)) }
                 Text(
                     text = (state.index + 1).toString() + " / " + state.queue.size,
                     style = MaterialTheme.typography.labelLarge,
@@ -136,7 +114,7 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
                 TextButton(
                     onClick = { viewModel.select(context, state.index + 1) },
                     enabled = state.index < state.queue.size - 1 && !state.busy
-                ) { Text("下一张") }
+                ) { Text(stringResource(R.string.photo_editor_next)) }
             }
         }
 
@@ -151,7 +129,7 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { viewModel.clearMessage() }) { Text("知道了") }
+                TextButton(onClick = { viewModel.clearMessage() }) { Text(stringResource(R.string.photo_editor_ok)) }
             }
         }
 
@@ -175,17 +153,59 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                Text("点「选图」添加照片", style = MaterialTheme.typography.bodyMedium)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.photo_editor_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    TextButton(
+                        onClick = {
+                            pickLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    ) { Text(stringResource(R.string.photo_editor_pick)) }
+                }
             }
+        }
+
+        // 1.9：操作条从顶部移到预览下方，避免与外壳顶栏叠成两层标题栏。
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = {
+                    pickLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            ) { Text(stringResource(R.string.photo_editor_pick)) }
+            TextButton(
+                onClick = { viewModel.undo(context) },
+                enabled = state.canUndo && !state.busy
+            ) { Text(stringResource(R.string.photo_editor_undo)) }
+            TextButton(
+                onClick = { viewModel.redo(context) },
+                enabled = state.canRedo && !state.busy
+            ) { Text(stringResource(R.string.photo_editor_redo)) }
+            TextButton(
+                onClick = { viewModel.resetOps(context) },
+                enabled = state.ops.isNotEmpty() && !state.busy
+            ) { Text(stringResource(R.string.photo_editor_reset)) }
         }
 
         val sourceSize = state.sourceSize
         val resultSize = state.resultSize
         if (sourceSize != null && resultSize != null) {
             Text(
-                text = "源 " + sourceSize.width + "x" + sourceSize.height +
-                    " → 结果 " + resultSize.width + "x" + resultSize.height +
-                    (if (state.downsampled) "（预览已降采样）" else ""),
+                text = stringResource(
+                    R.string.photo_editor_size_line,
+                    sourceSize.width,
+                    sourceSize.height,
+                    resultSize.width,
+                    resultSize.height
+                ) + (if (state.downsampled) stringResource(R.string.photo_editor_downsampled) else ""),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
             )
@@ -202,13 +222,13 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PhotoChip(text = "裁剪", selected = panel == EditorPanel.Crop) {
+            PhotoChip(text = stringResource(R.string.photo_editor_crop), selected = panel == EditorPanel.Crop) {
                 panel = if (panel == EditorPanel.Crop) null else EditorPanel.Crop
             }
-            PhotoChip(text = "旋转翻转", selected = panel == EditorPanel.Transform) {
+            PhotoChip(text = stringResource(R.string.photo_editor_transform), selected = panel == EditorPanel.Transform) {
                 panel = if (panel == EditorPanel.Transform) null else EditorPanel.Transform
             }
-            PhotoChip(text = "调整尺寸", selected = panel == EditorPanel.Resize) {
+            PhotoChip(text = stringResource(R.string.photo_editor_resize), selected = panel == EditorPanel.Resize) {
                 panel = if (panel == EditorPanel.Resize) null else EditorPanel.Resize
             }
         }
@@ -216,7 +236,7 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PhotoChip(text = "格式压缩", selected = panel == EditorPanel.Format) {
+            PhotoChip(text = stringResource(R.string.photo_editor_format), selected = panel == EditorPanel.Format) {
                 panel = if (panel == EditorPanel.Format) null else EditorPanel.Format
             }
             PhotoChip(text = "EXIF", selected = panel == EditorPanel.Exif) {
@@ -272,9 +292,9 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PhotoChip(text = "保存到相册") { viewModel.exportToGallery(context) }
-            PhotoChip(text = "另存为") { saveLauncher.launch(viewModel.suggestedName(context)) }
-            PhotoChip(text = "分享") {
+            PhotoChip(text = stringResource(R.string.photo_editor_save_gallery)) { viewModel.exportToGallery(context) }
+            PhotoChip(text = stringResource(R.string.photo_editor_save_as)) { saveLauncher.launch(viewModel.suggestedName(context)) }
+            PhotoChip(text = stringResource(R.string.photo_editor_share)) {
                 viewModel.share(context) { intent -> context.startActivity(intent) }
             }
         }
@@ -282,9 +302,13 @@ fun PhotoEditor(bottomInnerPadding: Dp, modifier: Modifier = Modifier) {
         val lastExport = state.lastExport
         if (lastExport != null) {
             Text(
-                text = "已导出 " + lastExport.width + "x" + lastExport.height +
-                    "，" + lastExport.bytes + " 字节，质量 " + lastExport.qualityUsed +
-                    (if (lastExport.downsampled) "，已降采样" else ""),
+                text = stringResource(
+                    R.string.photo_editor_exported,
+                    lastExport.width,
+                    lastExport.height,
+                    lastExport.bytes,
+                    lastExport.qualityUsed
+                ) + (if (lastExport.downsampled) stringResource(R.string.photo_editor_exported_downsampled) else ""),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
             )
@@ -308,7 +332,7 @@ private fun CropEditor(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onCancel) { Text("取消") }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.photo_editor_cancel)) }
             Text(
                 text = "裁剪",
                 style = MaterialTheme.typography.titleSmall,
@@ -321,7 +345,7 @@ private fun CropEditor(
                         onConfirm(NormalizedRect(rect.left, rect.top, rect.right, rect.bottom))
                     }
                 }
-            ) { Text("完成") }
+            ) { Text(stringResource(R.string.photo_editor_done)) }
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),

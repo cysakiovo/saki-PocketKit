@@ -7,4 +7,25 @@
     <string name="photo_gallery_clear">Clear</string>
     <string name="photo_gallery_thumb_cd">Photo %1$d</string>
     <string name="photo_gallery_decode_failed">Unreadable</string>
+    <string name="photo_editor_pick">Pick</string>
+    <string name="photo_editor_undo">Undo</string>
+    <string name="photo_editor_redo">Redo</string>
+    <string name="photo_editor_reset">Reset</string>
+    <string name="photo_editor_prev">Previous</string>
+    <string name="photo_editor_next">Next</string>
+    <string name="photo_editor_ok">Got it</string>
+    <string name="photo_editor_empty_hint">No photo yet — tap the button below to add one</string>
+    <string name="photo_editor_crop">Crop</string>
+    <string name="photo_editor_transform">Rotate &amp; flip</string>
+    <string name="photo_editor_resize">Resize</string>
+    <string name="photo_editor_format">Format &amp; quality</string>
+    <string name="photo_editor_save_gallery">Save to gallery</string>
+    <string name="photo_editor_save_as">Save as</string>
+    <string name="photo_editor_share">Share</string>
+    <string name="photo_editor_cancel">Cancel</string>
+    <string name="photo_editor_done">Done</string>
+    <string name="photo_editor_size_line">Source %1$d×%2$d → Result %3$d×%4$d</string>
+    <string name="photo_editor_downsampled"> (preview downsampled)</string>
+    <string name="photo_editor_exported">Exported %1$d×%2$d, %3$d bytes, quality %4$d</string>
+    <string name="photo_editor_exported_downsampled">, downsampled</string>
 </resources>

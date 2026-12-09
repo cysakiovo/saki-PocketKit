@@ -8,4 +8,25 @@
     <string name="photo_gallery_clear">清空</string>
     <string name="photo_gallery_thumb_cd">第 %1$d 张图片</string>
     <string name="photo_gallery_decode_failed">读不出来</string>
+    <string name="photo_editor_pick">选图</string>
+    <string name="photo_editor_undo">撤销</string>
+    <string name="photo_editor_redo">重做</string>
+    <string name="photo_editor_reset">重置</string>
+    <string name="photo_editor_prev">上一张</string>
+    <string name="photo_editor_next">下一张</string>
+    <string name="photo_editor_ok">知道了</string>
+    <string name="photo_editor_empty_hint">还没有图片，点下面按钮添加</string>
+    <string name="photo_editor_crop">裁剪</string>
+    <string name="photo_editor_transform">旋转翻转</string>
+    <string name="photo_editor_resize">调整尺寸</string>
+    <string name="photo_editor_format">格式压缩</string>
+    <string name="photo_editor_save_gallery">保存到相册</string>
+    <string name="photo_editor_save_as">另存为</string>
+    <string name="photo_editor_share">分享</string>
+    <string name="photo_editor_cancel">取消</string>
+    <string name="photo_editor_done">完成</string>
+    <string name="photo_editor_size_line">源 %1$d×%2$d → 结果 %3$d×%4$d</string>
+    <string name="photo_editor_downsampled">（预览已降采样）</string>
+    <string name="photo_editor_exported">已导出 %1$d×%2$d，%3$d 字节，质量 %4$d</string>
+    <string name="photo_editor_exported_downsampled">，已降采样</string>
 </resources>

@@ -7,4 +7,25 @@
     <string name="photo_gallery_clear">クリア</string>
     <string name="photo_gallery_thumb_cd">%1$d 枚目の画像</string>
     <string name="photo_gallery_decode_failed">読み込めません</string>
+    <string name="photo_editor_pick">画像を選ぶ</string>
+    <string name="photo_editor_undo">元に戻す</string>
+    <string name="photo_editor_redo">やり直す</string>
+    <string name="photo_editor_reset">リセット</string>
+    <string name="photo_editor_prev">前へ</string>
+    <string name="photo_editor_next">次へ</string>
+    <string name="photo_editor_ok">OK</string>
+    <string name="photo_editor_empty_hint">まだ画像がありません。下のボタンから追加してください</string>
+    <string name="photo_editor_crop">切り抜き</string>
+    <string name="photo_editor_transform">回転・反転</string>
+    <string name="photo_editor_resize">サイズ変更</string>
+    <string name="photo_editor_format">形式・画質</string>
+    <string name="photo_editor_save_gallery">ギャラリーに保存</string>
+    <string name="photo_editor_save_as">名前を付けて保存</string>
+    <string name="photo_editor_share">共有</string>
+    <string name="photo_editor_cancel">キャンセル</string>
+    <string name="photo_editor_done">完了</string>
+    <string name="photo_editor_size_line">元 %1$d×%2$d → 結果 %3$d×%4$d</string>
+    <string name="photo_editor_downsampled">（プレビューは縮小済み）</string>
+    <string name="photo_editor_exported">書き出し済み %1$d×%2$d、%3$d バイト、品質 %4$d</string>
+    <string name="photo_editor_exported_downsampled">、縮小済み</string>
 </resources>

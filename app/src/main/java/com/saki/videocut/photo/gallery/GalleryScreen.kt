@@ -70,7 +70,7 @@ import com.saki.videocut.ui.textPlateBackground
 @Composable
 fun GalleryScreen(
     state: GalleryState,
-    onPick: (Uri) -> Unit,
+    onPick: (List<Uri>) -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes emptyIconRes: Int = 0
 ) {
@@ -81,7 +81,13 @@ fun GalleryScreen(
     val contract = remember { ActivityResultContracts.PickMultipleVisualMedia(GalleryState.MAX_SELECTION) }
     val pickLauncher = rememberLauncherForActivityResult(contract) { uris ->
         picking = false
-        if (uris.isNotEmpty()) state.setPicks(uris)
+        if (uris.isNotEmpty()) {
+            state.setPicks(uris)
+            // 选完立刻把整批图交出去：图库不是终点，修图页才是。
+            // 之前这里只 setPicks、不回调 onPick，用户选完图看着还在图库页，
+            // 自己点底栏「修图」时又没有起始图，于是表现为「修图区检测不到图」。
+            onPick(uris)
+        }
     }
 
     val launchPicker: () -> Unit = {
@@ -106,7 +112,7 @@ fun GalleryScreen(
         if (state.picks.isEmpty()) {
             GalleryEmptyState(iconRes = emptyIconRes, onPickClick = launchPicker)
         } else {
-            PhotoGrid(state = state, onPick = onPick)
+            PhotoGrid(state = state, onPick = { uri -> onPick(listOf(uri)) })
         }
     }
 }
