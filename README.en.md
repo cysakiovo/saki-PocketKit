@@ -2,6 +2,9 @@
 
 # saki-PocketKit
 
+<p align="center"><img src="docs/assets/cover-saki.png" width="360" alt="saki-PocketKit"></p>
+
+
 One app (display name **saki-PocketKit** since 1.8.0), four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.
 
 The source is public under the GNU General Public License v3.0 (SPDX: GPL-3.0-only): you may use, modify and redistribute it, including commercially; if you distribute a modified version, you must publish its source under the same terms.

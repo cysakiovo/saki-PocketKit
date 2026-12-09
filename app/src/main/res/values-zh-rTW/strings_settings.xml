@@ -58,4 +58,7 @@
     <string name="personalize_section_mode_icon">頂部模式圖示</string>
     <string name="personalize_mode_icon_alpha">模式圖示不透明度</string>
     <string name="personalize_mode_icon_alpha_hint">頂欄右側四個模式圖示的底色濃度。調低更通透，調高更接近實體卡片；圖示本身不變。</string>
+    <string name="settings_more_title">更多</string>
+    <string name="settings_about_title">關於與鳴謝</string>
+    <string name="settings_about_desc">版本 · 鳴謝 · 授權 · 回饋</string>
 </resources>

@@ -43,12 +43,10 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -383,27 +381,6 @@ private fun ModeTopBar(state: UiState, vm: AppViewModel, spec: ModeSpec) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // 「我的」：线框人像，没有选中态，点开原来的「我的」页。
-            // 文件模式在后台下载时这里挂数字角标：切到别的模式也能看到还有几个在下。
-            BadgedBox(
-                badge = {
-                    if (state.fileDownloads > 0) {
-                        Badge { Text(state.fileDownloads.coerceAtMost(99).toString()) }
-                    }
-                }
-            ) {
-                IconButton(onClick = { vm.openProfile() }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = if (state.fileDownloads > 0) {
-                            stringResource(R.string.app_download_in_progress, state.fileDownloads)
-                        } else {
-                            stringResource(R.string.app_nav_title_me)
-                        },
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
             // 极淡竖线分组：比留白更能说明「右边这组是模式切换」
             Box(
                 modifier = Modifier
@@ -492,28 +469,43 @@ private fun ModeIconGroup(state: UiState, vm: AppViewModel, current: ModeSpec) {
                     animationSpec = tween(durationMillis = 160),
                     label = "modeIconBg"
                 )
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(iconBg)
-                        // C：补 selected 语义，TalkBack 才能念出「已选中」而不只是图标名
-                        .semantics { this.selected = selected }
-                        // 用 combinedClickable 而不是 Material 的长按手势：后者要先等长按判定，点按会慢半拍
-                        .combinedClickable(
-                            onClick = { vm.setMode(spec.mode.id) },
-                            onLongClick = {
-                                Toast.makeText(context, context.getString(spec.title), Toast.LENGTH_SHORT).show()
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
+                // 文件模式在后台下载时，在文件模式图标上挂数字角标：
+                // 顶栏的「我的」入口已让位给底栏「设置」，角标跟着搬到这里，切到别的模式也看得到。
+                val fileDownloads = if (spec.mode == AppMode.FILE) state.fileDownloads else 0
+                BadgedBox(
+                    badge = {
+                        if (fileDownloads > 0) {
+                            Badge { Text(fileDownloads.coerceAtMost(99).toString()) }
+                        }
+                    }
                 ) {
-                    Icon(
-                        painter = painterResource(if (selected) spec.iconFilled else spec.iconOutline),
-                        contentDescription = stringResource(spec.contentDescription),
-                        tint = tint,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(iconBg)
+                            // C：补 selected 语义，TalkBack 才能念出「已选中」而不只是图标名
+                            .semantics { this.selected = selected }
+                            // 用 combinedClickable 而不是 Material 的长按手势：后者要先等长按判定，点按会慢半拍
+                            .combinedClickable(
+                                onClick = { vm.setMode(spec.mode.id) },
+                                onLongClick = {
+                                    Toast.makeText(context, context.getString(spec.title), Toast.LENGTH_SHORT).show()
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(if (selected) spec.iconFilled else spec.iconOutline),
+                            contentDescription = if (fileDownloads > 0) {
+                                stringResource(R.string.app_download_in_progress, fileDownloads)
+                            } else {
+                                stringResource(spec.contentDescription)
+                            },
+                            tint = tint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -535,7 +527,8 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                 .fillMaxWidth()
                 .onGloballyPositioned { barTop = it.positionInRoot().y }
         ) {
-            val itemWidth = maxWidth / spec.tabs.size
+            // 列数 = 当前模式页签数 + 1（末尾固定「设置」，四个模式共用同一个设置页）
+            val itemWidth = maxWidth / (spec.tabs.size + 1)
             val indicatorX by animateDpAsState(
                 targetValue = itemWidth * tabIndex,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -560,21 +553,23 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                 spec.tabs.forEachIndexed { index, tab ->
                     val selected = index == tabIndex
                     NavigationBarItem(
-                        modifier = Modifier
-                            .weight(1f)
-                            .then(
-                                if (index == 0) {
-                                    Modifier.onGloballyPositioned {
-                                        iconCenterY = it.positionInRoot().y + it.size.height / 2f
-                                    }
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                        modifier = Modifier.weight(1f),
                         selected = selected,
                         onClick = { vm.setModeTab(spec.mode.id, tab.id) },
                         icon = {
                             val painter = painterResource(if (selected) tab.iconSelected else tab.icon)
+                            // 指示器要贴图标中心：量 Icon 本身而不是整格（整格含文字标签，中心会偏下）
+                            val iconModifier = Modifier
+                                .size(24.dp)
+                                .then(
+                                    if (index == 0) {
+                                        Modifier.onGloballyPositioned {
+                                            iconCenterY = it.positionInRoot().y + it.size.height / 2f
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                             // 角标只挂在当前选中项：宿主的 onBadge 是整模式粒度，不细分到具体 tab
                             if (state.modeBadge > 0 && selected) {
                                 BadgedBox(
@@ -583,14 +578,14 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                                     Icon(
                                         painter = painter,
                                         contentDescription = stringResource(tab.label),
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = iconModifier
                                     )
                                 }
                             } else {
                                 Icon(
                                     painter = painter,
                                     contentDescription = stringResource(tab.label),
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = iconModifier
                                 )
                             }
                         },
@@ -604,6 +599,26 @@ private fun ModeBottomBar(state: UiState, vm: AppViewModel, spec: ModeSpec, tabI
                         )
                     )
                 }
+                NavigationBarItem(
+                    modifier = Modifier.weight(1f),
+                    selected = false,
+                    onClick = { vm.openSettings() },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_tab_settings),
+                            contentDescription = stringResource(R.string.app_nav_settings),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    },
+                    label = { Text(stringResource(R.string.app_nav_settings)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        indicatorColor = Color.Transparent,
+                        selectedIconColor = hint,
+                        selectedTextColor = hint,
+                        unselectedIconColor = LocalOnBar.current.copy(alpha = 0.6f),
+                        unselectedTextColor = LocalOnBar.current.copy(alpha = 0.6f)
+                    )
+                )
             }
         }
     }
@@ -736,17 +751,17 @@ private fun SideRail(state: UiState, vm: AppViewModel, landscape: Boolean = fals
                     }
                 }
                 Spacer(modifier = Modifier.height(2.dp))
-                // 「我的」固定在底栏项下面，没有选中态
+                // 「设置」固定在页签下面：与底栏末尾同一入口，四个模式进入同一个设置页
                 RailItem(
                     selected = false,
                     collapsed = collapsed,
-                    label = stringResource(R.string.app_nav_title_me),
-                    onClick = { vm.openProfile() },
-                    onBounds = { itemBounds[spec.tabs.size] = it }
+                    label = stringResource(R.string.app_nav_settings),
+                    onClick = { vm.openSettings() },
+                    onBounds = { }
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = stringResource(R.string.app_nav_title_me),
+                        painter = painterResource(R.drawable.ic_tab_settings),
+                        contentDescription = stringResource(R.string.app_nav_settings),
                         tint = LocalOnBar.current.copy(alpha = 0.6f),
                         modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
                     )

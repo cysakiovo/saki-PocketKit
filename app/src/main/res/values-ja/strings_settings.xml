@@ -58,4 +58,7 @@
     <string name="personalize_section_mode_icon">上部モードアイコン</string>
     <string name="personalize_mode_icon_alpha">モードアイコンの不透明度</string>
     <string name="personalize_mode_icon_alpha_hint">上部バーにある 4 つのモードアイコンの下地の濃さです。低いほど透け、高いほどカードに近づきます。アイコン自体は変わりません。</string>
+    <string name="settings_more_title">その他</string>
+    <string name="settings_about_title">このアプリと謝辞</string>
+    <string name="settings_about_desc">バージョン・謝辞・ライセンス・フィードバック</string>
 </resources>

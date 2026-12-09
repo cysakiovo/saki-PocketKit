@@ -2,6 +2,9 @@
 
 # saki-PocketKit
 
+<p align="center"><img src="docs/assets/cover-saki.png" width="360" alt="saki-PocketKit"></p>
+
+
 一个 APP（显示名 **saki-PocketKit**，1.8.0 起启用）装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
 
 源码公开，按 GNU General Public License v3.0（SPDX：GPL-3.0-only）发布：可以自由使用、修改、分发，也可以商用；分发修改后的版本时须以同样条款开放源代码。

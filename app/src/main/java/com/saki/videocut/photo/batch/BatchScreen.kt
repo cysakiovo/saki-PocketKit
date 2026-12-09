@@ -134,6 +134,7 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
     val issueSticker = stringResource(R.string.batch_issue_sticker)
     val issuePattern = stringResource(R.string.batch_issue_pattern)
     val exportEmpty = stringResource(R.string.batch_export_empty)
+    val failGeneric = stringResource(R.string.batch_fail_generic)
 
     // ---- 选择器 ----
     val pickImages = rememberLauncherForActivityResult(
@@ -154,6 +155,47 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
 
     fun message(text: String) {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    }
+
+    /** 协程统一兜底：任何未预期异常都不许穿透到 Compose/主线程（会把进程直接带走）。 */
+    fun guardedLaunch(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                running = false
+                cancelRequested = false
+                message(failGeneric)
+            }
+        }
+    }
+
+    // 重命名示例名：displayName 要走 ContentResolver 跨进程查询，
+    // 不能在 composition 里同步调用，改到协程 + IO 线程，并按兜底名降级。
+    val sampleFallback = "IMG_0001.jpg"
+    var renameSample by remember { mutableStateOf(sampleFallback) }
+    val sampleSource = if (op == BatchOpKind.Rename) uris.firstOrNull() else null
+    LaunchedEffect(sampleSource, renamePattern) {
+        if (op != BatchOpKind.Rename) {
+            renameSample = sampleFallback
+            return@LaunchedEffect
+        }
+        renameSample = withContext(Dispatchers.IO) {
+            runCatching {
+                val original = sampleSource?.let { raw ->
+                    BatchRunner.displayName(context, Uri.parse(raw))
+                } ?: sampleFallback
+                BatchEngine.renamedName(
+                    originalName = original,
+                    index = 0,
+                    startAt = BatchEngine.RENAME_START_AT,
+                    pattern = renamePattern,
+                    dateYmd = BatchRunner.today(),
+                )
+            }.getOrDefault(sampleFallback)
+        }
     }
 
     // ---- 预览：只依赖第一张 + 参数，切换选中项不会让预览跳变 ----
@@ -201,7 +243,7 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
             successCount = -1
             failureLines = ArrayList()
             val snapshot = params
-            scope.launch {
+            guardedLaunch {
                 val items = withContext(Dispatchers.IO) {
                     targets.map { raw ->
                         val uri = Uri.parse(raw)
@@ -242,7 +284,7 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
                 }
             )
         } else {
-            scope.launch {
+            guardedLaunch {
                 val sizes = withContext(Dispatchers.IO) {
                     uris.map { raw ->
                         ExifTools.effectiveSize(context, Uri.parse(raw)) ?: ImgSize(0, 0)
@@ -266,7 +308,7 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
                 val parts = line.split('|', limit = 2)
                 BatchFailure(index, parts.firstOrNull().orEmpty(), parts.getOrElse(1) { "" })
             }
-            scope.launch {
+            guardedLaunch {
                 val path = withContext(Dispatchers.IO) {
                     val file = File(context.cacheDir, "batch_failures_" + System.currentTimeMillis() + ".txt")
                     file.writeText(BatchEngine.failureReport(failures))
@@ -505,17 +547,8 @@ fun BatchScreen(innerPadding: PaddingValues, modifier: Modifier = Modifier) {
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                val sample = BatchEngine.renamedName(
-                                    originalName = uris.firstOrNull()?.let { raw ->
-                                        BatchRunner.displayName(context, Uri.parse(raw))
-                                    } ?: "IMG_0001.jpg",
-                                    index = 0,
-                                    startAt = BatchEngine.RENAME_START_AT,
-                                    pattern = renamePattern,
-                                    dateYmd = BatchRunner.today(),
-                                )
                                 Text(
-                                    text = stringResource(R.string.batch_param_pattern_preview, sample),
+                                    text = stringResource(R.string.batch_param_pattern_preview, renameSample),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

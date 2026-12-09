@@ -14,22 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +32,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,7 +97,8 @@ fun LiveModeHost(env: ModeEnv) {
                 }
             )
 
-            else -> LiveDiscoverTab(
+            // 发现页 = 直播广场：封面卡片墙 + 右上角直播源切换（见 LivePlazaScreen.kt）
+            else -> LivePlazaScreen(
                 onPlay = { session, index ->
                     playing = session
                     playingIndex = index
@@ -137,296 +129,6 @@ fun LiveModeHost(env: ModeEnv) {
                 LiveStore.recordHistory(LiveStore.entryOf(session.room, stream.quality))
             }
         )
-    }
-}
-
-/* ------------------------------------------------------------------ 发现页 */
-
-@Composable
-private fun LiveDiscoverTab(onPlay: (LiveSession, Int) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var input by rememberSaveable { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var errorRes by remember { mutableStateOf<Int?>(null) }
-    var session by remember { mutableStateOf<LiveSession?>(null) }
-    var refreshToken by remember { mutableIntStateOf(0) }
-
-    fun startResolve(raw: String) {
-        if (loading) return
-        val target = raw.trim()
-        if (target.isEmpty()) return
-        loading = true
-        errorRes = null
-        scope.launch {
-            val (result, err) = loadSessionOrError(target)
-            loading = false
-            if (result == null) {
-                errorRes = err
-                session = null
-            } else {
-                session = result
-                refreshToken += 1
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.live_discover_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.live_input_hint)) },
-            trailingIcon = {
-                if (input.isNotEmpty()) {
-                    IconButton(onClick = { input = "" }) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.live_action_clear_input)
-                        )
-                    }
-                }
-            }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = { startResolve(input) },
-                enabled = input.isNotBlank() && !loading
-            ) {
-                Text(stringResource(R.string.live_action_parse))
-            }
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
-                )
-                Text(
-                    text = stringResource(R.string.live_parsing),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        errorRes?.let { res ->
-            HintCard(
-                text = stringResource(res),
-                container = MaterialTheme.colorScheme.errorContainer,
-                content = MaterialTheme.colorScheme.onErrorContainer
-            )
-        }
-
-        session?.let { current ->
-            RoomCard(
-                session = current,
-                refreshToken = refreshToken,
-                onPlay = onPlay,
-                onToggleFavorite = { refreshToken += 1 },
-                onToast = { messageRes ->
-                    Toast.makeText(context, context.getString(messageRes), Toast.LENGTH_SHORT).show()
-                }
-            )
-        }
-
-        Text(
-            text = stringResource(R.string.live_section_hot),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.live_hot_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        HOT_ROOMS.forEach { hot ->
-            HotRoomRow(
-                url = hot,
-                onClick = {
-                    input = hot
-                    startResolve(hot)
-                }
-            )
-        }
-    }
-}
-
-/** 发现页的房间卡片：信息 + 收藏 + 按清晰度起播 */
-@Composable
-private fun RoomCard(
-    session: LiveSession,
-    refreshToken: Int,
-    onPlay: (LiveSession, Int) -> Unit,
-    onToggleFavorite: () -> Unit,
-    onToast: (Int) -> Unit
-) {
-    val room = session.room
-    val favorited = remember(refreshToken, room.sourceUrl) { LiveStore.isFavorite(room.sourceUrl) }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = room.title.ifBlank { stringResource(R.string.live_player_title_fallback) },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            InfoLine(
-                label = stringResource(R.string.live_label_platform),
-                value = stringResource(LiveRegistry.platformLabelRes(room.platform))
-            )
-            if (room.anchor.isNotBlank()) {
-                InfoLine(
-                    label = stringResource(R.string.live_label_anchor),
-                    value = room.anchor
-                )
-            }
-            room.area?.takeIf { it.isNotBlank() }?.let { area ->
-                InfoLine(label = stringResource(R.string.live_label_area), value = area)
-            }
-            room.online?.let { online ->
-                InfoLine(
-                    label = stringResource(R.string.live_label_online),
-                    value = online.toString()
-                )
-            }
-            InfoLine(
-                label = stringResource(R.string.live_label_status),
-                value = stringResource(
-                    if (room.isLiving) R.string.live_status_living else R.string.live_status_offline
-                )
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (session.streams.isNotEmpty()) {
-                    OutlinedButton(onClick = { onPlay(session, session.autoStartIndex()) }) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text(stringResource(R.string.live_action_play))
-                    }
-                }
-                TextButton(
-                    onClick = {
-                        val added = LiveStore.toggleFavorite(LiveStore.entryOf(room))
-                        onToggleFavorite()
-                        onToast(
-                            if (added) R.string.live_toast_favorited else R.string.live_toast_unfavorited
-                        )
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (favorited) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text(
-                        stringResource(
-                            if (favorited) R.string.live_action_unfavorite else R.string.live_action_favorite
-                        )
-                    )
-                }
-            }
-
-            if (session.streams.isEmpty()) {
-                HintCard(
-                    text = stringResource(session.noteRes ?: R.string.live_error_empty),
-                    container = MaterialTheme.colorScheme.errorContainer,
-                    content = MaterialTheme.colorScheme.onErrorContainer
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.live_section_qualities),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                session.streams.forEachIndexed { index, stream ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlay(session, index) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stream.quality.ifBlank { stringResource(R.string.live_quality_auto) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(R.string.live_action_play),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HotRoomRow(url: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
     }
 }
 
@@ -662,24 +364,6 @@ private fun EntryRow(
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
 private fun HintCard(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -737,16 +421,3 @@ private suspend fun loadSessionOrError(url: String): Pair<LiveSession?, Int?> = 
 
 private fun formatTime(millis: Long): String =
     SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(millis))
-
-/**
- * 发现页的热门入口：写死的示例房间，只为方便验证解析流程，不代表平台热门榜。
- * 直链样例不放这里（需要用户自己的有效签名地址）。
- */
-private val HOT_ROOMS = listOf(
-    "https://live.bilibili.com/5440",
-    "https://live.bilibili.com/26256209",
-    "https://www.douyu.com/6979222",
-    "https://www.douyu.com/9999",
-    "https://www.huya.com/441195",
-    "https://www.huya.com/660000"
-)

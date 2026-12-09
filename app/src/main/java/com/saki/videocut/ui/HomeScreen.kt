@@ -872,7 +872,7 @@ private fun QualityCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
             onDismiss = { showGuide = false },
             onGoFill = {
                 showGuide = false
-                // 任务 H1：「我的」已提升为顶栏入口，这里改为打开「我的」页
+                // 1.8.1：顶栏「我的」已并入底栏「设置」，这里改为打开「关于与鸣谢」页（设置页里同一个入口）
                 vm.openProfile()
             }
         )

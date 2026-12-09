@@ -86,8 +86,8 @@ android {
         minSdk = 24
         targetSdk = 35
         // C：v1.8.0 四模式合版（四模式框架 + PicLab 接入 + 静态开屏）
-        versionCode = 19
-        versionName = "1.8.0"
+        versionCode = 20
+        versionName = "1.8.1"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")

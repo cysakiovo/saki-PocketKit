@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播广场文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_plaza_title">直播廣場</string>
+    <string name="live_plaza_subtitle">挑一個直播間，點開直接看</string>
+    <string name="live_plaza_source_label">目前直播源：%1$s</string>
+    <string name="live_plaza_source_menu">切換直播源</string>
+    <string name="live_plaza_loading">正在載入直播…</string>
+    <string name="live_plaza_error_load">載入失敗，重試</string>
+    <string name="live_plaza_retry">重試</string>
+    <string name="live_plaza_empty">這個平台暫時沒有可看的直播</string>
+    <string name="live_plaza_more">載入更多</string>
+    <string name="live_plaza_no_more">沒有更多了</string>
+    <string name="live_plaza_opening">正在開啟直播間…</string>
+    <string name="live_plaza_open_failed">打不開這個直播間，換一個試試</string>
+    <string name="live_plaza_cover_desc">%1$s 的直播封面</string>
+    <string name="live_plaza_unknown_anchor">未知主播</string>
+    <string name="live_plaza_paste_link">貼上直連</string>
+    <string name="live_plaza_paste_title">貼上直播直連</string>
+    <string name="live_plaza_paste_hint">m3u8 / flv 直連位址</string>
+    <string name="live_plaza_paste_clipboard">讀取剪貼簿</string>
+    <string name="live_plaza_paste_clipboard_empty">剪貼簿裡沒有連結</string>
+    <string name="live_plaza_cancel">取消</string>
+</resources>

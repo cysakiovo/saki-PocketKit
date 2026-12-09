@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播广场文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_plaza_title">ライブ広場</string>
+    <string name="live_plaza_subtitle">見たい配信を選んで、そのまま再生</string>
+    <string name="live_plaza_source_label">現在の配信元：%1$s</string>
+    <string name="live_plaza_source_menu">配信元を切り替え</string>
+    <string name="live_plaza_loading">ライブを読み込み中…</string>
+    <string name="live_plaza_error_load">読み込みに失敗しました。再試行</string>
+    <string name="live_plaza_retry">再試行</string>
+    <string name="live_plaza_empty">この配信元には今見られる配信がありません</string>
+    <string name="live_plaza_more">さらに読み込む</string>
+    <string name="live_plaza_no_more">これ以上ありません</string>
+    <string name="live_plaza_opening">配信を開いています…</string>
+    <string name="live_plaza_open_failed">この配信を開けませんでした。別の部屋を試してください</string>
+    <string name="live_plaza_cover_desc">%1$s の配信カバー</string>
+    <string name="live_plaza_unknown_anchor">不明な配信者</string>
+    <string name="live_plaza_paste_link">リンクを貼り付け</string>
+    <string name="live_plaza_paste_title">ライブの直リンクを貼り付け</string>
+    <string name="live_plaza_paste_hint">m3u8 / flv の直リンク</string>
+    <string name="live_plaza_paste_clipboard">クリップボードから読み取る</string>
+    <string name="live_plaza_paste_clipboard_empty">クリップボードにリンクがありません</string>
+    <string name="live_plaza_cancel">キャンセル</string>
+</resources>

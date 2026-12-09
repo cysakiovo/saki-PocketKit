@@ -598,6 +598,26 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                 }
             }
         }
+
+            item {
+                SectionCard(stringResource(R.string.settings_more_title)) {
+                    SettingsRow(
+                        title = stringResource(R.string.personalize_title),
+                        desc = stringResource(R.string.profile_personalize_desc),
+                        onClick = { vm.openPersonalize() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SettingsRow(
+                        title = stringResource(R.string.settings_about_title),
+                        desc = stringResource(R.string.settings_about_desc),
+                        onClick = { vm.openProfile() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                }
+            }
     }
 
     if (confirmClearHistory) {

@@ -58,4 +58,7 @@
     <string name="personalize_section_mode_icon">Top mode icons</string>
     <string name="personalize_mode_icon_alpha">Mode icon opacity</string>
     <string name="personalize_mode_icon_alpha_hint">Background density of the four mode icons in the top bar. Lower is more translucent, higher is closer to a solid card. The icons themselves do not change.</string>
+    <string name="settings_more_title">More</string>
+    <string name="settings_about_title">About and credits</string>
+    <string name="settings_about_desc">Version · credits · license · feedback</string>
 </resources>

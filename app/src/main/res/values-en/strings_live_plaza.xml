@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播广场文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_plaza_title">Live Plaza</string>
+    <string name="live_plaza_subtitle">Pick a room and start watching right away</string>
+    <string name="live_plaza_source_label">Source: %1$s</string>
+    <string name="live_plaza_source_menu">Switch live source</string>
+    <string name="live_plaza_loading">Loading live rooms…</string>
+    <string name="live_plaza_error_load">Failed to load. Tap to retry</string>
+    <string name="live_plaza_retry">Retry</string>
+    <string name="live_plaza_empty">No live rooms on this platform right now</string>
+    <string name="live_plaza_more">Load more</string>
+    <string name="live_plaza_no_more">No more rooms</string>
+    <string name="live_plaza_opening">Opening the room…</string>
+    <string name="live_plaza_open_failed">Cannot open this room, try another one</string>
+    <string name="live_plaza_cover_desc">Live cover of %1$s</string>
+    <string name="live_plaza_unknown_anchor">Unknown streamer</string>
+    <string name="live_plaza_paste_link">Paste link</string>
+    <string name="live_plaza_paste_title">Paste a live link</string>
+    <string name="live_plaza_paste_hint">m3u8 or flv direct URL</string>
+    <string name="live_plaza_paste_clipboard">Read clipboard</string>
+    <string name="live_plaza_paste_clipboard_empty">No link in the clipboard</string>
+    <string name="live_plaza_cancel">Cancel</string>
+</resources>

@@ -28,7 +28,7 @@ https://github.com/cysakiovo/saki-videocut 。本政策说明这个应用会碰�
 
 - 视频模式：按你粘贴的链接，向对应平台的官方公开接口发起请求；请求中可能带上你填写的 SESSDATA（仅发往 bilibili.com 官方接口，用于获取更高清晰度）。
 - 文件模式：只向你粘贴的那条直链所在的域名发起请求（含断点续传的范围请求），域名由你自己决定，应用不内置任何网盘或解析服务的域名。
-- 直播模式：只向你粘贴链接对应平台的官方接口与推流地址发起请求，涉及的域名仅有 bilibili.com（api.live.bilibili.com、live.bilibili.com）、douyu.com（www.douyu.com）、huya.com（www.huya.com、mp.huya.com），以及你粘贴的通用 m3u8 / flv 链接自身所在的域名。应用不向我们自己的服务器上报链接，不记录、不统计你粘贴了什么。
+- 直播模式：发现页（直播广场）向三家平台的公开直播列表接口拉取当前在播房间，涉及 bilibili.com（api.live.bilibili.com）、douyu.com（www.douyu.com）、huya.com（www.huya.com）；播放入口与推流地址的请求涉及 bilibili.com（api.live.bilibili.com、live.bilibili.com）、douyu.com（www.douyu.com）、huya.com（www.huya.com、mp.huya.com），以及你粘贴的通用 m3u8 / flv 链接自身所在的域名。广场里房间封面与主播头像的图片地址由平台列表接口返回，实际下载的图片域名由平台决定（常见为平台自有 CDN）。应用不向我们自己的服务器上报链接，不记录、不统计你看了什么。
 - 检查更新：向更新服务器读取 version.json 与安装包，只下载不上传；更新源可选国内镜像、GitHub 直连或阿里云 OSS。安装包的 SHA-256 校验值与安装包来自同一个更新源，只能防止传输损坏或下载截断，挡不住更新源本身被替换；真正防篡改依靠安装前的签名一致性自检：新包签名与已安装应用签名不一致时拒绝安装，并提示「签名不同，需卸载后重装」。
 - 图片模式不发任何网络请求（除非你主动检查更新）。
 - 解析境外平台需要你自己准备网络环境，应用本身不提供代理。
