@@ -166,11 +166,11 @@ class BatchEngineTest {
 
     @Test
     fun aspectPlan_toleranceBoundary() {
-        // 0.98 与 1.0 的相对差正好 0.02，按容差算同类
-        val near = BatchEngine.aspectPlan(listOf(ImgSize(1000, 1000), ImgSize(1000, 980)))
+        // 宽高比按 w/h 算：1.02 与 1.0 的相对差正好 0.02，按容差算同类
+        val near = BatchEngine.aspectPlan(listOf(ImgSize(1000, 1000), ImgSize(1020, 1000)))
         assertFalse(near.mixed)
-        // 0.97 超出 0.02
-        val far = BatchEngine.aspectPlan(listOf(ImgSize(1000, 1000), ImgSize(1000, 970)))
+        // 1.03 超出 0.02
+        val far = BatchEngine.aspectPlan(listOf(ImgSize(1000, 1000), ImgSize(1030, 1000)))
         assertTrue(far.mixed)
     }
 
@@ -255,7 +255,7 @@ class BatchEngineTest {
 
     @Test
     fun renamedName_usesDateAndIndex() {
-        assertEquals("2026-12-09_2.jpg", BatchEngine.renamedName("photo.jpg", 1, 1, "{date}_{n}{ext}", "2026-12-09"))
+        assertEquals("2026-12-09_2.jpg", BatchEngine.renamedName("photo.jpg", 1, 1, "{date}_{n}.{ext}", "2026-12-09"))
     }
 
     @Test

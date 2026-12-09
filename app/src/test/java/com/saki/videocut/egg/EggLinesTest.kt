@@ -58,7 +58,8 @@ class EggLinesTest {
     @Test
     fun stringsEgg_allLanguagesContainEveryKey() {
         val base = stringsOf("values/strings_egg.xml")
-        assertEquals("base key count", SCENE_COUNT, base.size)
+        // 除 12 个场景梗外还允许附加文案（如 egg_hidden_seven_taps）
+        assertTrue("base key count", base.size >= SCENE_COUNT)
         for (dir in LANGUAGE_DIRS) {
             val strings = stringsOf("$dir/strings_egg.xml")
             assertEquals("keys in $dir", base.keys.toList(), strings.keys.toList())

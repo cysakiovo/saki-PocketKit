@@ -51,7 +51,18 @@ object BiliLiveResolver : LiveSessionResolver {
     }
 
     /** 纯函数：链接 → 房间号（live.bilibili.com/5440、/h5/5440、/blanc/5440 都能取到） */
-    fun roomIdFromUrl(url: String): String? = LiveHttp.pathId(url)
+    fun roomIdFromUrl(url: String): String? {
+        val afterHost = url.substringAfter("://", url)
+        val path = afterHost.substringBefore('?').substringBefore('#').substringAfter('/', "")
+        val segments = path.split('/').filter { it.isNotBlank() }
+        // 取最后一个纯数字段：/5440、/h5/5440、/blanc/26256209 都能落到房间号
+        segments.lastOrNull { segment -> segment.all { it.isDigit() } }?.let { return it }
+        for (i in segments.indices.reversed()) {
+            val digits = segments[i].filter { it.isDigit() }
+            if (digits.isNotEmpty()) return digits
+        }
+        return null
+    }
 
     /** 纯函数：room_init 的 JSON → 真实房间号 */
     fun parseRoomInit(root: JsonObject): String? {

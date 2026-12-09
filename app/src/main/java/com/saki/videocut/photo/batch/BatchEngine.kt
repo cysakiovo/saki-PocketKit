@@ -117,8 +117,11 @@ object BatchEngine {
 
     /** 为冲突名字找下一个可用变体。 */
     private fun uniqueVariant(name: String, used: MutableSet<String>): String {
-        val stem = stripExtension(name)
-        val ext = extensionOf(name)
+        // 保留原扩展名大小写：Photo.JPG 冲突时得到 Photo_1.JPG，而不是 Photo_1.jpg
+        val dot = name.lastIndexOf('.')
+        val hasExt = dot > 0 && dot < name.length - 1
+        val stem = if (hasExt) name.substring(0, dot) else name
+        val ext = if (hasExt) name.substring(dot + 1) else ""
         var candidate = name
         var attempt = 1
         while (attempt <= MAX_DEDUPE_ATTEMPTS) {
