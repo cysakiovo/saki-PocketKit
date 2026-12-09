@@ -238,6 +238,31 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                 }
             }
 
+            // v1.9.0（ROADMAP 第 25 项）：设置页顺序固定为 语言 → 账号 → 个性化 → 其余。
+            // 「账号」是全应用凭证的唯一管理入口，不再靠「我的」页里的 SESSDATA 输入框；
+            // 「个性化」原本埋在最后一个「更多」分组里，用户要求前置到第 3 位
+            item {
+                SectionCard("") {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_account_title),
+                        desc = stringResource(R.string.settings_account_desc),
+                        onClick = { vm.openAccount() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                }
+            }
+            item {
+                SectionCard("") {
+                    SettingsRow(
+                        title = stringResource(R.string.personalize_title),
+                        desc = stringResource(R.string.profile_personalize_desc),
+                        onClick = { vm.openPersonalize() },
+                        hintColor = hintColor,
+                        hintStyle = hintStyle
+                    )
+                }
+            }
             // H4：开屏开关（关闭后冷启动直接进首页，系统 SplashScreen 仍保留一帧同底色）
             item {
                 SectionCard(stringResource(R.string.settings_startup)) {
@@ -599,14 +624,6 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
             }
             item {
                 SectionCard(stringResource(R.string.settings_more_title)) {
-                    SettingsRow(
-                        title = stringResource(R.string.personalize_title),
-                        desc = stringResource(R.string.profile_personalize_desc),
-                        onClick = { vm.openPersonalize() },
-                        hintColor = hintColor,
-                        hintStyle = hintStyle
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
                     SettingsRow(
                         title = stringResource(R.string.settings_about_title),
                         desc = stringResource(R.string.settings_about_desc),

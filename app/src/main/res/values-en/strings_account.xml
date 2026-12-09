@@ -1,0 +1,17 @@
+<resources>
+    <string name="account_title">Accounts</string>
+    <string name="account_back">Back to settings</string>
+    <string name="account_authorized_section">Authorized accounts</string>
+    <string name="account_empty_hint">No authorized account yet. Paste the credential below to add one.</string>
+    <string name="account_platform_bilibili">Bilibili</string>
+    <string name="account_status_logged_in">Signed in</string>
+    <string name="account_action_remove">Remove</string>
+    <string name="account_add_section">Add or update credential</string>
+    <string name="account_storage_section">How it is stored</string>
+    <string name="account_storage_body">The credential is encrypted with the Android Keystore and kept on this device only; nothing is uploaded to any server. Removing it clears the local copy and does not affect your platform account.</string>
+    <string name="account_remove_confirm_title">Remove sign-in?</string>
+    <string name="account_remove_confirm_body">The credential saved on this device will be deleted. You will have to paste it again to get high resolution back.</string>
+    <string name="account_remove_cancel">Cancel</string>
+    <string name="settings_account_title">Accounts</string>
+    <string name="settings_account_desc">Manage authorized accounts · one-tap removal</string>
+</resources>

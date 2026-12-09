@@ -1,0 +1,17 @@
+<resources>
+    <string name="account_title">账号</string>
+    <string name="account_back">返回设置</string>
+    <string name="account_authorized_section">已授权账号</string>
+    <string name="account_empty_hint">还没有已授权的账号。在下方粘贴凭证即可添加。</string>
+    <string name="account_platform_bilibili">哔哩哔哩</string>
+    <string name="account_status_logged_in">已登录</string>
+    <string name="account_action_remove">移除登录</string>
+    <string name="account_add_section">添加或更新凭证</string>
+    <string name="account_storage_section">存储方式</string>
+    <string name="account_storage_body">凭证用 Android Keystore 加密后只保存在本机，不会上传到任何服务器。移除登录只清除本机记录，不会影响你在平台上的账号。</string>
+    <string name="account_remove_confirm_title">移除登录？</string>
+    <string name="account_remove_confirm_body">将清除本机保存的凭证。之后需要手动重新粘贴才能恢复高清晰度访问。</string>
+    <string name="account_remove_cancel">取消</string>
+    <string name="settings_account_title">账号</string>
+    <string name="settings_account_desc">管理已授权登录的账号 · 一键移除</string>
+</resources>

@@ -1,0 +1,17 @@
+<resources>
+    <string name="account_title">帳號</string>
+    <string name="account_back">返回設定</string>
+    <string name="account_authorized_section">已授權帳號</string>
+    <string name="account_empty_hint">還沒有已授權的帳號。在下方貼上憑證即可新增。</string>
+    <string name="account_platform_bilibili">嗶哩嗶哩</string>
+    <string name="account_status_logged_in">已登入</string>
+    <string name="account_action_remove">移除登入</string>
+    <string name="account_add_section">新增或更新憑證</string>
+    <string name="account_storage_section">儲存方式</string>
+    <string name="account_storage_body">憑證以 Android Keystore 加密後只保存在本機，不會上傳到任何伺服器。移除登入只清除本機記錄，不影響你在平台上的帳號。</string>
+    <string name="account_remove_confirm_title">移除登入？</string>
+    <string name="account_remove_confirm_body">將清除本機保存的憑證。之後需要手動重新貼上才能恢復高畫質存取。</string>
+    <string name="account_remove_cancel">取消</string>
+    <string name="settings_account_title">帳號</string>
+    <string name="settings_account_desc">管理已授權登入的帳號 · 一鍵移除</string>
+</resources>

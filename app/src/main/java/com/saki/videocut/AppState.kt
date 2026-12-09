@@ -62,6 +62,13 @@ sealed interface Screen {
     data object Personalize : Screen
     /** 设置页（语言 / 更新 / 补帧 / 通知与隐私 / 存储 / 诊断），从「我的」进入 */
     data object Settings : Screen
+    /**
+     * 账号管理页（v1.9.0，ROADMAP 第 21 / 25 项）。
+     *
+     * 全应用只有这一个凭证管理入口，从设置页第二项进入，
+     * 用户不再需要到「我的」页里去找 SESSDATA 输入框。
+     */
+    data object Account : Screen
     /** 「我的」页：v1.8.0 起不再是底栏项，改由顶栏入口打开（任务 H1） */
     data object Profile : Screen
     data class Player(val source: PlaySource) : Screen

@@ -162,7 +162,8 @@ fun AppShell(state: UiState, vm: AppViewModel) {
         val shellWidth = maxWidth
         when (val s = state.screen) {
             // 首页 / 个性化 / 设置共用一次共享轴过渡：设置页原来硬切，新页首帧直接顶掉旧页，观感生硬
-            is Screen.Home, is Screen.Personalize, is Screen.Settings, is Screen.Profile -> AnimatedContent(
+            is Screen.Home, is Screen.Personalize, is Screen.Settings, is Screen.Account,
+            is Screen.Profile -> AnimatedContent(
                 targetState = s,
                 transitionSpec = {
                     // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反。
@@ -174,7 +175,8 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                     val depth: (Screen) -> Int = { scr ->
                         when (scr) {
                             is Screen.Home -> 0
-                            is Screen.Personalize, is Screen.Settings, is Screen.Profile -> 1
+                            is Screen.Personalize, is Screen.Settings, is Screen.Account,
+                            is Screen.Profile -> 1
                             else -> 2
                         }
                     }
@@ -199,6 +201,8 @@ fun AppShell(state: UiState, vm: AppViewModel) {
                 when (target) {
                     is Screen.Personalize -> PersonalizeScreen(state, vm, personalizeWarm)
                     is Screen.Settings -> SettingsScreen(state, vm)
+                    // 账号管理页：设置页第二项进入，凭证的唯一管理入口（v1.9.0）
+                    is Screen.Account -> AccountScreen(state, vm)
                     // 「我的」页：顶栏入口打开的子页，自带滚动容器。顶部由 ProfileTopBar 负责，
                     // 这里只补底部系统栏内边距，避免和自绘顶栏叠出双份留白
                     is Screen.Profile -> Column(modifier = Modifier.fillMaxSize()) {
@@ -294,7 +298,8 @@ fun AppShell(state: UiState, vm: AppViewModel) {
         // 全屏页（播放 / 编辑 / 增强）期间不打断用户，回到普通页面再弹
         val onTabPage = state.screen is Screen.Home ||
             state.screen is Screen.Personalize ||
-            state.screen is Screen.Settings
+            state.screen is Screen.Settings ||
+            state.screen is Screen.Account
         if (state.securityOpen && onTabPage) SecurityDialog(onDismiss = { vm.dismissSecurity() })
         if (state.noticeOpen && !state.securityOpen && onTabPage) {
             NoticeDialog(

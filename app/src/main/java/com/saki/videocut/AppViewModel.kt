@@ -849,6 +849,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 打开个性化配置页 */
     fun openPersonalize() = upd { it.copy(screen = Screen.Personalize) }
 
+    /** 打开账号管理页（v1.9.0：凭证的唯一管理入口） */
+    fun openAccount() = upd { it.copy(screen = Screen.Account) }
+
     /** 进入设置页，并顺手刷新封面缓存占用 */
     fun openSettings() {
         upd { it.copy(screen = Screen.Settings) }

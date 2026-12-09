@@ -1,0 +1,216 @@
+package com.saki.videocut.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.saki.videocut.AppViewModel
+import com.saki.videocut.R
+import com.saki.videocut.UiState
+import com.saki.videocut.data.SessdataIssue
+import com.saki.videocut.data.SettingsStore
+
+/**
+ * 账号管理页（v1.9.0，需求见 ROADMAP 第 21 / 25 项）。
+ *
+ * 当前应用内只有一处需要登录态的凭证：B 站 SESSDATA（用于 1080P 以上清晰度）。
+ * 这一页把它从「我的」页搬出来，变成唯一的凭证管理入口：
+ * - 已授权账号区列出已保存的凭证，可一键移除登录（只清本机密文，不联网）；
+ * - 添加 / 更新区负责录入与加密保存；
+ * - 底部说明讲清存储方式，避免用户以为会传到服务器。
+ *
+ * 直播 / 网盘的登录态在后续任务接进来时，往「已授权账号」区再加一行即可，
+ * 不要再往「我的」页或设置页塞第二个入口。
+ */
+@Composable
+fun AccountScreen(state: UiState, vm: AppViewModel) {
+    val context = LocalContext.current
+    val hintColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val hintStyle = MaterialTheme.typography.bodySmall
+
+    // 与「我的」页共用同一份加密存储：Keystore 异常要能在这里立刻提示重填
+    val settingsStore = remember(context) { SettingsStore(context) }
+    var credentialIssue by remember { mutableStateOf(settingsStore.sessdataStatus()) }
+    var showSess by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
+
+    val loggedIn = state.sessdata.isNotBlank()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.account_title)) },
+                navigationIcon = {
+                    IconButton(onClick = { vm.openSettings() }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.account_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPad ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPad),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                SectionCard(stringResource(R.string.account_authorized_section)) {
+                    if (!loggedIn) {
+                        Text(
+                            text = stringResource(R.string.account_empty_hint),
+                            style = hintStyle,
+                            color = hintColor
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.account_platform_bilibili),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = stringResource(R.string.account_status_logged_in),
+                                    style = hintStyle,
+                                    color = hintColor
+                                )
+                            }
+                            TextButton(onClick = { confirmRemove = true }) {
+                                Text(stringResource(R.string.account_action_remove))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.account_add_section)) {
+                    OutlinedTextField(
+                        value = state.sessdata,
+                        onValueChange = {
+                            vm.setSessdata(it)
+                            credentialIssue = settingsStore.sessdataStatus()
+                        },
+                        label = { Text(stringResource(R.string.profile_sessdata_label)) },
+                        placeholder = { Text(stringResource(R.string.profile_sessdata_placeholder)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        visualTransformation = if (showSess) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showSess = !showSess }) {
+                                Icon(
+                                    imageVector = if (showSess) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Visibility
+                                    },
+                                    contentDescription = if (showSess) {
+                                        stringResource(R.string.profile_sessdata_cd_hide)
+                                    } else {
+                                        stringResource(R.string.profile_sessdata_cd_show)
+                                    }
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (credentialIssue != SessdataIssue.NONE) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (credentialIssue == SessdataIssue.READ_FAILED) {
+                                stringResource(R.string.profile_sessdata_issue_read_failed)
+                            } else {
+                                stringResource(R.string.profile_sessdata_issue_save_failed)
+                            },
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.profile_sessdata_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                }
+            }
+
+            item {
+                SectionCard(stringResource(R.string.account_storage_section)) {
+                    Text(
+                        text = stringResource(R.string.account_storage_body),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                }
+            }
+        }
+    }
+
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(R.string.account_remove_confirm_title)) },
+            text = { Text(stringResource(R.string.account_remove_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.setSessdata("")
+                        credentialIssue = settingsStore.sessdataStatus()
+                        confirmRemove = false
+                    }
+                ) {
+                    Text(stringResource(R.string.account_action_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemove = false }) {
+                    Text(stringResource(R.string.account_remove_cancel))
+                }
+            }
+        )
+    }
+}

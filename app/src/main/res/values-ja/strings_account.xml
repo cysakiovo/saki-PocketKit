@@ -1,0 +1,17 @@
+<resources>
+    <string name="account_title">アカウント</string>
+    <string name="account_back">設定に戻る</string>
+    <string name="account_authorized_section">連携済みアカウント</string>
+    <string name="account_empty_hint">連携済みのアカウントはまだありません。下に認証情報を貼り付けると追加できます。</string>
+    <string name="account_platform_bilibili">ビリビリ</string>
+    <string name="account_status_logged_in">ログイン済み</string>
+    <string name="account_action_remove">ログインを解除</string>
+    <string name="account_add_section">認証情報の追加・更新</string>
+    <string name="account_storage_section">保存方法</string>
+    <string name="account_storage_body">認証情報は Android Keystore で暗号化され、この端末だけに保存されます。サーバーには送信しません。ログインを解除してもプラットフォーム側のアカウントには影響しません。</string>
+    <string name="account_remove_confirm_title">ログインを解除しますか？</string>
+    <string name="account_remove_confirm_body">この端末に保存された認証情報を削除します。高画質を利用するには再度貼り付けてください。</string>
+    <string name="account_remove_cancel">キャンセル</string>
+    <string name="settings_account_title">アカウント</string>
+    <string name="settings_account_desc">連携中のアカウントを管理 · ワンタップ解除</string>
+</resources>

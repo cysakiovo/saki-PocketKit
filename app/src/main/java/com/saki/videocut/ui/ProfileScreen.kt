@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Lock
@@ -401,62 +400,6 @@ fun ProfileScreen(state: UiState, vm: AppViewModel, pad: PaddingValues) {
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                         }
-                    }
-                }
-            }
-
-            item {
-                SectionCard("") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { vm.openPersonalize() }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.personalize_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = stringResource(R.string.profile_personalize_desc),
-                                style = hintStyle,
-                                color = hintColor
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.profile_personalize_cd),
-                            tint = hintColor
-                        )
-                    }
-                }
-            }
-            item {
-                SectionCard("") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { vm.openSettings() }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.settings_entry_title),
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_entry_desc),
-                                style = hintStyle,
-                                color = hintColor
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.settings_entry_title),
-                            tint = hintColor
-                        )
                     }
                 }
             }
