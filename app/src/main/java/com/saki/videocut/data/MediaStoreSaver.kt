@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
+import androidx.annotation.RequiresApi
 
 /** 把 App 私有目录里的成品文件复制到系统相册 / 音乐库 */
 object MediaStoreSaver {
@@ -42,6 +43,8 @@ object MediaStoreSaver {
         }
     }
 
+    // 仅在 SDK >= 29 时调用，调用方已做版本判断（lint NewApi）
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveQ(context: Context, src: File, mime: String): Uri? {
         val collection = when {
             isVideo(mime) -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI

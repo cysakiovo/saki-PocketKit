@@ -33,6 +33,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
+import androidx.annotation.RequiresApi
 
 /**
  * H6: 下载队列（进程内单例）。
@@ -405,6 +406,8 @@ internal object DownloadSink {
         return saveToAppDir(context, part, name)
     }
 
+    // 仅在 SDK >= 29 时调用，调用方已做版本判断（lint NewApi）
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveToMediaStore(context: Context, part: File, name: String, mimeType: String): Saved {
         val resolver = context.contentResolver
         val relative = Environment.DIRECTORY_DOWNLOADS + "/" + RELATIVE_FOLDER

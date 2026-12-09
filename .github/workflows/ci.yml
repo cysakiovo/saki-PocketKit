@@ -142,6 +142,17 @@ jobs:
           git read-tree --empty
           git update-index --add --cacheinfo 100644,"$BLOB","build.log"
           git update-index --add --cacheinfo 100644,"$BLOB","logs/$SHORT.log"
+          # 顺带带上 lint 文本报告与 R8 缺类报告，便于本地定位（文件缺失时跳过）
+          for pair in \
+            "app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt:lint-debug.txt" \
+            "app/build/outputs/mapping/release/missing_rules.txt:missing_rules.txt" \n          ; do
+            src="${pair%%:*}"
+            dst="${pair##*:}"
+            if [ -s "$src" ]; then
+              b=$(git hash-object -w "$src")
+              git update-index --add --cacheinfo 100644,"$b","reports/$dst"
+            fi
+          done
           TREE=$(git write-tree)
           COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT job=${{ job.status }} build=${{ steps.build.outcome }} retry=${{ steps.retry.outcome }}")
           git push --force origin "$COMMIT:refs/heads/ci-logs"

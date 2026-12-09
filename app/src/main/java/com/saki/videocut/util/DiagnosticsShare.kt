@@ -21,6 +21,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.annotation.RequiresApi
 
 /**
  * 诊断信息的「一键复制 / 一键下载」统一入口（报错弹窗、补帧错误卡片、播放错误、首页错误条共用）。
@@ -116,6 +117,8 @@ object DiagnosticsShare {
         return saveToExternalFiles(context, text, fileName)
     }
 
+    // 仅在 SDK >= 29 时调用，调用方已做版本判断（lint NewApi）
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveViaMediaStore(context: Context, text: String, fileName: String): SaveResult? {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
