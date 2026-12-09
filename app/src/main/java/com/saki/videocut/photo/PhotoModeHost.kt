@@ -19,10 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.saki.videocut.R
 import com.saki.videocut.mode.AppMode
 import com.saki.videocut.mode.ModeEnv
-import com.saki.videocut.mode.ModePlaceholder
+import com.saki.videocut.photo.batch.BatchScreen
 import com.saki.videocut.photo.gallery.GalleryScreen
 import com.saki.videocut.photo.gallery.GalleryState
 import com.saki.videocut.photo.gallery.GalleryStateSaver
@@ -74,14 +73,9 @@ fun PhotoModeHost(env: ModeEnv) {
                     onUriHandled = { selectedUri = null }
                 )
 
-                PhotoTab.BATCH -> {
-                    // H3 接入 BatchScreen
-                    ModePlaceholder(
-                        titleRes = env.spec.title,
-                        modifier = Modifier.padding(env.innerPadding),
-                        hintRes = R.string.photo_batch_hint
-                    )
-                }
+                PhotoTab.BATCH -> BatchScreen(
+                    innerPadding = env.innerPadding
+                )
             }
         }
     }
