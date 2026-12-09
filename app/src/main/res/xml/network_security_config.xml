@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  C: 从 1.7.0 发布包 res/xml/network_security_config.xml 还原（该文件此前漏提交）。
+  默认禁止明文；仅对下列确定需要 http 的域名放行。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- 1.7.0 既有：视频站接口/直链域名 -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">saki-videocut-app.oss-cn-chengdu.aliyuncs.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">vv.video.qq.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">data.vod.itc.cn</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">hot.vrs.sohu.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">cache.m.iqiyi.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">mus.video.iqiyi.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">www.youku.com</domain>
+    </domain-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">vali-ugc.cp31.ott.cibntv.net</domain>
+    </domain-config>
+
+    <!-- H5 直播：虎牙/斗鱼部分线路只给 http 的 flv/hls，B 站备用线路同理 -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">huya.com</domain>
+        <domain includeSubdomains="true">huyacdn.com</domain>
+        <domain includeSubdomains="true">douyu.com</domain>
+        <domain includeSubdomains="true">douyucdn.cn</domain>
+        <domain includeSubdomains="true">douyucdn2.cn</domain>
+        <domain includeSubdomains="true">bilibili.com</domain>
+        <domain includeSubdomains="true">hdslb.com</domain>
+        <domain includeSubdomains="true">bilivideo.com</domain>
+        <domain includeSubdomains="true">bilivideo.cn</domain>
+    </domain-config>
+</network-security-config>
