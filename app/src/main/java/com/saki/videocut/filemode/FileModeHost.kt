@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -605,8 +606,8 @@ private fun toast(context: Context, text: String) {
  * 打开历史文件。
  *
  * MediaStore 落盘的有 content uri，直接 ACTION_VIEW。
- * 回退到 app 私有目录时没有可用的 FileProvider 路径（res/xml/file_paths.xml 未登记该目录，
- * 且不属于本任务写入范围），只能提示用户去文件管理器打开——见 docs/handoff/H6.md。
+ * 回退到 app 私有目录时走 FileProvider（res/xml/file_paths.xml 的 filemode_downloads 已登记
+ * external-files-path Download/），拿不到 uri 再退回提示用户去文件管理器打开。
  */
 private fun openRecord(context: Context, record: DownloadRecord): Boolean {
     val uri = record.localUri
@@ -624,7 +625,24 @@ private fun openRecord(context: Context, record: DownloadRecord): Boolean {
     }
     val path = record.localPath
     if (!path.isNullOrBlank()) {
-        if (!File(path).exists()) return false
+        val file = File(path)
+        if (!file.exists()) return false
+        val opened = try {
+            val fileUri = FileProvider.getUriForFile(
+                context,
+                context.packageName + ".fileprovider",
+                file
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(fileUri, record.mimeType.ifBlank { "*/*" })
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(intent)
+            true
+        } catch (t: Throwable) {
+            false
+        }
+        if (opened) return true
         toast(context, context.getString(R.string.filemode_toast_open_downloads, path))
         return true
     }

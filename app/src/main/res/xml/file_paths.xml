@@ -4,4 +4,6 @@
     <cache-path name="update" path="update/" />
     <external-files-path name="diagnostics" path="diagnostics/" />
     <cache-path name="diagnostics_cache" path="diagnostics/" />
+    <!-- H6：文件模式回退到 getExternalFilesDir(DIRECTORY_DOWNLOADS) 时用 FileProvider 打开 -->
+    <external-files-path name="filemode_downloads" path="Download/" />
 </paths>
