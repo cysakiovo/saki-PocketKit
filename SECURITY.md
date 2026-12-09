@@ -1,11 +1,11 @@
-# VideoCut 安全声明与漏洞报告
+# saki-PocketKit 安全声明与漏洞报告
 
 ## 报告方式
 
 请不要在公开 Issue 里直接贴漏洞细节，任选下面一种方式私下报告：
 
 1. **GitHub 私密漏洞报告**：打开 <https://github.com/cysakiovo/saki-videocut/security/advisories/new>（仓库 Security → Report a vulnerability），只有维护者可见。若该入口未启用，请改用方式 2。
-2. **QQ 交流群**：1139161107（进群验证需完整填写应用名称 `saki-VideoCut`，注意区分大小写），私聊群主或管理员。
+2. **QQ 交流群**：1139161107（进群验证需完整填写应用名称，注意区分大小写：1.8.0 起应用名为 `saki-PocketKit`，1.7.0 及更早为 `saki-VideoCut`，按群验证题给出的名字填即可），私聊群主或管理员。
 
 报告时建议包含：应用版本（我的 → 关于）、复现步骤、复现概率、相关日志或截图。
 

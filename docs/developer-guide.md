@@ -67,7 +67,8 @@
 | --- | --- |
 | `AppShell.kt` | 导航骨架（底部栏 / 可收起侧边栏）、页面切换动画、后台任务悬浮块叠加 |
 | `HomeScreen.kt` / `FilesScreen.kt` / `HistoryScreen.kt` / `ProfileScreen.kt` | 首页、本地文件、历史、我的（含关于） |
-| `PlayerScreen.kt` / `EditorScreen.kt` / `EnhanceScreen.kt` / `ToolsScreen.kt` | 在线播放、剪辑、补帧增强、工具 |
+| `PlayerScreen.kt` / `EditorScreen.kt` / `EnhanceScreen.kt` | 在线播放、剪辑、补帧增强 |
+| `video/VideoModeHost.kt` / `filemode/FileModeHost.kt` / `live/LiveModeHost.kt` / `photo/PhotoModeHost.kt` | 四个模式的页面入口（1.8.0 起「工具」页下线，`ToolsScreen.kt` 已删） |
 | `SettingsScreen.kt` / `PersonalizeScreen.kt` | 设置、个性化 |
 | `ErrorPanel.kt` | 报错面板：结论 → 原因 → 步骤 → 可折叠技术细节 → 复制 / 下载诊断 |
 | `TaskFloat.kt` | 后台任务悬浮块：进度环、拖拽、边缘吸附 |
@@ -81,7 +82,7 @@
 | 路径 | 内容 |
 | --- | --- |
 | `app/src/main/AndroidManifest.xml` | 权限、前台服务、`androidx.core.content.FileProvider`（路径配置 `res/xml/file_paths.xml`） |
-| `app/src/main/res/values*/` | 文案按模块拆分：`strings.xml`、`strings_app/about/backend/errors/home/misc/player/settings/task/tools/vm.xml`；`values-en`、`values-ja`、`values-zh-rTW` 分别是英文、日文、繁体中文；另有 `colors.xml`、`themes.xml` |
+| `app/src/main/res/values*/` | 文案按模块拆分：`strings.xml`、`strings_app/about/backend/batch/egg/errors/filemode/home/live/misc/mode/photo/player/settings/splash/splash_ui/task/vm.xml`；`values-en`、`values-ja`、`values-zh-rTW` 分别是英文、日文、繁体中文；另有 `colors.xml`、`themes.xml` |
 | `app/src/main/res/drawable-nodpi/plat_*.png` | 各平台真实 App 图标（徽标） |
 | `app/src/main/res/mipmap-*` | 启动图标 |
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB） |
@@ -207,7 +208,7 @@ OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.
 ### 签名与版本号
 
 - release 签名：`local.properties` 里填 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword`，或用环境变量 `SAKI_KEYSTORE_PATH` / `SAKI_KEYSTORE_PASSWORD` / `SAKI_KEY_ALIAS` / `SAKI_KEY_PASSWORD`。keystore 与密码文件已在 `.gitignore` 里，不会进仓库。
-- 版本号：`app/build.gradle.kts` 的 `versionName`（当前 `"1.0.0"`）与 `versionCode`（当前 `10`）同步递增。
+- 版本号：`app/build.gradle.kts` 的 `versionName`（当前 `"1.8.0"`）与 `versionCode`（当前 `19`）同步递增。
 
 ### 旧更新通道（1.0.0 起退役，仅作历史参考）
 
@@ -272,7 +273,7 @@ OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.
 - 粘贴框标题不再罗列平台，改为小提示「解析境外视频需自行准备梯子」。
 - 鸣谢名单新增 android/snippets（AOSP，Apache-2.0）。
 
-### 1.0.0（在途）
+### 1.7.0（已发布）
 
 - 应用版本页：版本号、更新源选择、错误提示集中到「我的 → 应用版本」。
 - 更新改三源（GitHub 镜像 / 直连 / 阿里云 OSS 兜底）并支持断点续传（DECISIONS D-20、D-21）；nginx 旧通道退役（D-22）。

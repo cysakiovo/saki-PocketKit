@@ -29,7 +29,7 @@
 
 LinkDeck 那份盘点是对同一份老代码（com.saki.videocut）的快照，以下几点是本仓库现状里盘点没有的：
 
-1. **四语言 strings_tools.xml 仍在工作树**（27 键 × 4）。盘点只按 values 统计文案风险。values/strings_tools.xml:33、34、37、40 含“梯子”“刷外网视频”字样（其余三语言 0 处）。建议：与 ToolsScreen 一并删除，避免 APK 里留下这类文案。
+1. **四语言 strings_tools.xml 曾留在工作树**（27 键 × 4），已由 `6d784d5` 删除。盘点只按 values 统计文案风险。values/strings_tools.xml:33、34、37、40 含“梯子”“刷外网视频”字样（其余三语言 0 处）。建议：与 ToolsScreen 一并删除，避免 APK 里留下这类文案。
 2. **底栏接线已变**。盘点记录的是 5 项底栏（HOME / FILES / TOOLS / HISTORY / ME，AppShell.kt:101-106）；1.8.0 已改为顶栏「我的」+ 四模式图标，TOOLS 分支由 c5b690f 摘除，无需再迁移。
 3. **推广参数是本仓库卡片的具体取值**（aff=pyus、code=41b889d221、code=L7kXLRTb），盘点未逐条登记；删除后随字符串一起消失，无需保留。
 4. **若日后要保留推广位**：盘点 §9 决策点 1 要求新的合规文案与来源说明，而 00-overview §2 没有推广位位置。建议不保留；确需保留时放到「我的 → 关于」末尾并单独决策，不进四模式。

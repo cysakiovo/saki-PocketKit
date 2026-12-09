@@ -1,4 +1,4 @@
-# Contributing to saki-VideoCut
+# Contributing to saki-PocketKit
 
 Thanks for stopping by! This project is a one-person effort, and every kind of help is welcome: a bug report, a feature idea, a translation fix, a code review, or a pull request.
 
@@ -43,7 +43,7 @@ Describe the problem you are trying to solve rather than only the solution. Scre
 
 If a string reads wrong or unnatural in English or Japanese, open an issue with:
 
-- the screen or the string name (for example `tools_chip_overseas`),
+- the screen or the string name (for example `filemode_extract_hint`),
 - the current text,
 - your suggested wording.
 
@@ -115,21 +115,22 @@ Draft pull requests are welcome if you want early feedback. Reviews are friendly
 
 ## Translations
 
-The Tools page is fully translated, and it is the model for the rest of the app:
+Every screen of the four modes is translated into English, Japanese and Traditional Chinese. Since 1.8.0 strings are split by module rather than living in one big file (the old `strings_tools.xml` was removed together with the Tools tab):
 
 ```
-app/src/main/res/values/strings_tools.xml      # Chinese (default)
-app/src/main/res/values-en/strings_tools.xml   # English
-app/src/main/res/values-ja/strings_tools.xml   # Japanese
+app/src/main/res/values/strings_filemode.xml           # file mode (FileGet), Chinese (default)
+app/src/main/res/values-en/strings_filemode.xml        # English
+app/src/main/res/values-ja/strings_filemode.xml        # Japanese
+app/src/main/res/values-zh-rTW/strings_filemode.xml    # Traditional Chinese
 ```
 
 How to help:
 
-1. Copy the name of the string you want to translate from `values/strings_tools.xml` into the other files, keeping the `tools_` prefix.
-2. Translate the value only. Keep the same set of names in all three files — a missing name falls back to Chinese, an extra name is dead weight.
+1. Copy the name of the string you want to translate from the module file under `values/` into the same module file under `values-en`, `values-ja` and `values-zh-rTW`, keeping the module prefix (`filemode_`, `live_`, `photo_`, `batch_`, and so on). The same layout exists for `strings_live.xml` (Livehub), `strings_photo.xml` (PicLab), `strings_batch.xml`, `strings_mode.xml` (mode titles), `strings_splash.xml` / `strings_splash_ui.xml` and `strings_egg.xml`.
+2. Translate the value only. Keep the same set of names in all four locales — a missing name falls back to Chinese, an extra name is dead weight. Names marked translatable="false" (for example `app_name` and the four `mode_*_title`) are intentionally absent from the other locales; do not add them.
 3. Avoid raw apostrophes and quotes in the text, or escape them (`\``, `&apos;`); an unescaped apostrophe breaks the build.
 4. Keep placeholders and formatting exactly as they are.
-5. If you add a new string, add it to all three files in the same pull request.
+5. If you add a new string, add it to all four locales in the same pull request.
 
 Most other screens are still hardcoded Chinese. Turning them into string resources is a great, self-contained contribution: extract the text, add the entries to `values`, `values-en` and `values-ja`, and read them with `stringResource`. Open an issue first so we can agree on the file naming, then go for it.
 
