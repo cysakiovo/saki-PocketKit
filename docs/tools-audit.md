@@ -20,10 +20,10 @@
 | 6 | ToolCard 打开按钮 + openToolLink():263 | tools_action_open、tools_toast_open_failed | 删 | 无 |
 | 7 | ToolCard 复制按钮 + copyToolLink():273 | tools_action_copy、tools_clip_label、tools_toast_copy_failed、tools_toast_copied | 删 | 无 |
 | 8 | 展示组件 ToolCover():224 / ToolChip():245 | 封面图与标签渲染，无业务逻辑 | 删 | 无 |
-| 9 | 27 个 tools_* 字符串键 × 4 语言 | values / values-en / values-ja / values-zh-rTW 的 strings_tools.xml 各 27 条 | 删（待清理） | 现无任何 kt / xml 引用；S7 不改代码，列入交接 |
-| 10 | 封面图 tool_cover_ginka.png / tool_cover_yyssr.png / tool_cover_yzt.png | 位于 app/src/main/res/drawable-nodpi/，盘点记为合计 ≈ 213 KB | 删（待清理） | ToolsScreen 已删，现无任何 kt / xml 引用；S7 不改代码，列入交接 |
+| 9 | 27 个 tools_* 字符串键 × 4 语言 | values / values-en / values-ja / values-zh-rTW 的 strings_tools.xml 各 27 条 | 已删（6d784d5） | 4 个 strings_tools.xml（各 27 键）已由 6d784d5 删除，删前 kt / @string/ / getIdentifier 三种引用均为 0 |
+| 10 | 封面图 tool_cover_ginka.png / tool_cover_yyssr.png / tool_cover_yzt.png | 位于 app/src/main/res/drawable-nodpi/，盘点记为合计 ≈ 213 KB | 已删（6d784d5） | 3 张 PNG（116666 B + 8628 B + 81437 B ≈ 207 KB）已由 6d784d5 删除，删前 R.drawable.tool_cover_* 引用为 0 |
 
-处置汇总：**无一条迁入四模式**；代码与底栏接线已由 c5b690f 删除，剩下 4 个 strings_tools.xml 与 3 张封面图待资源主人清理。四模式的能力与工具 Tab 无关（见 docs/user-guide.md）。
+处置汇总：**无一条迁入四模式**；代码与底栏接线已由 c5b690f 删除，4 个 strings_tools.xml 与 3 张封面图已由 6d784d5 清理完毕（同提交还删了四语言 strings_app.xml 里的 app_tab_tools / app_nav_title_tools 两键）——工具 Tab 在代码与资源两层都已归零。四模式的能力与工具 Tab 无关（见 docs/user-guide.md）。
 
 ## 3. 本仓库特有、LinkDeck 盘点未覆盖的入口
 
