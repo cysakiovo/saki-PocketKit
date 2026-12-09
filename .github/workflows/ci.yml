@@ -9,6 +9,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# C：把构建日志回推到 ci-logs 分支，本地 git fetch 即可读失败原因
+permissions:
+  contents: write
+
 jobs:
   build:
     name: 单测 + Lint + Debug 构建
@@ -59,7 +63,9 @@ jobs:
       - name: Gradle 构建（仓库配置：阿里云镜像优先）
         id: build
         continue-on-error: true
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon 2>&1 | tee build.log
 
       - name: 镜像不可用时改回官方源重试（init 脚本，不改仓库内配置）
         if: steps.build.outcome == 'failure'
@@ -78,8 +84,9 @@ jobs:
               }
           }
           EOF
+          set -o pipefail
           ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon \
-            --init-script "$RUNNER_TEMP/official-repos.init.gradle"
+            --init-script "$RUNNER_TEMP/official-repos.init.gradle" 2>&1 | tee -a build.log
 
       # release 未配置签名（CI 没有 keystore），assembleRelease 只跑 R8 产出未签名 APK 与 mapping.txt
       - name: 检查 R8 缺类报告
@@ -105,3 +112,33 @@ jobs:
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: 错误摘要写入 Step Summary
+        if: always()
+        run: |
+          {
+            echo "## CI 结果 ${{ github.sha }}"
+            echo ""
+            echo '### 错误行（最多 200 条）'
+            echo '```'
+            grep -E '^e: |error:|FAILURE:|Caused by:|> Task .* FAILED' build.log 2>/dev/null | head -200 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 把构建日志推送到 ci-logs 分支
+        if: always()
+        run: |
+          if [ ! -s build.log ]; then
+            echo "no build.log produced" > build.log
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          SHORT="$(git rev-parse --short HEAD)"
+          BLOB=$(git hash-object -w build.log)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/logs.idx"
+          git read-tree --empty
+          git update-index --add --cacheinfo 100644,"$BLOB","build.log"
+          git update-index --add --cacheinfo 100644,"$BLOB","logs/$SHORT.log"
+          TREE=$(git write-tree)
+          COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT")
+          git push --force origin "$COMMIT:refs/heads/ci-logs"
