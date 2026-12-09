@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FC9E9D</color>
+
+    <!-- H4：开屏底色。系统开屏（主题属性）与自有开屏首帧（SplashGate）必须引用这同一个资源，
+         否则从系统开屏切到首帧会闪一下。深色版在 values-night/colors.xml。 -->
+    <color name="splash_background">#FFFDF1F3</color>
+    <!-- H4：开屏短句颜色，与 splash_background 成对给出，保证深浅色下都有对比度 -->
+    <color name="splash_foreground">#FF2E2629</color>
+    <!-- H4：开屏图标用色（圆底 / 播放三角） -->
+    <color name="splash_icon_accent">#FFFB7299</color>
+    <color name="splash_icon_glyph">#FFFFFFFF</color>
 </resources>

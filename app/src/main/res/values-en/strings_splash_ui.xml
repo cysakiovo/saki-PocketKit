@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- H4: launch-screen strings, kept in a dedicated file so S2's strings_splash.xml stays untouched -->
+    <string name="splash_line_default">Keep the frames you love</string>
+    <string name="splash_logo_content_description">App icon</string>
+    <string name="settings_show_splash">Show launch screen</string>
+    <string name="settings_show_splash_hint">Turn off to go straight to home</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      H4：Android 12(S) 起系统开屏是系统自己画的，框架属性必须显式给一遍，
+      否则底色会回落到 windowBackground 之外的系统默认值，出现「先白一下再变粉」。
+      兼容属性（无 android: 前缀）保留，供 core-splashscreen 在 12+ 上继续读取。
+      底色仍然只有 @color/splash_background 一处取值。
+    -->
+    <style name="Theme.SakiVideoCut.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.SakiVideoCut</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

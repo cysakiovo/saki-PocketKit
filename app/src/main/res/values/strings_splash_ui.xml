@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      H4：开屏页与「显示开屏」设置项的字符串（独立文件，避免与 S2 的 strings_splash.xml 并发冲突）。
+      - splash_line_default：短句池取不到内容时的兜底句（中文 ≤14 字）
+      - splash_logo_content_description：开屏图标无障碍描述
+      - settings_show_splash / _hint：设置页开关文案，UI 项由 lead 合并到设置页
+    -->
+    <string name="splash_line_default">把喜欢的画面留住</string>
+    <string name="splash_logo_content_description">应用图标</string>
+    <string name="settings_show_splash">显示开屏</string>
+    <string name="settings_show_splash_hint">关闭后启动直接进入首页</string>
+</resources>

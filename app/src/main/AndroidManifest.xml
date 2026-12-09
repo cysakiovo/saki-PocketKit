@@ -23,10 +23,14 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.SakiVideoCut">
 
+        <!-- H4：MainActivity 改用启动主题（Theme.SplashScreen 子类）；开屏结束后
+             installSplashScreen() 按 postSplashScreenTheme 切回 @style/Theme.SakiVideoCut。
+             XML 属性行不能带 // 注释，所以任务号的注释单独占这一行，未改动其它属性顺序。 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.SakiVideoCut.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -53,5 +57,11 @@
             android:name=".enhance.EnhanceService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <!-- H6: 文件模式 FileGet 的下载队列前台服务，只做保活与通知栏总进度 -->
+        <service
+            android:name=".filemode.download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

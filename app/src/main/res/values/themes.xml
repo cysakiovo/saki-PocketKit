@@ -1,3 +1,19 @@
 <resources>
     <style name="Theme.SakiVideoCut" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!--
+      H4：启动主题。父类 Theme.SplashScreen 由 androidx.core:core-splashscreen 提供，
+      用来在 Android 12 以下的机型上回落出一套等价于系统开屏的效果（minSdk 24）。
+      三条硬约束：
+        1) windowSplashScreenBackground 与 SplashGate 首帧底色必须是同一个 @color/splash_background；
+        2) android:windowBackground 也用同一个色，避免系统开屏退场到首帧之间露出白底；
+        3) postSplashScreenTheme 指回真正的界面主题，开屏结束后 installSplashScreen() 会自动切过去。
+      v1.8.0 只做静态开屏，这里没有任何动画属性。
+    -->
+    <style name="Theme.SakiVideoCut.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.SakiVideoCut</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 </resources>

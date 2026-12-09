@@ -299,6 +299,13 @@ class SettingsStore internal constructor(
             prefs.edit().putBoolean(KEY_TASK_FLOAT_SNAP, value).commit()
         }
 
+    /** H4：是否显示开屏页；默认开。旧版本没有这个键，读默认值即可，不会 crash */
+    var showSplash: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_SPLASH, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_SPLASH, value).commit()
+        }
+
     fun shouldShowNoticeToday(): Boolean = noticeEnabled && noticeMutedDate != todayString()
 
     fun todayString(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -360,6 +367,20 @@ class SettingsStore internal constructor(
         private const val KEY_NOTICE_ENABLED = "notice_enabled"
         private const val KEY_TASK_FLOAT_ENABLED = "task_float_enabled"
         private const val KEY_TASK_FLOAT_SNAP = "task_float_snap"
+        /** H4：显示开屏页开关；缺省按 true 读，旧存档不需要迁移 */
+        private const val KEY_SHOW_SPLASH = "show_splash"
+
+        /**
+         * H4：冷启动最早阶段（super.onCreate 之前、开屏还压着的时候）读「显示开屏」开关。
+         * 刻意不走完整构造，避免在阻塞开屏的路径上初始化 Keystore 与 SESSDATA 迁移。
+         * 读失败按默认值 true 处理。
+         */
+        @JvmStatic
+        fun readShowSplash(context: Context): Boolean = runCatching {
+            context.applicationContext
+                .getSharedPreferences(PRIMARY_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_SHOW_SPLASH, true)
+        }.getOrDefault(true)
 
         @Volatile
         private var lastIssue: SessdataIssue = SessdataIssue.NONE

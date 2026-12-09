@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- H4：深色下的开屏底色 / 短句色，与 values/colors.xml 的 splash_* 成对；底色必须与系统开屏一致 -->
+    <color name="splash_background">#FF1A1618</color>
+    <color name="splash_foreground">#FFF3EDEF</color>
+</resources>
