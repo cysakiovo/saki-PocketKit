@@ -3,8 +3,7 @@ package com.saki.videocut.live.info
 import com.saki.videocut.extract.ExtractHttp
 import com.saki.videocut.live.LiveHttp
 import com.saki.videocut.live.LiveRoom
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import com.google.gson.JsonObject
 
 /**
  * 直播房间信息拉取器：只读三个平台既有的房间信息接口，取标题 / 主播 / 头像 / 分区 / 观看人数 / 开播状态。
@@ -50,7 +49,8 @@ object LiveRoomInfoLoader {
         val root = LiveHttp.json(API_BILI_ROOM_BASE + id, ExtractHttp.headers(referer = LiveHttp.BILI_REFERER))
         if (root.num("code") != 0L) return null
         val byRoom = root.obj("data").obj("by_room_ids")
-        val item = byRoom?.get(id) as? JsonObject ?: byRoom?.values?.firstOrNull() as? JsonObject
+        val item = byRoom?.get(id) as? JsonObject
+            ?: byRoom?.entrySet()?.asSequence()?.mapNotNull { it.value as? JsonObject }?.firstOrNull()
         if (item == null) return null
         val anchorInfo = item.obj("anchor_info").obj("base_info")
         return LiveRoomInfo(
@@ -115,14 +115,21 @@ object LiveRoomInfoLoader {
 private fun String.orNull(): String? = takeUnless { it.isBlank() }
 
 /** 安全取子对象：字段缺失、类型不符、JsonNull 都给 null。 */
-private fun JsonObject?.obj(name: String): JsonObject? = this?.get(name) as? JsonObject
+private fun JsonObject?.obj(name: String): JsonObject? {
+    val element = this?.get(name) ?: return null
+    return if (element.isJsonObject) element.asJsonObject else null
+}
 
-/** 安全取字符串：字段缺失 / JsonNull 给空串。 */
-private fun JsonObject?.text(name: String): String =
-    (this?.get(name) as? JsonPrimitive)?.contentOrNull.orEmpty()
+/** 安全取字符串：字段缺失 / JsonNull / 非原始值都给空串。 */
+private fun JsonObject?.text(name: String): String {
+    val element = this?.get(name) ?: return ""
+    return if (element.isJsonPrimitive) element.asString else ""
+}
 
 /** 安全取整数：接口偶尔把数字写成 "12345" 或 "12345.0"，两种都认。 */
 private fun JsonObject?.num(name: String): Long? {
-    val raw = (this?.get(name) as? JsonPrimitive)?.contentOrNull ?: return null
+    val element = this?.get(name) ?: return null
+    if (!element.isJsonPrimitive) return null
+    val raw = element.asString
     return raw.toLongOrNull() ?: raw.toDoubleOrNull()?.toLong()
 }

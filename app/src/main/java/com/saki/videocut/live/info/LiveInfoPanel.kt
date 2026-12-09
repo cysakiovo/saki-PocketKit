@@ -77,18 +77,18 @@ fun LiveInfoPanel(
     val clipboard = LocalClipboardManager.current
 
     val quality = streams.getOrNull(selectedIndex)?.quality.orEmpty()
-    var info by remember(room.url, quality) { mutableStateOf(LiveRoomInfo.fromRoom(room, quality)) }
-    var loading by remember(room.url, quality) { mutableStateOf(false) }
-    var refreshToken by remember(room.url) { mutableIntStateOf(0) }
-    var favorited by remember(room.url) {
-        mutableStateOf(runCatching { LiveStore.isFavorite(room.url) }.getOrDefault(false))
+    var info by remember(room.sourceUrl, quality) { mutableStateOf(LiveRoomInfo.fromRoom(room, quality)) }
+    var loading by remember(room.sourceUrl, quality) { mutableStateOf(false) }
+    var refreshToken by remember(room.sourceUrl) { mutableIntStateOf(0) }
+    var favorited by remember(room.sourceUrl) {
+        mutableStateOf(runCatching { LiveStore.isFavorite(room.sourceUrl) }.getOrDefault(false))
     }
 
     fun toast(resId: Int) {
         Toast.makeText(context, context.getString(resId), Toast.LENGTH_SHORT).show()
     }
 
-    LaunchedEffect(room.url, quality, refreshToken) {
+    LaunchedEffect(room.sourceUrl, quality, refreshToken) {
         loading = true
         try {
             info = LiveRoomInfoLoader.load(room, quality)
@@ -186,7 +186,7 @@ fun LiveInfoPanel(
                     onClick = {
                         val now = runCatching {
                             if (favorited) {
-                                LiveStore.removeFavorite(room.url)
+                                LiveStore.removeFavorite(room.sourceUrl)
                                 false
                             } else {
                                 LiveStore.toggleFavorite(LiveStore.entryOf(room, quality))
