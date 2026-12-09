@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -59,17 +60,27 @@ class MainActivity : ComponentActivity() {
     // 从后台返回、系统重建 Activity、外部分享进来的 Intent 都不出开屏。
     private var showSplash = false
 
-    // H4：自有开屏页的首帧是否已经画到屏幕上。系统开屏一直压到这一刻才放行，
-    // 两者底色与图标一致，中间不会露出别的底色。
+    // H4：自有开屏页的首帧是否已经画到屏幕上。仅用于诊断，不再参与系统开屏的放行判断。
+    // 原因见下面 splashKeepStartUptime 的注释：拿它当放行条件会死锁。
     @Volatile
     private var splashFirstFrameDrawn = false
+
+    // H4：留住系统开屏的起算时间。
+    // 系统开屏的放行条件必须只看时间：core-splashscreen / 框架是靠 window 的 OnPreDrawListener
+    // 拦住第一帧来「压住」开屏的，一旦把放行条件写成「等自有开屏首帧回调」，就变成了
+    // 回调等绘制、绘制等回调的死锁——v1.8.0 首个 debug 包就是这么卡死在开屏页的。
+    private val splashKeepStartUptime = SystemClock.uptimeMillis()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // H4：installSplashScreen() 必须在 super.onCreate() 之前调用。
         // 这里只决定要不要留住系统开屏，不做任何开屏动画。
         val splashScreen = installSplashScreen()
         showSplash = shouldShowSplash(savedInstanceState)
-        splashScreen.setKeepOnScreenCondition { showSplash && !splashFirstFrameDrawn }
+        // 只看时间：到点一定放行，任何机型都不可能卡死；期间露出的底色与自有开屏、
+        // windowBackground 都是同一个 @color/splash_background，不会闪别的颜色。
+        splashScreen.setKeepOnScreenCondition {
+            showSplash && SystemClock.uptimeMillis() - splashKeepStartUptime < SPLASH_KEEP_MS
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
@@ -150,6 +161,14 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) applyImmersive()
+    }
+
+    private companion object {
+        /**
+         * 系统开屏压住的时间。只做「系统开屏 → 自有开屏」的衔接，不做首帧等待：
+         * 必须比 SplashTiming.DURATION_MS（720ms）短，自有开屏页上的短句才有机会被看到。
+         */
+        const val SPLASH_KEEP_MS = 300L
     }
 
     private fun applyImmersive() {

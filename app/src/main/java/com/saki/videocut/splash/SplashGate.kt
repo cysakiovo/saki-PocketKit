@@ -32,6 +32,7 @@ import com.saki.videocut.R
 import java.util.Calendar
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
@@ -67,6 +68,12 @@ fun SplashGate(
 
     if (showSplash) {
         LaunchedEffect(Unit) {
+            // 兜底上报：draw 回调在个别机型/极端卡顿下可能赶不上系统开屏的放行判断，
+            // 这里最多再等 FIRST_FRAME_FALLBACK_MS 就强制上报一次（draw 正常时不会重复上报）。
+            launch {
+                delay(SplashTiming.FIRST_FRAME_FALLBACK_MS)
+                notifyFirstFrame()
+            }
             if (SplashTiming.animationsDisabled(context)) {
                 visible = false
                 onFinish()
@@ -128,6 +135,9 @@ internal object SplashTiming {
      * 加上系统开屏与首帧组合的时间，冷启动仍在 2.4s 验收线内。
      */
     const val DURATION_MS = 720L
+
+    /** 首帧上报的兜底等待；超过这个时间就认定开屏已经上屏，强制放行系统开屏。 */
+    const val FIRST_FRAME_FALLBACK_MS = 260L
 
     /**
      * 系统是否关掉了动画（缩放动画 = 0）。
