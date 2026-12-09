@@ -53,4 +53,9 @@
     <string name="about_thanks_usage_17">共享軸轉場動效參考</string>
     <string name="about_thanks_usage_18">圖片載入思路參考：記憶體 LRU、並發請求去重、磁碟快取淘汰（僅借鑑思路，未引入依賴）</string>
     <string name="about_thanks_usage_19">清單穩定 key、不可變資料標注與首幀後延後重活寫法參考</string>
+    <string name="about_thanks_usage_20">圖片編輯的裁切、手勢、EXIF 與匯出流程（程式碼整體移入，依 GPL-3.0）</string>
+    <string name="about_thanks_usage_21">檔案模式的下載流程設計參考（未複製程式碼）</string>
+    <string name="about_thanks_usage_22">影片下載與解析的互動設計參考（未複製程式碼）</string>
+    <string name="about_thanks_usage_23">批次圖片處理的互動設計參考（未複製程式碼）</string>
+    <string name="about_thanks_usage_24">讀取與清除相片 EXIF 資訊的官方函式庫</string>
 </resources>

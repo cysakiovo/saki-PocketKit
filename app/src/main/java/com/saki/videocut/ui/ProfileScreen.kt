@@ -210,6 +210,37 @@ private val Thanks: List<ThanksItem> = listOf(
         "Google / Android Open Source Project",
         R.string.about_thanks_usage_19,
         "Apache-2.0"
+    ),
+    // S8：图片模式代码整体迁入的来源（见 docs/BORROWED.md）
+    ThanksItem(
+        "LinkDeck",
+        "cysakiovo",
+        R.string.about_thanks_usage_20,
+        "GPL-3.0"
+    ),
+    ThanksItem(
+        "link-downloader",
+        "MoyerZhang-Claude",
+        R.string.about_thanks_usage_21,
+        "GPL-3.0"
+    ),
+    ThanksItem(
+        "Seal",
+        "JunkFood02",
+        R.string.about_thanks_usage_22,
+        "GPL-3.0"
+    ),
+    ThanksItem(
+        "ImageToolbox",
+        "T8RIN",
+        R.string.about_thanks_usage_23,
+        "Apache-2.0"
+    ),
+    ThanksItem(
+        "AndroidX ExifInterface",
+        "Google AndroidX",
+        R.string.about_thanks_usage_24,
+        "Apache-2.0"
     )
 )
 

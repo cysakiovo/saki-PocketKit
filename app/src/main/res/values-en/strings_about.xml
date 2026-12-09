@@ -53,4 +53,9 @@
     <string name="about_thanks_usage_17">Reference for the shared-axis transition animation</string>
     <string name="about_thanks_usage_18">Reference for image loading ideas: in-memory LRU, request deduplication, disk cache eviction (ideas only, no dependency used)</string>
     <string name="about_thanks_usage_19">Reference for stable list keys, immutable data annotations and deferring heavy work after the first frame</string>
+    <string name="about_thanks_usage_20">Crop, gesture, EXIF and export pipeline of the photo editor (code migrated as a whole, under GPL-3.0)</string>
+    <string name="about_thanks_usage_21">Reference for the file mode download flow (no code copied)</string>
+    <string name="about_thanks_usage_22">Reference for video download and parsing interaction design (no code copied)</string>
+    <string name="about_thanks_usage_23">Reference for batch image processing interaction design (no code copied)</string>
+    <string name="about_thanks_usage_24">Official library for reading and clearing photo EXIF metadata</string>
 </resources>

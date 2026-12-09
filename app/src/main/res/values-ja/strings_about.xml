@@ -53,4 +53,9 @@
     <string name="about_thanks_usage_17">共有軸トランジション演出の参考</string>
     <string name="about_thanks_usage_18">画像読み込みの考え方の参考：メモリ LRU、同時リクエストの重複排除、ディスクキャッシュの淘汰（考え方を参考にしただけで、依存関係は導入していません）</string>
     <string name="about_thanks_usage_19">リストの安定 key、不変データの注記、初回フレーム後に重い処理を遅らせる書き方を参考にしました</string>
+    <string name="about_thanks_usage_20">画像編集の切り抜き・ジェスチャー・EXIF・書き出し処理（コードをそのまま移植、GPL-3.0）</string>
+    <string name="about_thanks_usage_21">ファイルモードのダウンロード手順の設計参考（コードのコピーなし）</string>
+    <string name="about_thanks_usage_22">動画ダウンロードと解析の操作設計の参考（コードのコピーなし）</string>
+    <string name="about_thanks_usage_23">画像の一括処理の操作設計の参考（コードのコピーなし）</string>
+    <string name="about_thanks_usage_24">写真の EXIF 情報を読み取り・削除する公式ライブラリ</string>
 </resources>

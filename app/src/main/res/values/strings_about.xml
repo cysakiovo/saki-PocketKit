@@ -53,4 +53,9 @@
     <string name="about_thanks_usage_17">共享轴转场动效参考</string>
     <string name="about_thanks_usage_18">图片加载思路参考：内存 LRU、并发请求去重、磁盘缓存淘汰（仅借鉴思路，未引入依赖）</string>
     <string name="about_thanks_usage_19">列表稳定 key、不可变数据标注与首帧后延后重活写法参考</string>
+    <string name="about_thanks_usage_20">图片编辑的裁剪、手势、EXIF 与导出流程（代码整体迁入，按 GPL-3.0）</string>
+    <string name="about_thanks_usage_21">文件模式下载流程的设计参考（未复制代码）</string>
+    <string name="about_thanks_usage_22">视频下载与解析的交互设计参考（未复制代码）</string>
+    <string name="about_thanks_usage_23">批量图片处理的交互设计参考（未复制代码）</string>
+    <string name="about_thanks_usage_24">读取与清除照片 EXIF 信息的官方库</string>
 </resources>
