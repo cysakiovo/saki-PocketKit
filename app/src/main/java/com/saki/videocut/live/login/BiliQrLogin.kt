@@ -1,5 +1,6 @@
 package com.saki.videocut.live.login
 
+import com.google.gson.JsonObject
 import com.saki.videocut.extract.ExtractHttp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -81,16 +82,16 @@ internal object BiliQrLogin {
     suspend fun generate(): GenerateResult = withContext(Dispatchers.IO) {
         try {
             val root = ExtractHttp.getJson(GENERATE_URL, biliHeaders())
-            val code = root.optInt("code", -1)
+            val code = root.intOr("code", -1)
             if (code != CODE_SUCCESS) {
                 return@withContext GenerateResult.Failed(
-                    "generate code=$code msg=" + root.optString("message")
+                    "generate code=$code msg=" + root.strOr("message")
                 )
             }
-            val data = root.getAsJsonObject("data")
+            val data = (root.get("data") as? JsonObject)
                 ?: return@withContext GenerateResult.Failed("generate: no data")
-            val url = data.optString("url").orEmpty()
-            val key = data.optString("qrcode_key").orEmpty()
+            val url = data.strOr("url")
+            val key = data.strOr("qrcode_key")
             if (url.isBlank() || key.isBlank()) {
                 return@withContext GenerateResult.Failed("generate: blank url/key")
             }
@@ -123,21 +124,21 @@ internal object BiliQrLogin {
     internal fun parsePoll(body: String, setCookies: List<String>): PollResult {
         val root = runCatching { ExtractHttp.parseObject(body) }.getOrNull()
             ?: return PollResult.Failed("poll: body is not json")
-        val outer = root.optInt("code", -1)
+        val outer = root.intOr("code", -1)
         if (outer != CODE_SUCCESS) {
-            return PollResult.Failed("poll code=$outer msg=" + root.optString("message"))
+            return PollResult.Failed("poll code=$outer msg=" + root.strOr("message"))
         }
-        val data = root.getAsJsonObject("data") ?: return PollResult.Failed("poll: no data")
-        return when (val state = data.optInt("code", -1)) {
+        val data = (root.get("data") as? JsonObject) ?: return PollResult.Failed("poll: no data")
+        return when (val state = data.intOr("code", -1)) {
             CODE_SUCCESS -> {
-                val fromUrl = sessdataFromUrl(data.optString("url").orEmpty())
+                val fromUrl = sessdataFromUrl(data.strOr("url"))
                 val sess = fromUrl ?: sessdataFromCookies(setCookies)
                 if (sess == null) PollResult.Failed("success but no SESSDATA") else PollResult.Success(sess)
             }
             CODE_WAITING -> PollResult.Waiting
             CODE_SCANNED -> PollResult.Scanned
             CODE_EXPIRED -> PollResult.Expired
-            else -> PollResult.Failed("poll data.code=" + state + " msg=" + data.optString("message"))
+            else -> PollResult.Failed("poll data.code=" + state + " msg=" + data.strOr("message"))
         }
     }
 
@@ -185,4 +186,11 @@ internal object BiliQrLogin {
                 }
             })
         }
+    /** 取字符串字段；缺失或类型不符时给空串，避免 Gson 的 asString 抛异常。 */
+    private fun JsonObject.strOr(key: String): String =
+        runCatching { get(key)?.asString }.getOrNull().orEmpty()
+
+    /** 取整数字段；缺失或类型不符时给默认值。 */
+    private fun JsonObject.intOr(key: String, def: Int): Int =
+        runCatching { get(key)?.asInt }.getOrNull() ?: def
 }
