@@ -31,6 +31,8 @@ object LiveStore {
         val title: String = "",
         val anchor: String = "",
         val coverUrl: String? = null,
+        /** 主播头像；B 站等平台要单独查一次才有，拿不到就留空走占位底色 */
+        val avatarUrl: String? = null,
         val quality: String? = null,
         val savedAt: Long = 0L
     )
@@ -99,13 +101,18 @@ object LiveStore {
     fun clearHistory() = write(KEY_HISTORY, emptyList())
 
     /** 房间信息 → 存储条目，UI 层不用自己拼字段 */
-    fun entryOf(room: LiveRoom, quality: String? = null): LiveEntry = LiveEntry(
+    fun entryOf(
+        room: LiveRoom,
+        quality: String? = null,
+        avatarUrl: String? = null
+    ): LiveEntry = LiveEntry(
         url = room.sourceUrl,
         platform = room.platform,
         roomId = room.roomId,
         title = room.title,
         anchor = room.anchor,
         coverUrl = room.coverUrl,
+        avatarUrl = avatarUrl,
         quality = quality
     )
 

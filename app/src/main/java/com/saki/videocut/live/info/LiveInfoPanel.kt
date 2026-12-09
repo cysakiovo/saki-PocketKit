@@ -223,7 +223,7 @@ fun LiveInfoPanel(
                                 LiveStore.removeFavorite(room.sourceUrl)
                                 false
                             } else {
-                                LiveStore.toggleFavorite(LiveStore.entryOf(room, quality))
+                                LiveStore.toggleFavorite(LiveStore.entryOf(room, quality, info.avatarUrl))
                             }
                         }.getOrDefault(favorited)
                         favorited = now
@@ -235,7 +235,7 @@ fun LiveInfoPanel(
                     icon = Icons.Rounded.History,
                     label = stringResource(R.string.live_info_action_history),
                     onClick = {
-                        runCatching { LiveStore.recordHistory(LiveStore.entryOf(room, quality)) }
+                        runCatching { LiveStore.recordHistory(LiveStore.entryOf(room, quality, info.avatarUrl)) }
                         toast(R.string.live_info_toast_history_added)
                     },
                     modifier = Modifier.weight(1f)

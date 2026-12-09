@@ -181,7 +181,7 @@ private fun LiveFavoriteTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)
             ) {
                 items(items, key = { it.url }) { entry ->
-                    EntryRow(
+                    LiveEntryCard(
                         entry = entry,
                         busy = busyUrl == entry.url,
                         onClick = { open(entry) },
@@ -258,7 +258,7 @@ private fun LiveHistoryTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)
             ) {
                 items(items, key = { it.url }) { entry ->
-                    EntryRow(
+                    LiveEntryCard(
                         entry = entry,
                         busy = busyUrl == entry.url,
                         onClick = { open(entry) },
@@ -294,74 +294,6 @@ private fun LiveHistoryTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
 }
 
 /* ------------------------------------------------------------------ 共用小件 */
-
-@Composable
-private fun EntryRow(
-    entry: LiveStore.LiveEntry,
-    busy: Boolean,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = !busy, onClick = onClick),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.title.ifBlank { entry.url },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(LiveRegistry.platformLabelRes(entry.platform)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (entry.anchor.isNotBlank()) {
-                        Text(
-                            text = entry.anchor,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (entry.savedAt > 0L) {
-                        Text(
-                            text = formatTime(entry.savedAt),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            if (busy) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp
-                )
-            } else {
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.live_action_delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun HintCard(text: String, container: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color) {
