@@ -7,5 +7,4 @@
     <string name="photo_gallery_clear">Clear</string>
     <string name="photo_gallery_thumb_cd">Photo %1$d</string>
     <string name="photo_gallery_decode_failed">Unreadable</string>
-    <string name="photo_batch_hint">Batch watermark and batch compression are coming in v1.9.0</string>
 </resources>

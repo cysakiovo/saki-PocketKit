@@ -30,7 +30,6 @@
     <string name="live_label_area">カテゴリ</string>
     <string name="live_label_online">視聴者</string>
     <string name="live_label_platform">プラットフォーム</string>
-    <string name="live_label_quality">画質</string>
     <string name="live_label_status">状態</string>
     <string name="live_parsing">解析中…</string>
     <string name="live_platform_bilibili">ビリビリ</string>
@@ -40,7 +39,6 @@
     <string name="live_platform_unknown">不明なプラットフォーム</string>
     <string name="live_player_back">戻る</string>
     <string name="live_player_error">再生に失敗しました。別の回線をお試しください</string>
-    <string name="live_player_loading">読み込み中…</string>
     <string name="live_player_title_fallback">ライブ</string>
     <string name="live_quality_auto">自動</string>
     <string name="live_section_hot">サンプルルーム</string>

@@ -30,7 +30,6 @@
     <string name="live_label_area">Category</string>
     <string name="live_label_online">Viewers</string>
     <string name="live_label_platform">Platform</string>
-    <string name="live_label_quality">Quality</string>
     <string name="live_label_status">Status</string>
     <string name="live_parsing">Resolving…</string>
     <string name="live_platform_bilibili">Bilibili</string>
@@ -40,7 +39,6 @@
     <string name="live_platform_unknown">Unknown</string>
     <string name="live_player_back">Back</string>
     <string name="live_player_error">Playback failed, try another line</string>
-    <string name="live_player_loading">Loading…</string>
     <string name="live_player_title_fallback">Live</string>
     <string name="live_quality_auto">Auto</string>
     <string name="live_section_hot">Sample rooms</string>

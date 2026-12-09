@@ -7,5 +7,4 @@
     <string name="photo_gallery_clear">クリア</string>
     <string name="photo_gallery_thumb_cd">%1$d 枚目の画像</string>
     <string name="photo_gallery_decode_failed">読み込めません</string>
-    <string name="photo_batch_hint">一括ウォーターマークと一括圧縮は v1.9.0 で提供予定です</string>
 </resources>

@@ -175,3 +175,17 @@
 ### 2. 两条待用户决策
 - **侧栏去留**（C §5 第 5 条「可延后但发布前必须确认是否要带」）：当前保留，默认 `navStyle = 0` 走底栏；横屏顶栏已在 99617bc 改成常显，任何宽度下四模式都有入口。若要删，需改 `ui/AppShell.kt` 的 `useRail` / `showTopBar` / `showBottomBar` 三处分支 + `ui/PersonalizeScreen.kt:324-330` 一项设置 + 横屏自动收起，回归面比保留更大。
 - **QQ 群验证名**：README FAQ 仍写 saki-VideoCut，未改；改名 saki-PocketKit 后是否需要同步更新群名/验证问题，等主人确认。
+
+## 补记九：清掉最后 3 个被保护键的判定结果
+
+`docs/handoff/C-终检.md` §4 与 c5-func 的报告里有一类键当时列为「需人工确认」：文案在、代码里零引用，但不确定是功能未接还是实现时换了写法。1.8.0 的批量功能已全部实装，逐键确认后结论如下。
+
+| 键 | 判定 | 依据 |
+| --- | --- | --- |
+| `photo_batch_hint` | 删除 | 四语言文案是「批量水印与批量压缩正在开发中，v1.9.0 上线」，但 1.8.0 的 `photo/batch/BatchOp.kt:16-23` 七项操作（含水印与压缩）已全部可用，`BatchScreen` 也没有复用这句；文案既不被引用、内容也已过期 |
+| `live_player_loading` | 删除 | 全仓 `R.string.live_player_loading` 零引用；`live/player/LivePlayerScreen.kt` 的加载态用 `isBuffering` 出转圈，错误态用 `R.string.live_player_error`（:131、:150），没有文字加载提示 |
+| `live_label_quality` | 删除 | 全仓零引用；清晰度入口是 `QualitySwitcher`，标签走 `R.string.live_quality_auto`（:276）和流自带的 `stream.quality`（`live/LiveModeHost.kt:384`），没有「清晰度」这个独立标签 |
+
+改动范围：3 个键 × 4 语言 = 12 行删除，涉及 8 个文件（`values*/strings_live.xml` 各 2 行、`values*/strings_photo.xml` 各 1 行）。删后用 `android.etree` 解析 73 个 `strings*.xml` 全部通过；四语言唯一键数 1020 / 1015 / 1015 / 1015，差集仍是 5 个 `translatable="false"` 的键（`app_name` 与 4 个 `mode_*_title`），没有新增 MissingTranslation 风险。
+
+没做的：没有为了「用上」这三句而去改 UI（例如给播放器加文字加载提示、给清晰度切换器加静态标签）。零引用的死文案留在资源里只会让后续翻译与文案核对多一层噪声，要做也是 v1.9.0 的界面打磨项。

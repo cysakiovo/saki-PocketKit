@@ -30,7 +30,6 @@
     <string name="live_label_area">分区</string>
     <string name="live_label_online">在线</string>
     <string name="live_label_platform">平台</string>
-    <string name="live_label_quality">清晰度</string>
     <string name="live_label_status">状态</string>
     <string name="live_parsing">解析中…</string>
     <string name="live_platform_bilibili">哔哩哔哩</string>
@@ -40,7 +39,6 @@
     <string name="live_platform_unknown">未知平台</string>
     <string name="live_player_back">返回</string>
     <string name="live_player_error">播放失败，可以试试其它线路</string>
-    <string name="live_player_loading">加载中…</string>
     <string name="live_player_title_fallback">直播</string>
     <string name="live_quality_auto">自动</string>
     <string name="live_section_hot">热门示例房间</string>

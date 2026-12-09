@@ -30,7 +30,6 @@
     <string name="live_label_area">分區</string>
     <string name="live_label_online">線上</string>
     <string name="live_label_platform">平台</string>
-    <string name="live_label_quality">畫質</string>
     <string name="live_label_status">狀態</string>
     <string name="live_parsing">解析中…</string>
     <string name="live_platform_bilibili">嗶哩嗶哩</string>
@@ -40,7 +39,6 @@
     <string name="live_platform_unknown">未知平台</string>
     <string name="live_player_back">返回</string>
     <string name="live_player_error">播放失敗，可以試試其它線路</string>
-    <string name="live_player_loading">載入中…</string>
     <string name="live_player_title_fallback">直播</string>
     <string name="live_quality_auto">自動</string>
     <string name="live_section_hot">熱門範例房間</string>

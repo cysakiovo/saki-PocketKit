@@ -7,5 +7,4 @@
     <string name="photo_gallery_clear">清除</string>
     <string name="photo_gallery_thumb_cd">第 %1$d 張圖片</string>
     <string name="photo_gallery_decode_failed">讀不出來</string>
-    <string name="photo_batch_hint">批次浮水印與批次壓縮正在開發中，v1.9.0 上線</string>
 </resources>
