@@ -135,4 +135,34 @@
     <string name="enhance_copy_qq">グループ番号をコピー</string>
     <string name="enhance_restart">やり直す</string>
     <string name="enhance_clear_error">エラーを消去</string>
+    <!-- 1.8.0 补译：1.7.0 遗留的编辑器键 -->
+    <string name="editor_brand_badge">saki 編集台</string>
+    <string name="editor_brand_watermark">saki VideoCut</string>
+    <string name="editor_cancel">キャンセル</string>
+    <string name="editor_clip_selected">選択中のクリップ</string>
+    <string name="editor_collapse_panel">パネルを閉じる</string>
+    <string name="editor_concat_add">タップして追加</string>
+    <string name="editor_concat_order">結合順</string>
+    <string name="editor_exit_fullscreen">全画面を終了</string>
+    <string name="editor_export_mode_encode">設定を変更済み：書き出し時に再エンコード</string>
+    <string name="editor_export_mode_fast">設定は未変更：再エンコードせずそのまま多重化</string>
+    <string name="editor_export_settings">書き出し設定</string>
+    <string name="editor_export_summary">選択範囲 %1$s、結合 %2$d クリップ</string>
+    <string name="editor_fine_tune">細かく調整、長押しで連続ステップ</string>
+    <string name="editor_fine_tune_short">微調整</string>
+    <string name="editor_fullscreen">全画面</string>
+    <string name="editor_move_down">下へ</string>
+    <string name="editor_move_up">上へ</string>
+    <string name="editor_next_frame">次のフレーム</string>
+    <string name="editor_prev_frame">前のフレーム</string>
+    <string name="editor_redo">やり直し</string>
+    <string name="editor_remove">削除</string>
+    <string name="editor_reset_group">このグループをリセット</string>
+    <string name="editor_selection_duration">選択範囲 %1$s</string>
+    <string name="editor_tap_to_select">クリップをタップして選択すると両端をドラッグしてトリミングできます</string>
+    <string name="editor_timeline">タイムライン</string>
+    <string name="editor_undo">元に戻す</string>
+    <string name="editor_zoom_in">タイムラインを拡大</string>
+    <string name="editor_zoom_out">タイムラインを縮小</string>
+    <string name="editor_zoom_reset">画面を拡大表示中、タップでリセット</string>
 </resources>

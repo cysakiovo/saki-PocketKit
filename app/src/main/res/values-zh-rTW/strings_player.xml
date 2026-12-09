@@ -135,4 +135,34 @@
     <string name="enhance_copy_qq">複製群組號碼</string>
     <string name="enhance_restart">重新開始</string>
     <string name="enhance_clear_error">清除錯誤</string>
+    <!-- 1.8.0 补译：1.7.0 遗留的编辑器键 -->
+    <string name="editor_brand_badge">saki 剪輯台</string>
+    <string name="editor_brand_watermark">saki VideoCut</string>
+    <string name="editor_cancel">取消</string>
+    <string name="editor_clip_selected">已選取片段</string>
+    <string name="editor_collapse_panel">收合面板</string>
+    <string name="editor_concat_add">點選新增</string>
+    <string name="editor_concat_order">拼接順序</string>
+    <string name="editor_exit_fullscreen">退出全螢幕</string>
+    <string name="editor_export_mode_encode">已修改參數：匯出時重新編碼</string>
+    <string name="editor_export_mode_fast">參數未改動：直接轉封裝，不重新編碼</string>
+    <string name="editor_export_settings">匯出設定</string>
+    <string name="editor_export_summary">選取範圍 %1$s，拼接 %2$d 個片段</string>
+    <string name="editor_fine_tune">精確微調，長按連續步進</string>
+    <string name="editor_fine_tune_short">微調</string>
+    <string name="editor_fullscreen">全螢幕</string>
+    <string name="editor_move_down">下移</string>
+    <string name="editor_move_up">上移</string>
+    <string name="editor_next_frame">下一格</string>
+    <string name="editor_prev_frame">上一格</string>
+    <string name="editor_redo">重做</string>
+    <string name="editor_remove">移除</string>
+    <string name="editor_reset_group">重設本組</string>
+    <string name="editor_selection_duration">選取範圍 %1$s</string>
+    <string name="editor_tap_to_select">點按片段選取後可拖曳兩端裁剪</string>
+    <string name="editor_timeline">時間軸</string>
+    <string name="editor_undo">復原</string>
+    <string name="editor_zoom_in">放大時間軸</string>
+    <string name="editor_zoom_out">縮小時間軸</string>
+    <string name="editor_zoom_reset">畫面已縮放，點此復位</string>
 </resources>
