@@ -128,3 +128,18 @@
 ### 本机判定不了、留给真机的部分
 - 上面 5 处都只能做静态核对（编译与真机在 CI / 手机）。特别是 `SaveableStateProvider` 的滚动恢复、`BadgedBox` 角标读数、横屏顶栏 360dp 下的排布，必须真机确认。
 
+
+
+## 补记六：CI 反馈的两件事（提交 99617bc 之后）
+
+### 1. ProduceStateDoesNotAssignValue 复报（lint 误报，已压制）
+- 99617bc 的 CI 在 `lintDebug` 仍失败，只剩 1 error 78 warnings，位置还是 `app/src/main/java/com/saki/videocut/photo/gallery/GalleryScreen.kt:286`。
+- 671832f 已把 `value = if (...) A else B` 拆成 `val next = ...; value = next`，赋值确实在 producer lambda 内（现在是 :292-294），lint 的 `ProduceStateDetector` 对「先算局部变量再赋给 value」这一形态识别不到，属于检测器误报，不是代码问题。
+- 处置：在 `rememberThumbnail` 上加 `@Suppress("ProduceStateDoesNotAssignValue")`，并在函数内留注释说明为什么压制。没有改 `produceState` 的用法——换成 `remember + LaunchedEffect` 语义等价，但会丢掉「格子滚出屏幕就取消解码」这个既有收益。
+- 顺带确认：99617bc 的 CI 里 NewApi（两处）、RememberReturnType、StringFormatInvalid 都不再出现，本轮只剩这一条。
+
+### 2. 清理 13 个四语言全零引用的文案键
+- 在 `app/src`（kt + xml + java）逐键用词边界正则复核，13 个键除自身定义行外引用数均为 0，故四语言同步删除，共 20 个文件 52 行。
+- 删除清单：`history_sort_time` / `history_sort_duration` / `history_sort_size`（已被 `vm_history_sort_*` 取代，`data/HistoryQuery.kt:10-12` 用的是新键）、`filemode_toast_delete_failed`、`filemode_toast_concurrency`（并发提示已换成 `filemode_download_concurrency`）、`dialog_copy_group`、`enhance_copied`、`enhance_copy_qq`、`enhance_feedback_qq`、`enhance_feedback_join_hint`、`enhance_error_detail`、`settings_update_error`、`dialog_error_detail`。
+- 保护项未动：`app_name`（`translatable="false"`，`AndroidManifest.xml:21` 引用）、`photo_batch_hint`、`mode_icon_hint`、`editor_start_time`、`editor_end_time`、`editor_timeline`、`editor_concat_selected`、`home_sessdata_hint`、`live_action_clear_history`、`live_label_quality`、`live_player_loading`。
+- 校验：删后 values 1016 条、三个翻译目录各 1011 条，差集仍是原来那 5 个 `translatable="false"` 键，没有新增 MissingTranslation；20 个文件 XML 均可解析；`git diff --numstat` 全是 `0 N`，无整文件重写。
