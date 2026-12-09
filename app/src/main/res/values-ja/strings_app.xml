@@ -2,12 +2,10 @@
 <resources>
     <string name="app_tab_home">ホーム</string>
     <string name="app_tab_files">ローカル</string>
-    <string name="app_tab_tools">ツール</string>
     <string name="app_tab_history">履歴</string>
     <string name="app_tab_me">マイ</string>
     <string name="app_nav_title_home">VideoCut</string>
     <string name="app_nav_title_files">ローカルファイル</string>
-    <string name="app_nav_title_tools">ツール</string>
     <string name="app_nav_title_history">解析履歴</string>
     <string name="app_nav_title_me">マイ</string>
     <!-- 平台名称（Platform.nameRes） -->
