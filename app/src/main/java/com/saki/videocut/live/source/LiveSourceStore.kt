@@ -17,6 +17,7 @@ object LiveSourceStore {
 
     private const val PREFS_NAME = "live_source_store"
     private const val KEY_DISABLED = "disabled_source_keys"
+    private const val KEY_SHOW_UNPLAYABLE = "show_unplayable_sources"
 
     private val gson = Gson()
 
@@ -35,6 +36,29 @@ object LiveSourceStore {
     /** 已启用的源，顺序与 [LiveSourceRegistry.all] 一致，且保证至少一条 */
     @Synchronized
     fun enabledSources(): List<LiveSource> = LiveSourceRegistry.filterEnabled(disabledKeys())
+
+    /**
+     * 是否把「站内不能播放、只能跳浏览器」的源也列进直播源菜单。
+     *
+     * 默认 false：这些源（tier B，31 个平台）在菜单里等于噪音，主人 m07220 要求默认隐藏；
+     * 想找的时候在「管理直播源」里打开总开关即可，选择会持久化。
+     */
+    fun showUnplayable(): Boolean = prefs?.getBoolean(KEY_SHOW_UNPLAYABLE, false) ?: false
+
+    fun setShowUnplayable(show: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_SHOW_UNPLAYABLE, show)?.apply()
+    }
+
+    /**
+     * 菜单里实际展示的源 = 已启用 ∩（默认只要 A 档可播放的；打开开关后返回全部）。
+     * 兜底：过滤后为空就退回 [enabledSources]，绝不让菜单变成空的。
+     */
+    @Synchronized
+    fun visibleSources(): List<LiveSource> {
+        val enabled = enabledSources()
+        if (showUnplayable()) return enabled
+        return enabled.filter { it.playable }.ifEmpty { enabled }
+    }
 
     fun isEnabled(key: String): Boolean = enabledSources().any { it.key == key }
 

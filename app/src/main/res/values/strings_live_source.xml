@@ -42,4 +42,6 @@
     <string name="live_source_tier_b_notice">该平台的直播接口需要登录或私有签名，我们不做绕行。可以在浏览器里打开平台，用官方网页或客户端观看。</string>
     <string name="live_source_open_browser">在浏览器中打开</string>
     <string name="live_source_tier_b_tag">仅跳转</string>
+    <string name="live_source_show_unplayable">显示仅列表源</string>
+    <string name="live_source_show_unplayable_desc">这些平台站内不能播放，只能跳到浏览器（共 %1$d 个）</string>
 </resources>

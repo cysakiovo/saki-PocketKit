@@ -16,11 +16,11 @@
         <item name="postSplashScreenTheme">@style/Theme.SakiVideoCut</item>
         <item name="android:windowBackground">@color/splash_background</item>
         <!--
-          v1.8.0+R3：底色从近白粉(#FFFDF1F3)改成深蓝紫后，状态栏必须配浅色图标。
+          2026-12-10：开屏底色改成纯白（主人 m07220），状态栏必须配深色图标。
           这里只影响系统开屏那一段；主界面由 MainActivity 的 enableEdgeToEdge() 接管。
           故意不写在 values-v31 之外的新文件里：android:windowLightStatusBar 是 API 23 属性，
           minSdk 24 直接可用，两个 themes.xml 各自显式给一遍，免得 v31 覆盖时漏掉。
         -->
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

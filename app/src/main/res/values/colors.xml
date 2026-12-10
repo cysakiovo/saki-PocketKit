@@ -8,10 +8,10 @@
          否则从系统开屏切到首帧会闪一下。深色版在 values-night/colors.xml。
          v1.8.0+R3：从 #FFFDF1F3（近白粉）改为与插画同色系的深蓝紫，
          消除 Android 12+ 冷启动时「粉底圆形播放三角 → 蓝紫口袋」的断裂。 -->
-    <color name="splash_background">#FF2A2F86</color>
+    <color name="splash_background">#FFFFFFFF</color>
     <!-- H4：开屏短句颜色，与 splash_background 成对给出，保证深浅色下都有对比度。
          v1.8.0+R3：底色已是深蓝紫，浅色模式的短句同步改成浅色，否则深字压深底看不清。 -->
-    <color name="splash_foreground">#FFF3EDEF</color>
+    <color name="splash_foreground">#FF2E2629</color>
 
     <!-- K1：开屏动画（v1.9.0）配色。浅色版；夜间版在 values-night/colors.xml。 -->
     <color name="splash_pocket_body">#FF8FA8FF</color>
@@ -27,5 +27,5 @@
     <color name="splash_tool_photo_frame">#FFFFC46B</color>
     <color name="splash_tool_photo_sky">#FF7EA8E8</color>
     <color name="splash_tool_photo_sun">#FFFFE08A</color>
-    <color name="splash_wordmark">#FFFFFFFF</color>
+    <color name="splash_wordmark">#FF2A2F86</color>
 </resources>

@@ -42,4 +42,6 @@
     <string name="live_source_tier_b_notice">このサイトのライブ API はログインまたは独自の署名が必要なため、アプリ側では中継しません。ブラウザで公式プレイヤーを開いてご覧ください。</string>
     <string name="live_source_open_browser">ブラウザで開く</string>
     <string name="live_source_tier_b_tag">ブラウザのみ</string>
+    <string name="live_source_show_unplayable">リストのみのソースを表示</string>
+    <string name="live_source_show_unplayable_desc">これらはアプリ内で再生できず、ブラウザで開くだけです（%1$d 件）</string>
 </resources>

@@ -99,6 +99,10 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
     var sourceRevision by remember { mutableIntStateOf(0) }
     val enabledSources = remember(sourceRevision) { LiveSourceStore.enabledSources() }
     val enabledKeys = remember(enabledSources) { enabledSources.map { it.key }.toSet() }
+    // 站内不能播放的源（tier B）默认不从菜单里出现，免得选了才发现只能跳浏览器；
+    // 想看它们时在「管理直播源」里打开总开关（LiveSourceStore.visibleSources）。
+    val visibleSources = remember(sourceRevision) { LiveSourceStore.visibleSources() }
+    val showUnplayable = remember(sourceRevision) { LiveSourceStore.showUnplayable() }
 
     var platformKey by rememberSaveable { mutableStateOf(LiveSourceRegistry.defaultKey()) }
     var platformMenuOpen by remember { mutableStateOf(false) }
@@ -134,9 +138,9 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
     }
 
     // 当前源被停用（管理面板里关掉，或存档里只剩别的源）时，自动回退到第一个启用的源
-    LaunchedEffect(enabledSources) {
-        if (enabledSources.none { it.key == platformKey }) {
-            platformKey = enabledSources.first().key
+    LaunchedEffect(visibleSources) {
+        if (visibleSources.none { it.key == platformKey }) {
+            platformKey = visibleSources.first().key
         }
     }
 
@@ -252,7 +256,7 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
             }
             SourceSelector(
                 current = platform,
-                sources = enabledSources,
+                sources = visibleSources,
                 expanded = platformMenuOpen,
                 onExpandedChange = { platformMenuOpen = it },
                 onPick = { picked ->
@@ -329,6 +333,11 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
             LiveSourceManageDialog(
                 sources = LiveCatalog.platforms,
                 enabledKeys = enabledKeys,
+                showUnplayable = showUnplayable,
+                onToggleShowUnplayable = { show ->
+                    LiveSourceStore.setShowUnplayable(show)
+                    sourceRevision += 1
+                },
                 onToggle = { source, enabled ->
                     // setEnabled 返回 false 表示被拦下：不允许把最后一个启用的源也停掉
                     if (!LiveSourceStore.setEnabled(source.key, enabled)) {
@@ -563,6 +572,8 @@ private fun SourceSelector(
 private fun LiveSourceManageDialog(
     sources: List<LiveSource>,
     enabledKeys: Set<String>,
+    showUnplayable: Boolean,
+    onToggleShowUnplayable: (Boolean) -> Unit,
     onToggle: (LiveSource, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -582,6 +593,31 @@ private fun LiveSourceManageDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                // 总开关：关掉时菜单里只留站内能播的源，免得一屏 34 个平台全是只能跳浏览器的
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.live_source_show_unplayable),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.live_source_show_unplayable_desc,
+                                sources.count { !it.playable }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = showUnplayable, onCheckedChange = onToggleShowUnplayable)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
                 sources.forEach { source ->
                     Row(
                         modifier = Modifier

@@ -42,4 +42,6 @@
     <string name="live_source_tier_b_notice">This platform needs a login or a private signature for its live API, so we do not route around it. Open the platform in a browser and watch with the official player.</string>
     <string name="live_source_open_browser">Open in browser</string>
     <string name="live_source_tier_b_tag">browser only</string>
+    <string name="live_source_show_unplayable">Show list-only sources</string>
+    <string name="live_source_show_unplayable_desc">These platforms cannot play in-app and only open in a browser (%1$d)</string>
 </resources>

@@ -3,8 +3,8 @@
     <!-- H4：深色下的开屏底色 / 短句色，与 values/colors.xml 的 splash_* 成对；底色必须与系统开屏一致。
          v1.8.0+R3：夜间从 #FF1A1618（近黑）改为 #FF1B1E52（更深的同族蓝紫），
          让深色模式下系统开屏 → 自有开屏也是同一套色系，而不是从黑跳到蓝。 -->
-    <color name="splash_background">#FF1B1E52</color>
-    <color name="splash_foreground">#FFF3EDEF</color>
+    <color name="splash_background">#FFFFFFFF</color>
+    <color name="splash_foreground">#FF2E2629</color>
 
     <!-- K1：开屏动画（v1.9.0）配色夜景版 -->
     <color name="splash_pocket_body">#FF5B6FD0</color>
@@ -20,5 +20,5 @@
     <color name="splash_tool_photo_frame">#FFE8AE5C</color>
     <color name="splash_tool_photo_sky">#FF6E96D8</color>
     <color name="splash_tool_photo_sun">#FFF0CE78</color>
-    <color name="splash_wordmark">#FFFFFFFF</color>
+    <color name="splash_wordmark">#FF2A2F86</color>
 </resources>
