@@ -18,6 +18,8 @@ object LiveSourceStore {
     private const val PREFS_NAME = "live_source_store"
     private const val KEY_DISABLED = "disabled_source_keys"
     private const val KEY_SHOW_UNPLAYABLE = "show_unplayable_sources"
+    private const val KEY_SCHEMA = "schema_version"
+    private const val SCHEMA_VERSION = 2
 
     private val gson = Gson()
 
@@ -29,13 +31,31 @@ object LiveSourceStore {
     fun init(context: Context): LiveSourceStore {
         if (prefs == null) {
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            migrateIfNeeded()
         }
         return this
     }
 
+    /**
+     * 2.0.4 修了「把停用清单当启用清单用」的错（见 LiveSourceRegistry.filterDisabled），
+     * 旧版本会把主人的每次开关操作都反着记。升到 2 时清一次存档，回到三个可播源启用的出厂状态。
+     */
+    private fun migrateIfNeeded() {
+        val p = prefs ?: return
+        val schema = runCatching { p.getInt(KEY_SCHEMA, 1) }.getOrDefault(1)
+        if (schema >= SCHEMA_VERSION) return
+        runCatching {
+            p.edit()
+                .remove(KEY_DISABLED)
+                .remove(KEY_SHOW_UNPLAYABLE)
+                .putInt(KEY_SCHEMA, SCHEMA_VERSION)
+                .apply()
+        }
+    }
+
     /** 已启用的源，顺序与 [LiveSourceRegistry.all] 一致，且保证至少一条 */
     @Synchronized
-    fun enabledSources(): List<LiveSource> = LiveSourceRegistry.filterEnabled(disabledKeys())
+    fun enabledSources(): List<LiveSource> = LiveSourceRegistry.filterDisabled(disabledKeys())
 
     /**
      * 是否把「站内不能播放、只能跳浏览器」的源也列进直播源菜单。

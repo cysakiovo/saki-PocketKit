@@ -433,14 +433,26 @@ object LiveSourceRegistry {
     /** 找不到就退回第一个内置源 —— 持久化里读到脏 key 也不会让页面崩 */
     fun require(key: String): LiveSource = byKey(key) ?: BUILT_IN.first()
 
-    /** 默认选中的源 */
-    fun defaultKey(): String = BUILT_IN.first().key
+    /** 默认选中的源：优先第一个能在站内播放的，避免默认落在只能跳浏览器的平台上 */
+    fun defaultKey(): String = (BUILT_IN.firstOrNull { it.playable } ?: BUILT_IN.first()).key
 
     /** 房间号 → 房间页地址，未知 key 按第一个内置源处理（与旧行为一致） */
     fun roomUrl(key: String, roomId: String): String = require(key).roomUrl(roomId)
 
     /** 是否能在站内直接播放（B 档只能跳浏览器） */
     fun isPlayable(key: String): Boolean = require(key).playable
+
+    /**
+     * 从全部源里挑出「没被停用」的那批（保持原顺序）；一条都不剩时退回全部，保证菜单永不为空。
+     *
+     * 注意与 [filterEnabled] 的区别：[filterEnabled] 的参数是启用集合，本函数的参数是停用集合。
+     * [LiveSourceStore] 只持久化停用清单，所以那边必须调本函数 —— 2026-12-11 之前的版本把停用
+     * 清单错传给 [filterEnabled]，导致开关行为整个反了（关掉反而变启用、默认源变成 B 档平台）。
+     */
+    fun filterDisabled(disabledKeys: Set<String>): List<LiveSource> {
+        val enabled = BUILT_IN.filter { it.key !in disabledKeys }
+        return enabled.ifEmpty { BUILT_IN }
+    }
 
     /** 从全部源里挑出启用的那批（保持原顺序）；一条都不剩时退回全部，保证菜单永不为空 */
     fun filterEnabled(enabledKeys: Set<String>): List<LiveSource> {
