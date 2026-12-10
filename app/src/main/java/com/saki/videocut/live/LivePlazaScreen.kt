@@ -3,6 +3,7 @@ package com.saki.videocut.live
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,9 +17,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -65,6 +69,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.saki.videocut.R
 import com.saki.videocut.live.search.LiveAreaDialog
 import com.saki.videocut.live.search.LiveSearchApi
@@ -568,6 +574,15 @@ private fun SourceSelector(
 
 /* ------------------------------------------------------------ 直播源管理 */
 
+/**
+ * 直播源管理弹窗。
+ *
+ * 2026-12-10 重写（主人 m07401：开关点了没用、看不出是哪个平台、界面没法看）。三个根因：
+ * 1. 原来把 34 个平台直接塞进 AlertDialog 的 text 槽，没有滚动容器，内容溢出到弹窗外；
+ * 2. Switch 完全依赖主题色，主人换过主题后选中和未选中几乎分不出来；
+ * 3. 开关状态只由父级传进来的 Set 决定，点下去要等重组，看起来像没反应。
+ * 现在：自绘 TogglePill（色值全取自 colorScheme）、LazyColumn 限高滚动、弹窗内本地状态先变再回写存储。
+ */
 @Composable
 private fun LiveSourceManageDialog(
     sources: List<LiveSource>,
@@ -577,79 +592,171 @@ private fun LiveSourceManageDialog(
     onToggle: (LiveSource, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    var localEnabled by remember { mutableStateOf(enabledKeys) }
+    var localShowUnplayable by remember { mutableStateOf(showUnplayable) }
+
+    Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.live_source_manage_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.live_source_manage_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                // 总开关：关掉时菜单里只留站内能播的源，免得一屏 34 个平台全是只能跳浏览器的
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .padding(vertical = 24.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(start = 20.dp, end = 8.dp, top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.live_source_show_unplayable),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.live_source_show_unplayable_desc,
-                                sources.count { !it.playable }
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(checked = showUnplayable, onCheckedChange = onToggleShowUnplayable)
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                sources.forEach { source ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SourceCover(source)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(source.nameRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = source.key in enabledKeys,
-                            onCheckedChange = { checked -> onToggle(source, checked) }
-                        )
+                    Text(
+                        text = stringResource(R.string.live_source_manage_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onDismiss) {
+                        Text(text = stringResource(R.string.live_source_manage_close))
                     }
                 }
+                Text(
+                    text = stringResource(R.string.live_source_manage_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                LiveSourceToggleRow(
+                    title = stringResource(R.string.live_source_show_unplayable),
+                    subtitle = stringResource(
+                        R.string.live_source_show_unplayable_desc,
+                        sources.count { !it.playable }
+                    ),
+                    checked = localShowUnplayable,
+                    onClick = {
+                        val next = !localShowUnplayable
+                        localShowUnplayable = next
+                        onToggleShowUnplayable(next)
+                    }
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                ) {
+                    items(count = sources.size, key = { index -> sources[index].key }) { index ->
+                        val source = sources[index]
+                        val checked = source.key in localEnabled
+                        LiveSourceToggleRow(
+                            leading = { SourceCover(source) },
+                            title = stringResource(source.nameRes),
+                            subtitle = if (source.playable) {
+                                source.key
+                            } else {
+                                source.key + " · " + stringResource(R.string.live_source_tier_b_tag)
+                            },
+                            checked = checked,
+                            onClick = {
+                                val next = !checked
+                                localEnabled = if (next) localEnabled + source.key
+                                else localEnabled - source.key
+                                onToggle(source, next)
+                                // 被「至少保留一个」拦下时回滚本地状态，界面和真实存储保持一致
+                                if (LiveSourceStore.isEnabled(source.key) != next) {
+                                    localEnabled = if (next) localEnabled - source.key
+                                    else localEnabled + source.key
+                                }
+                            }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.live_source_manage_close))
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surface
-    )
+        }
+    }
 }
 
+/** 一行「标题 + 副标题 + 自绘开关」，整行可点 */
+@Composable
+private fun LiveSourceToggleRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        LiveSourceTogglePill(checked = checked)
+    }
+}
+
+/** 自绘开关：不依赖 Material3 Switch 的主题色，主人换主题也不会看不清 */
+@Composable
+private fun LiveSourceTogglePill(checked: Boolean) {
+    val trackColor = if (checked) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val thumbColor = if (checked) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 23.dp else 3.dp,
+        label = "liveSourceToggleThumb"
+    )
+    Box(
+        modifier = Modifier
+            .width(44.dp)
+            .height(24.dp)
+            .clip(RoundedCornerShape(50))
+            .background(trackColor)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset, y = 3.dp)
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(thumbColor)
+        )
+    }
+}
 /* ---------------------------------------------------------------- 卡片 */
 
 @Composable
