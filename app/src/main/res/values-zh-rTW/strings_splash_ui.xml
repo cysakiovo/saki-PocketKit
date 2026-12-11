@@ -8,6 +8,6 @@
     <string name="settings_show_splash">關閉後啟動直接進入首頁</string>
     <string name="settings_show_splash_hint">工具切換動畫</string>
     <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
-    <string name="settings_tool_switch_anim">切換到工具面板時的過渡動畫，下個大版本上線</string>
-    <string name="settings_tool_switch_anim_hint">undefined</string>
+    <string name="settings_tool_switch_anim">工具切換動畫</string>
+    <string name="settings_tool_switch_anim_hint">切換到工具面板時的過渡動畫，下個大版本上線</string>
 </resources>

@@ -8,6 +8,6 @@
     <string name="settings_show_splash">オフにすると起動後すぐホームへ</string>
     <string name="settings_show_splash_hint">ツール切り替えアニメーション</string>
     <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
-    <string name="settings_tool_switch_anim">ツールパネル切り替え時のトランジション。次のメジャーバージョンで提供予定</string>
-    <string name="settings_tool_switch_anim_hint">undefined</string>
+    <string name="settings_tool_switch_anim">ツール切り替えアニメーション</string>
+    <string name="settings_tool_switch_anim_hint">ツールパネル切り替え時のトランジション。次のメジャーバージョンで提供予定</string>
 </resources>

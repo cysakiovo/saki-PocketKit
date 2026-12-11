@@ -11,6 +11,6 @@
     <string name="settings_show_splash">关闭后启动直接进入首页</string>
     <string name="settings_show_splash_hint">工具切换动画</string>
     <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
-    <string name="settings_tool_switch_anim">切换到工具面板时的过渡动画，下个大版本上线</string>
-    <string name="settings_tool_switch_anim_hint">undefined</string>
+    <string name="settings_tool_switch_anim">工具切换动画</string>
+    <string name="settings_tool_switch_anim_hint">切换到工具面板时的过渡动画，下个大版本上线</string>
 </resources>

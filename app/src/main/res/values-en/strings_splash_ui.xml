@@ -8,6 +8,6 @@
     <string name="settings_show_splash">Turn off to go straight to home</string>
     <string name="settings_show_splash_hint">Tool switch animation</string>
     <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
-    <string name="settings_tool_switch_anim">Transition when switching tool panels. Coming in the next major version</string>
-    <string name="settings_tool_switch_anim_hint">undefined</string>
+    <string name="settings_tool_switch_anim">Tool switch animation</string>
+    <string name="settings_tool_switch_anim_hint">Transition when switching tool panels. Coming in the next major version</string>
 </resources>
