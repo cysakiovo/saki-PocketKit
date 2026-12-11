@@ -1,0 +1,520 @@
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/update/UpdateManager.kt:94: Warning: Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background [ApplySharedPref]
+        cooldownPrefs(context).edit().putString(KEY_SOURCE, source.id).commit()
+                                                                       ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/update/UpdateManager.kt:760: Warning: Consider using apply() instead; commit writes its data to persistent storage immediately, whereas apply will handle it in the background [ApplySharedPref]
+    editor.commit()
+           ~~~~~~~~
+
+   Explanation for issues of type "ApplySharedPref":
+   Consider using apply() instead of commit on shared preferences. Whereas
+   commit blocks and writes its data to persistent storage immediately, apply
+   will handle it in the background.
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/enhance/EnhanceService.kt:45: Warning: Field requires API level 35 (current min is 29): android.content.pm.ServiceInfo#FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING [InlinedApi]
+                    ForegroundTypes.MEDIA_PROCESSING -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/update/UpdateManager.kt:484: Warning: Field requires API level 26 (current min is 24): android.provider.Settings#ACTION_MANAGE_UNKNOWN_APP_SOURCES [InlinedApi]
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "InlinedApi":
+   This check scans through all the Android API field references in the
+   application and flags certain constants, such as static final integers and
+   Strings, which were introduced in later versions. These will actually be
+   copied into the class files rather than being referenced, which means that
+   the value is available even when running on older devices. In some cases
+   that's fine, and in other cases it can result in a runtime crash or
+   incorrect behavior. It depends on the context, so consider the code
+   carefully and decide whether it's safe and can be suppressed or whether the
+   code needs to be guarded.
+
+   If you really want to use this API and don't need to support older devices
+   just set the minSdkVersion in your build.gradle or AndroidManifest.xml
+   files.
+
+   If your code is deliberately accessing newer APIs, and you have ensured
+   (e.g. with conditional execution) that this code will only ever be called
+   on a supported platform, then you can annotate your class or method with
+   the @TargetApi annotation specifying the local minimum SDK to apply, such
+   as @TargetApi(11), such that this check considers 11 rather than your
+   manifest file's minimum SDK as the required API level.
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:88: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk = 35
+        ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application runs on a version of Android that is more recent than
+   your targetSdkVersion specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdkVersion
+   is less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdkVersion to the highest available value.
+   Then test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/util/LocaleManager.kt:62: Warning: Found dynamic locale changes, but did not find corresponding Play Core library calls for downloading languages and splitting by language is not disabled in the bundle configuration [AppBundleLocaleChanges]
+        Configuration(base).apply { setLocale(locale) }
+                                    ~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AppBundleLocaleChanges":
+   When changing locales at runtime (e.g. to provide an in-app language
+   switcher), the Android App Bundle must be configured to not split by locale
+   or the Play Core library must be used to download additional locales at
+   runtime.
+
+   https://developer.android.com/guide/app-bundle/configure-base#handling_language_changes
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/AndroidManifest.xml:8: Warning: Your app is currently not handling Selected Photos Access introduced in Android 14+ [SelectedPhotoAccess]
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/AndroidManifest.xml:9: Warning: Your app is currently not handling Selected Photos Access introduced in Android 14+ [SelectedPhotoAccess]
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SelectedPhotoAccess":
+   Selected Photo Access is a new ability for users to share partial access to
+   their photo library when apps request access to their device storage on
+   Android 14+.
+
+   Instead of letting the system manage the selection lifecycle, we recommend
+   you adapt your app to handle partial access to the photo library.
+
+   https://developer.android.com/about/versions/14/changes/partial-photo-video-access
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:201: Warning: A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.19.1 [GradleDependency]
+    implementation("androidx.core:core-ktx:1.15.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:202: Warning: A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.0 [GradleDependency]
+    implementation("androidx.activity:activity-compose:1.9.3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:203: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:204: Warning: A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:205: Warning: A newer version of androidx.compose:compose-bom than 2024.10.01 is available: 2026.12.00 [GradleDependency]
+    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:210: Warning: A newer version of androidx.media3:media3-exoplayer than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:211: Warning: A newer version of androidx.media3:media3-exoplayer-hls than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:212: Warning: A newer version of androidx.media3:media3-ui than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-ui:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:213: Warning: A newer version of androidx.media3:media3-transformer than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-transformer:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:214: Warning: A newer version of androidx.media3:media3-effect than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-effect:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:215: Warning: A newer version of androidx.media3:media3-common than 1.5.1 is available: 1.11.1 [GradleDependency]
+    implementation("androidx.media3:media3-common:1.5.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:219: Warning: A newer version of androidx.core:core-splashscreen than 1.0.1 is available: 1.2.0 [GradleDependency]
+    implementation("androidx.core:core-splashscreen:1.0.1") // H4: 系统开屏兼容，minSdk 24 靠它回落
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:221: Warning: A newer version of androidx.exifinterface:exifinterface than 1.3.7 is available: 1.4.2 [GradleDependency]
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/EditorPreview.kt:76: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/EditorTransportBar.kt:49: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/FrameTimelineTrack.kt:110: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/HistoryScreen.kt:263: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/live/player/LivePlayerScreen.kt:296: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/TaskFloat.kt:79: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+    modifier: Modifier = Modifier
+    ~~~~~~~~
+
+   Explanation for issues of type "ModifierParameter":
+   The first (or only) Modifier parameter in a Composable function should
+   follow the following rules:
+   - Be named modifier
+   - Have a type of Modifier
+   - Either have no default value, or have a default value of Modifier
+   - If optional, be the first optional parameter in the parameter list
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:101: Warning: Creating a MutableState object with a mutable collection type [MutableCollectionMutableState from androidx.compose.runtime]
+    var uris by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+                                   ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:103: Warning: Creating a MutableState object with a mutable collection type [MutableCollectionMutableState from androidx.compose.runtime]
+    var failureLines by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+                                           ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "MutableCollectionMutableState":
+   Writes to mutable collections inside a MutableState will not cause a
+   recomposition - only writes to the MutableState itself will. In most cases
+   you should either use a read-only collection (such as List or Map) and
+   assign a new instance to the MutableState when your data changes, or you
+   can use an snapshot-backed collection such as SnapshotStateList or
+   SnapshotStateMap which will correctly cause a recomposition when their
+   contents are modified.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_app.xml:6: Warning: Formatting %d followed by words ("downloading"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="app_download_in_progress">%1$d downloading</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_batch.xml:20: Warning: Formatting %d followed by words ("succeeded"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="batch_result_ok">%1$d succeeded</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_batch.xml:21: Warning: Formatting %d followed by words ("failed"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="batch_result_fail">%1$d failed</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_filemode.xml:13: Warning: Formatting %d followed by words ("links"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="filemode_extract_found">%1$d links found</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_filemode.xml:18: Warning: Formatting %d followed by words ("download"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="filemode_extract_added">Added %1$d download tasks</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_filemode.xml:49: Warning: Formatting %d followed by words ("tasks"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="filemode_service_text">%1$d tasks, %2$d%% complete</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_home.xml:31: Warning: Formatting %d followed by words ("parts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="home_pages_count">%1$d parts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_home.xml:40: Warning: Formatting %d followed by words ("selected"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="home_download_selected">Download %1$d selected</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_home.xml:79: Warning: Formatting %d followed by words ("items"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="history_total_count">%1$d items</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_home.xml:84: Warning: Formatting %d followed by words ("items"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="history_clear_confirm">%1$d items. This cannot be undone.</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_live.xml:27: Warning: Formatting %d followed by words ("entries"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="live_history_limit">Keeps up to %1$d entries</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_misc.xml:69: Warning: Formatting %d followed by words ("lines"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="subtitle_cue_count">%1$d lines in total</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_photo.xml:6: Warning: Formatting %d followed by words ("selected"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="photo_gallery_selected_count">%1$d selected</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_photo.xml:29: Warning: Formatting %d followed by words ("bytes"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="photo_editor_exported">Exported %1$d×%2$d, %3$d bytes, quality %4$d</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_player.xml:64: Warning: Formatting %d followed by words ("selected"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="editor_concat_selected">%1$d selected, appended after the current video on export</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_player.xml:152: Warning: Formatting %d followed by words ("clips"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="editor_export_summary">Range %1$s, %2$d clips joined</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_vm.xml:8: Warning: Formatting %d followed by words ("parts"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="vm_task_batch_download">Batch downloading %1$d parts</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_vm.xml:22: Warning: Formatting %d followed by words ("succeeded"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="vm_msg_batch_done_ok">Batch download finished: %1$d succeeded</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values-en/strings_vm.xml:23: Warning: Formatting %d followed by words ("failed"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="vm_msg_batch_done_failed">, %1$d failed (%2$s)</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "PluralsCandidate":
+   This lint check looks for potential errors in internationalization where
+   you have translated a message which involves a quantity and it looks like
+   other parts of the string may need grammatical changes.
+
+   For example, rather than something like this:
+     <string name="try_again">Try again in %d seconds.</string>
+   you should be using a plural:
+      <plurals name="try_again">
+           <item quantity="one">Try again in %d second</item>
+           <item quantity="other">Try again in %d seconds</item>
+       </plurals>
+   This will ensure that in other languages the right set of translations are
+   provided for the different quantity classes.
+
+   (This check depends on some heuristics, so it may not accurately determine
+   whether a string really should be a quantity. You can use tools:ignore to
+   filter out false positives.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/build.gradle.kts:98: Warning: Missing x86_64 ABI support for ChromeOS [ChromeOsAbiSupport]
+            abiFilters += listOf("arm64-v8a")
+                          ~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ChromeOsAbiSupport":
+   To properly support ChromeOS, your Android application should have an x86
+   and/or x86_64 binary as part of the build configuration. To fix the issue,
+   ensure your files are properly optimized for ARM; the binary translator
+   will then ensure compatibility with x86. Alternatively, add an abiSplit for
+   x86 within your build.gradle file and create the required x86
+   dependencies.
+
+   https://developer.android.com/ndk/guides/abis
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/AndroidManifest.xml:19: Warning: The attribute android:allowBackup is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures cloud backups and device transfers on Android 12 and higher. [DataExtractionRules]
+        android:allowBackup="false"
+                             ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/drawable/ic_tab_settings.xml:10: Warning: Very long vector path (915 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector. [VectorPath]
+        android:pathData="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.07c-0.59,0.24 -1.13,0.57 -1.62,0.94l-2.39,-0.96c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.59c-0.12,0.21 -0.08,0.47 0.12,0.61l2.03,1.58c-0.04,0.3 -0.07,0.63 -0.07,0.94s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.57 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.08,-0.47 -0.12,-0.61L19.14,12.94zM12,15.5c-1.93,0 -3.5,-1.57 -3.5,-3.5s1.57,-3.5 3.5,-3.5s3.5,1.57 3.5,3.5S13.93,15.5 12,15.5z" />
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "VectorPath":
+   Using long vector paths is bad for performance. There are several ways to
+   make the pathData shorter:
+   * Using less precision
+   * Removing some minor details
+   * Using the Android Studio vector conversion tool
+   * Rasterizing the image (converting to PNG)
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/AppShell.kt:364: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+            var titleTaps by remember { mutableStateOf(0) }
+                                        ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/AppShell.kt:365: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+            var titleTapAt by remember { mutableStateOf(0L) }
+                                         ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/AppShell.kt:530: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var barTop by remember { mutableStateOf(0f) }
+                             ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/AppShell.kt:531: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var iconCenterY by remember { mutableStateOf(-1f) }
+                                  ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:92: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var quality by rememberSaveable { mutableStateOf(80) }
+                                      ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:97: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var widthRatio by rememberSaveable { mutableStateOf(0.25f) }
+                                         ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:98: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var opacity by rememberSaveable { mutableStateOf(1f) }
+                                      ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:102: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var successCount by rememberSaveable { mutableStateOf(-1) }
+                                           ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:108: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var progress by remember { mutableStateOf(0f) }
+                               ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:109: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var doneCount by remember { mutableStateOf(0) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photo/batch/BatchScreen.kt:110: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var totalCount by remember { mutableStateOf(0) }
+                                 ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/live/login/BiliQrLoginDialog.kt:62: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var attempt by remember { mutableStateOf(0) }
+                              ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/live/login/BiliQrLoginDialog.kt:64: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var statusRes by remember { mutableStateOf(R.string.account_qr_waiting) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/live/login/BiliQrLoginDialog.kt:66: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+                            ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/ColorPicker.kt:115: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var hue by remember { mutableStateOf(start[0]) }
+                          ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/ColorPicker.kt:116: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var sat by remember { mutableStateOf(start[1]) }
+                          ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/ColorPicker.kt:117: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var value by remember { mutableStateOf(start[2]) }
+                            ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/EnhanceScreen.kt:94: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var fpsChoice by remember(file) { mutableStateOf(0) }
+                                      ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/EnhanceScreen.kt:95: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var customFps by remember(file) { mutableStateOf(60f) }
+                                      ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/EnhanceScreen.kt:96: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var upscale by remember(file) { mutableStateOf(0f) }
+                                    ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/filemode/FileModeHost.kt:322: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var concurrency by remember { mutableStateOf(DownloadQueue.concurrency()) }
+                                  ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/HomeScreen.kt:178: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var hintIndex by remember { mutableStateOf(kotlin.random.Random.nextInt(ParseHints.size)) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/ui/PhotoEditor.kt:328: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var ratioIndex by remember { mutableStateOf(2) }
+                                 ~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/splash/SplashGate.kt:82: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var elapsedMs by remember { mutableStateOf(0L) }
+                                ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AutoboxingStateCreation":
+   Calling mutableStateOf<T>() when T is either backed by a primitive type on
+   the JVM or is a value class results in a state implementation that requires
+   all state values to be boxed. This usually causes an additional allocation
+   for each state write, and adds some additional work to auto-unbox values
+   when reading the value of the state. Instead, prefer to use a specialized
+   primitive state implementation for Int, Long, Float, and Double when the
+   state does not need to track null values and does not override the default
+   SnapshotMutationPolicy. See mutableIntStateOf(), mutableLongStateOf(),
+   mutableFloatStateOf(), and mutableDoubleStateOf() for more information.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_home.xml:46: Warning: The resource R.string.home_sessdata_hint appears to be unused [UnusedResources]
+    <string name="home_sessdata_hint">B 站更高清晰度需要 SESSDATA，去「我的」页填写（点这里看获取教程）</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:5: Warning: The resource R.string.live_action_clear_history appears to be unused [UnusedResources]
+    <string name="live_action_clear_history">清空历史</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:6: Warning: The resource R.string.live_action_clear_input appears to be unused [UnusedResources]
+    <string name="live_action_clear_input">清空输入</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:15: Warning: The resource R.string.live_discover_title appears to be unused [UnusedResources]
+    <string name="live_discover_title">直播发现</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:28: Warning: The resource R.string.live_hot_hint appears to be unused [UnusedResources]
+    <string name="live_hot_hint">以下为示例房间，仅用于测试解析流程</string>
+            ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:30: Warning: The resource R.string.live_label_anchor appears to be unused [UnusedResources]
+    <string name="live_label_anchor">主播</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:31: Warning: The resource R.string.live_label_area appears to be unused [UnusedResources]
+    <string name="live_label_area">分区</string>
+            ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:32: Warning: The resource R.string.live_label_online appears to be unused [UnusedResources]
+    <string name="live_label_online">在线</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:33: Warning: The resource R.string.live_label_platform appears to be unused [UnusedResources]
+    <string name="live_label_platform">平台</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:34: Warning: The resource R.string.live_label_status appears to be unused [UnusedResources]
+    <string name="live_label_status">状态</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:35: Warning: The resource R.string.live_parsing appears to be unused [UnusedResources]
+    <string name="live_parsing">解析中…</string>
+            ~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:45: Warning: The resource R.string.live_section_hot appears to be unused [UnusedResources]
+    <string name="live_section_hot">热门示例房间</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_live.xml:46: Warning: The resource R.string.live_section_qualities appears to be unused [UnusedResources]
+    <string name="live_section_qualities">可用清晰度</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_misc.xml:98: Warning: The resource R.string.profile_personalize_cd appears to be unused [UnusedResources]
+    <string name="profile_personalize_cd">进入个性化</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_mode.xml:12: Warning: The resource R.string.mode_icon_hint appears to be unused [UnusedResources]
+    <string name="mode_icon_hint">切换模式</string>
+            ~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_player.xml:37: Warning: The resource R.string.editor_start_time appears to be unused [UnusedResources]
+    <string name="editor_start_time">起点 %1$s</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_player.xml:38: Warning: The resource R.string.editor_end_time appears to be unused [UnusedResources]
+    <string name="editor_end_time">终点 %1$s</string>
+            ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_player.xml:64: Warning: The resource R.string.editor_concat_selected appears to be unused [UnusedResources]
+    <string name="editor_concat_selected">已选 %1$d 个，导出时接在当前视频之后</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_player.xml:138: Warning: The resource R.string.editor_timeline appears to be unused [UnusedResources]
+    <string name="editor_timeline">时间轴</string>
+            ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_settings.xml:55: Warning: The resource R.string.settings_entry_title appears to be unused [UnusedResources]
+    <string name="settings_entry_title">设置</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_settings.xml:56: Warning: The resource R.string.settings_entry_desc appears to be unused [UnusedResources]
+    <string name="settings_entry_desc">语言 · 更新 · 外观 · 补帧 · 存储 · 诊断</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/values/strings_splash_ui.xml:8: Warning: The resource R.string.splash_logo_content_description appears to be unused [UnusedResources]
+    <string name="splash_logo_content_description">应用图标</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/ui/AppShell.kt:553: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+                    .offset(x = indicatorX, y = indicatorY)
+                     ~~~~~~
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/live/LivePlazaScreen.kt:753: Warning: State backed values should use the lambda overload of Modifier.offset [UseOfNonLambdaOffsetOverload from androidx.compose.foundation]
+                .offset(x = thumbOffset, y = 3.dp)
+                 ~~~~~~
+
+   Explanation for issues of type "UseOfNonLambdaOffsetOverload":
+   Modifier.offset() is recommended to be used with static arguments only to
+   avoid unnecessary recompositions. Modifier.offset{ } is preferred in the
+   cases where the arguments are backed by a State.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.foundation
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml:9: Warning: The application adaptive icon is missing a monochrome tag [MonochromeLauncherIcon]
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+^
+/home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml:7: Warning: The application adaptive roundIcon is missing a monochrome tag [MonochromeLauncherIcon]
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+^
+
+   Explanation for issues of type "MonochromeLauncherIcon":
+   If android:roundIcon and android:icon are both in your manifest, you must
+   either remove the reference to android:roundIcon if it is not needed; or,
+   supply the monochrome icon in the drawable defined by the android:roundIcon
+   and android:icon attribute.
+
+   For example, if android:roundIcon and android:icon are both in the
+   manifest, a launcher might choose to use android:roundIcon over
+   android:icon to display the adaptive app icon. Therefore, your themed
+   application iconwill not show if your monochrome attribute is not also
+   specified in android:roundIcon.
+
+0 errors, 77 warnings

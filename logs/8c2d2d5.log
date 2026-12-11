@@ -1,0 +1,177 @@
+
+Welcome to Gradle 8.9!
+
+Here are the highlights of this release:
+ - Enhanced Error and Warning Messages
+ - IDE Integration Improvements
+ - Daemon JVM Information
+
+For more details see https://docs.gradle.org/8.9/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig FROM-CACHE
+> Task :app:generateDebugNetworkSecurityConfig
+> Task :app:generateDebugResValues FROM-CACHE
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:processDebugMainManifest FROM-CACHE
+> Task :app:processDebugManifest FROM-CACHE
+> Task :app:processDebugManifestForPackage FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestResValues FROM-CACHE
+> Task :app:extractProguardFiles
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets FROM-CACHE
+> Task :app:desugarDebugFileDependencies FROM-CACHE
+> Task :app:preBetaBuild UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses
+> Task :app:processDebugResources
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :app:mergeExtDexDebug FROM-CACHE
+> Task :app:mergeLibDexDebug FROM-CACHE
+> Task :app:buildCMakeDebug[arm64-v8a]
+> Task :app:mergeDebugJniLibFolders
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig FROM-CACHE
+> Task :app:mergeDebugNativeLibs
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseNetworkSecurityConfig
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:stripDebugDebugSymbols
+> Task :app:packageReleaseResources
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:processReleaseMainManifest FROM-CACHE
+> Task :app:processReleaseManifest FROM-CACHE
+> Task :app:processReleaseManifestForPackage FROM-CACHE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:mergeReleaseResources
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:processReleaseResources
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :app:processApplicationManifestReleaseForBundle
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:bundleReleaseResources
+> Task :app:compileDebugKotlin
+> Task :app:compileReleaseKotlin
+w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/enhance/VideoEncoder.kt:71:46 'static field COLOR_FormatYUV420SemiPlanar: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/enhance/VideoEncoder.kt:185:64 'static field COLOR_FormatYUV420SemiPlanar: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/extract/GenericExtractor.kt:634:17 Condition is always 'true'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:46:23 'static field TAG_ISO_SPEED_RATINGS: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:143:23 'static field TAG_ISO_SPEED_RATINGS: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:187:23 'static field TAG_CAMARA_OWNER_NAME: String' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugKotlin
+w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/enhance/VideoEncoder.kt:71:46 'static field COLOR_FormatYUV420SemiPlanar: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/enhance/VideoEncoder.kt:185:64 'static field COLOR_FormatYUV420SemiPlanar: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/extract/GenericExtractor.kt:634:17 Condition is always 'true'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:46:23 'static field TAG_ISO_SPEED_RATINGS: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:143:23 'static field TAG_ISO_SPEED_RATINGS: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/main/java/com/saki/videocut/photoeditor/exif/ExifTools.kt:187:23 'static field TAG_CAMARA_OWNER_NAME: String' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+
+> Task :app:compileDebugUnitTestKotlin
+w: Class androidx.media3.common.util.UnstableApi is not an opt-in requirement marker
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/bili/BiliParserTest.kt:14:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/DouyinExtractorTest.kt:16:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/IqiyiExtractorTest.kt:12:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/KuaishouExtractorTest.kt:14:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/MgtvExtractorTest.kt:21:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/SohuExtractorTest.kt:17:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/TencentExtractorTest.kt:11:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/TwitterExtractorTest.kt:20:22 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/WeiboExtractorTest.kt:24:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/extract/YoukuExtractorTest.kt:21:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/live/BiliLiveResolverTest.kt:17:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/live/DouyuLiveResolverTest.kt:17:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+w: file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/src/test/java/com/saki/videocut/live/HuyaLiveResolverTest.kt:17:9 Only safe (?.) or non-null asserted (!!.) calls are allowed on a nullable receiver of type 'java.lang.ClassLoader?'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+> Task :app:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics FROM-CACHE
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/saki-PocketKit/saki-PocketKit/app/build/reports/lint-results-debug.html
+
+> Task :app:lintDebug
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertReleaseProtoResources
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 5m 8s
+110 actionable tasks: 86 executed, 24 from cache
+GRADLE_EXIT=0
