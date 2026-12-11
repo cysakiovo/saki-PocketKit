@@ -3,6 +3,10 @@ package com.saki.videocut.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +34,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -41,13 +47,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -291,6 +300,70 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
                                 vm.setShowSplash(it)
                             }
                         )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // v2.0.5：工具切换动画先置灰占位（功能随下个大版本落地，避免用户以为失效）
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_tool_switch_anim),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_tool_switch_anim_hint),
+                                style = hintStyle,
+                                color = hintColor.copy(alpha = 0.6f)
+                            )
+                        }
+                        Switch(
+                            checked = false,
+                            onCheckedChange = null,
+                            enabled = false
+                        )
+                    }
+                }
+            }
+
+            // v2.0.5：合作推广栏位，整块可收起；只提供「打开链接」「复制链接」，界面上不出现链接正文
+            item {
+                SectionCard("") {
+                    var promoCollapsed by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.promo_title),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.promo_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                if (promoCollapsed) R.string.promo_expand else R.string.promo_collapse
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { promoCollapsed = !promoCollapsed }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                    if (!promoCollapsed) {
+                        promos.forEach { entry ->
+                            Spacer(Modifier.height(14.dp))
+                            PromotionCard(entry = entry, hintColor = hintColor, hintStyle = hintStyle)
+                        }
                     }
                 }
             }
@@ -702,6 +775,107 @@ private fun languageName(tag: String): String = when (tag) {
     "zh-TW" -> stringResource(R.string.settings_language_name_zh_tw)
     "en" -> stringResource(R.string.settings_language_name_en)
     else -> stringResource(R.string.settings_language_name_ja)
+}
+
+/**
+ * 一条合作推广的静态数据。
+ * 文案在 res/values/strings_promotion.xml（含 en / ja / zh-rTW），封面在 res/drawable-nodpi/promo_*.webp。
+ * url 只用于「打开链接」「复制链接」，任何地方都不直接显示正文。
+ */
+private class PromoEntry(
+    val nameRes: Int,
+    val descRes: Int,
+    val coverRes: Int,
+    val url: String
+)
+
+/** 三条合作推广（与旧版 saki-VideoCut 工具页一致：GINKA API / 瑶瑶领先 / 柚子兔网络）。 */
+private val promos = listOf(
+    PromoEntry(
+        nameRes = R.string.promo_ginka_name,
+        descRes = R.string.promo_ginka_desc,
+        coverRes = R.drawable.promo_ginka,
+        url = "https://api.ginka.asia/sign-up?aff=pyus"
+    ),
+    PromoEntry(
+        nameRes = R.string.promo_yyssr_name,
+        descRes = R.string.promo_yyssr_desc,
+        coverRes = R.drawable.promo_yyssr,
+        url = "https://lpmc20.yyssr.net/auth/register?code=41b889d221"
+    ),
+    PromoEntry(
+        nameRes = R.string.promo_yzt_name,
+        descRes = R.string.promo_yzt_desc,
+        coverRes = R.drawable.promo_yzt,
+        url = "https://yzt.moe/register?code=L7kXLRTb"
+    )
+)
+
+/** 打开推广链接：没有可处理的应用时给出提示，不让页面崩掉。 */
+private fun openPromoLink(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val opened = runCatching { context.startActivity(intent) }.isSuccess
+    if (!opened) {
+        Toast.makeText(context, context.getString(R.string.promo_open_failed), Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** 单条推广：封面 + 名称 + 推广词 + 打开 / 复制两个按钮。 */
+@Composable
+private fun PromotionCard(entry: PromoEntry, hintColor: Color, hintStyle: TextStyle) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val copiedText = stringResource(R.string.promo_copied)
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Image(
+            painter = painterResource(entry.coverRes),
+            contentDescription = null,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Spacer(Modifier.size(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(entry.nameRes),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = stringResource(entry.descRes),
+                style = hintStyle,
+                color = hintColor
+            )
+            Spacer(Modifier.height(8.dp))
+            Row {
+                Button(
+                    onClick = { openPromoLink(context, entry.url) },
+                    modifier = Modifier.height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.promo_action_open),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                Spacer(Modifier.size(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(entry.url))
+                        Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.promo_action_copy),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** 向上找到宿主 Activity，语言切换后需要 recreate 才会重新加载资源。 */

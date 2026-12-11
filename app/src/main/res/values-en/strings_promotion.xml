@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings promo block: copy for the three partner offers. Link text is never shown; only the open/copy buttons use it -->
+    <string name="promo_title">Recommended</string>
+    <string name="promo_hint">Partner offers, take what you need</string>
+    <string name="promo_collapse">Collapse</string>
+    <string name="promo_expand">Expand</string>
+    <string name="promo_action_open">Open link</string>
+    <string name="promo_action_copy">Copy link</string>
+    <string name="promo_copied">Link copied</string>
+    <string name="promo_open_failed">No app can open this link</string>
+    <string name="promo_ginka_name">GINKA API</string>
+    <string name="promo_ginka_desc">Relay gateway that aggregates many LLM providers behind a single key</string>
+    <string name="promo_yyssr_name">Yaoyao Lingxian</string>
+    <string name="promo_yyssr_desc">Fast, stable acceleration for streaming and AI services</string>
+    <string name="promo_yzt_name">Yuzu Rabbit Network</string>
+    <string name="promo_yzt_desc">Stable, fast and secure acceleration with multi-protocol and global nodes</string>
+</resources>

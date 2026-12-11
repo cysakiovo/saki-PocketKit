@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 設定画面のプロモ欄：3 件の提携プロモ文言。URL 本文は画面に出さず、開く／コピーのボタンだけが使う -->
+    <string name="promo_title">おすすめ</string>
+    <string name="promo_hint">提携プロモです。必要なものだけどうぞ</string>
+    <string name="promo_collapse">閉じる</string>
+    <string name="promo_expand">開く</string>
+    <string name="promo_action_open">リンクを開く</string>
+    <string name="promo_action_copy">リンクをコピー</string>
+    <string name="promo_copied">リンクをコピーしました</string>
+    <string name="promo_open_failed">このリンクを開けるアプリがありません</string>
+    <string name="promo_ginka_name">GINKA API</string>
+    <string name="promo_ginka_desc">複数の LLM をまとめた中継ゲートウェイ。1 つのキーで主要モデルに対応</string>
+    <string name="promo_yyssr_name">ヤオヤオ・リンシャン</string>
+    <string name="promo_yyssr_desc">配信も AI サービスも高速に直結する安定回線</string>
+    <string name="promo_yzt_name">ゆずうさぎネットワーク</string>
+    <string name="promo_yzt_desc">安定・高速・安全な回線。多プロトコル対応、世界規模のノード</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设置页推广栏位：三条合作推广的文案。链接正文不在界面上展示，只经由「打开链接」「复制链接」两个按钮使用 -->
+    <string name="promo_title">推荐</string>
+    <string name="promo_hint">以下为合作推广，按需自取</string>
+    <string name="promo_collapse">收起</string>
+    <string name="promo_expand">展开</string>
+    <string name="promo_action_open">打开链接</string>
+    <string name="promo_action_copy">复制链接</string>
+    <string name="promo_copied">链接已复制</string>
+    <string name="promo_open_failed">没有可以打开链接的应用</string>
+    <string name="promo_ginka_name">GINKA API</string>
+    <string name="promo_ginka_desc">聚合多家大模型的中转网关，一个 Key 通用主流模型</string>
+    <string name="promo_yyssr_name">瑶瑶领先</string>
+    <string name="promo_yyssr_desc">稳定高速的网络加速，流媒体与 AI 服务一并直连</string>
+    <string name="promo_yzt_name">柚子兔网络</string>
+    <string name="promo_yzt_desc">稳定、高速、安全的网络加速服务，支持多种协议，全球节点覆盖</string>
+</resources>

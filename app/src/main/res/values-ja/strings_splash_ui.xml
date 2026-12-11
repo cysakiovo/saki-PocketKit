@@ -3,7 +3,11 @@
     <!-- H4: 起動画面の文字列。S2 の strings_splash.xml とは分離 -->
     <string name="splash_line_default">好きな瞬間を残そう</string>
     <string name="splash_logo_content_description">アプリアイコン</string>
-    <string name="settings_startup">起動とスプラッシュ</string>
-    <string name="settings_show_splash">起動画面を表示</string>
-    <string name="settings_show_splash_hint">オフにすると起動後すぐホームへ</string>
+    <!-- v2.0.5：原「启动与开屏」改名为「动画」，容纳开屏与界面动效相关开关 -->
+    <string name="settings_startup">アニメーション</string>
+    <string name="settings_show_splash">オフにすると起動後すぐホームへ</string>
+    <string name="settings_show_splash_hint">ツール切り替えアニメーション</string>
+    <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
+    <string name="settings_tool_switch_anim">ツールパネル切り替え時のトランジション。次のメジャーバージョンで提供予定</string>
+    <string name="settings_tool_switch_anim_hint">undefined</string>
 </resources>

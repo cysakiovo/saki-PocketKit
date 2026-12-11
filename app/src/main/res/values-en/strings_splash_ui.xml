@@ -3,7 +3,11 @@
     <!-- H4: launch-screen strings, kept in a dedicated file so S2's strings_splash.xml stays untouched -->
     <string name="splash_line_default">Keep the frames you love</string>
     <string name="splash_logo_content_description">App icon</string>
-    <string name="settings_startup">Startup</string>
-    <string name="settings_show_splash">Show launch screen</string>
-    <string name="settings_show_splash_hint">Turn off to go straight to home</string>
+    <!-- v2.0.5：原「启动与开屏」改名为「动画」，容纳开屏与界面动效相关开关 -->
+    <string name="settings_startup">Animation</string>
+    <string name="settings_show_splash">Turn off to go straight to home</string>
+    <string name="settings_show_splash_hint">Tool switch animation</string>
+    <!-- 工具切换动画：本版本仅占位，开关置灰，下个大版本上线 -->
+    <string name="settings_tool_switch_anim">Transition when switching tool panels. Coming in the next major version</string>
+    <string name="settings_tool_switch_anim_hint">undefined</string>
 </resources>

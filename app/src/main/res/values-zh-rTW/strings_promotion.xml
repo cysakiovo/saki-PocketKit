@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 設定頁推廣欄位：三條合作推廣文案。連結正文不顯示在介面上，只由「開啟連結」「複製連結」兩個按鈕使用 -->
+    <string name="promo_title">推薦</string>
+    <string name="promo_hint">以下為合作推廣，按需自取</string>
+    <string name="promo_collapse">收合</string>
+    <string name="promo_expand">展開</string>
+    <string name="promo_action_open">開啟連結</string>
+    <string name="promo_action_copy">複製連結</string>
+    <string name="promo_copied">已複製連結</string>
+    <string name="promo_open_failed">沒有可開啟此連結的應用程式</string>
+    <string name="promo_ginka_name">GINKA API</string>
+    <string name="promo_ginka_desc">聚合多家大模型的中轉閘道，一個 Key 通用主流模型</string>
+    <string name="promo_yyssr_name">瑤瑤領先</string>
+    <string name="promo_yyssr_desc">穩定高速的網路加速，串流與 AI 服務一併直連</string>
+    <string name="promo_yzt_name">柚子兔網路</string>
+    <string name="promo_yzt_desc">穩定、高速、安全的網路加速服務，支援多種協定，全球節點覆蓋</string>
+</resources>
