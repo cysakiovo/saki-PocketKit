@@ -151,6 +151,8 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".beta"
             versionNameSuffix = "-beta"
+            // 依赖的库模块只有 debug / release 两档（:kernel-api / :kernel）：beta 需要显式回落，否则解析不到变体
+            matchingFallbacks += listOf("debug")
         }
         release {
             // A4：发布包开启代码混淆与资源压缩（只配置，不切换签名）
