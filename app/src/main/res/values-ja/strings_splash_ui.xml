@@ -3,6 +3,7 @@
     <!-- H4: 起動画面の文字列。S2 の strings_splash.xml とは分離 -->
     <string name="splash_line_default">好きな瞬間を残そう</string>
     <string name="splash_logo_content_description">アプリアイコン</string>
+    <string name="splash_tagline">リンク解析・ダウンロードツールキット</string>
     <!-- v2.0.5：原「启动与开屏」改名为「动画」，容纳开屏与界面动效相关开关 -->
     <string name="settings_startup">アニメーション</string>
     <string name="settings_show_splash">オフにすると起動後すぐホームへ</string>

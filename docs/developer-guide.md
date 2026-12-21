@@ -84,7 +84,8 @@
 | `app/src/main/AndroidManifest.xml` | 权限、前台服务、`androidx.core.content.FileProvider`（路径配置 `res/xml/file_paths.xml`） |
 | `app/src/main/res/values*/` | 文案按模块拆分：`strings.xml`、`strings_app/about/backend/batch/egg/errors/filemode/home/live/misc/mode/photo/player/settings/splash/splash_ui/task/vm.xml`；`values-en`、`values-ja`、`values-zh-rTW` 分别是英文、日文、繁体中文；另有 `colors.xml`、`themes.xml` |
 | `app/src/main/res/drawable-nodpi/plat_*.png` | 各平台真实 App 图标（徽标） |
-| `app/src/main/res/mipmap-*` | 启动图标 |
+| `app/src/main/res/drawable-nodpi/ic_splash_wordmark_0..2.png` | 2.1.1 开屏新字标三段（saki- / Pocket / Kit），取自站点生成 SVG 的分组渲染；母版与重生成参数见 `docs/brand/README.md` |
+| `app/src/main/res/drawable/ic_launcher_*.xml` + `mipmap-*` | 启动图标：前景/单色层为矢量（口袋 + 三色工具条），背景为炭黑渐变，`mipmap-*dpi` 为旧系统 PNG，`mipmap-anydpi-v26` 自适应图标；旧蓝紫插画图标已退役 |
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB） |
 | `app/src/main/cpp/` | 原生推理层：`enhance_jni.cpp`（JNI 桥）、`enhance_core.*`、`realesrgan.*`、`enhance_host_test.cpp` / `enhance_golden_test.cpp`（主机测试）、`testdata/`、`CMakeLists.txt`、`gen_shader_header.cmake`、`third_party/ncnn/`（预编译静态库） |
 | `app/src/test/` | JVM 单测（`extract` / `media` / `bili` / `data` / `util`）与离线样本 `resources/<平台>/` |

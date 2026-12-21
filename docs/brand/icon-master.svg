@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E2229"/>
+      <stop offset="1" stop-color="#0C0E11"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="108" height="108" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="108" height="108" fill="url(#bg)"/>
+    <g transform="rotate(11 43.6 55)"><rect x="39" y="34" width="9.2" height="23" rx="4" fill="#FF786F"/></g>
+    <g transform="rotate(11 54.1 55)"><rect x="49.5" y="29" width="9.2" height="28" rx="4" fill="#FFD166"/></g>
+    <g transform="rotate(11 64.6 55)"><rect x="60" y="36" width="9.2" height="21" rx="4" fill="#6FE3C1"/></g>
+    <path d="M33 52 L37.5 70 Q39 76 45 76 L63 76 Q69 76 70.5 70 L75 52" fill="none" stroke="#F5F6F8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 52 Q54 58 76 52" fill="none" stroke="#F5F6F8" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

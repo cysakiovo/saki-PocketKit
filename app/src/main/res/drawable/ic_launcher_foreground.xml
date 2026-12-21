@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  2.1.1：自适应图标前景（108×108 viewport，只含 mark，不含底色）。
+  口袋 + 三条珊瑚/黄/薄荷工具条（斜 11°，对应 saki-PocketKit 字标的斜体与三色）；
+  整体落在 66dp safe zone 内，无文字。手绘母版另存 docs/brand/icon-master.svg。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 三条工具条：先画，口袋描边压在上面 -->
+    <group android:pivotX="43.6" android:pivotY="55" android:rotation="11">
+        <path
+            android:fillColor="#FFFF786F"
+            android:pathData="M43,34 H44.2 A4,4 0 0 1 48.2,38 V53 A4,4 0 0 1 44.2,57 H43 A4,4 0 0 1 39,53 V38 A4,4 0 0 1 43,34 Z" />
+    </group>
+    <group android:pivotX="54.1" android:pivotY="55" android:rotation="11">
+        <path
+            android:fillColor="#FFFFD166"
+            android:pathData="M53.5,29 H54.7 A4,4 0 0 1 58.7,33 V53 A4,4 0 0 1 54.7,57 H53.5 A4,4 0 0 1 49.5,53 V33 A4,4 0 0 1 53.5,29 Z" />
+    </group>
+    <group android:pivotX="64.6" android:pivotY="55" android:rotation="11">
+        <path
+            android:fillColor="#FF6FE3C1"
+            android:pathData="M64,36 H65.2 A4,4 0 0 1 69.2,40 V53 A4,4 0 0 1 65.2,57 H64 A4,4 0 0 1 60,53 V40 A4,4 0 0 1 64,36 Z" />
+    </group>
+
+    <!-- 口袋：U 形袋身 + 微弯口沿 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF5F6F8"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M33,52 L37.5,70 Q39,76 45,76 L63,76 Q69,76 70.5,70 L75,52" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF5F6F8"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M32,52 Q54,58 76,52" />
+</vector>

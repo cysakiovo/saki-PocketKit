@@ -1,17 +1,21 @@
 package com.saki.videocut.splash
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,30 +25,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.saki.videocut.R
 import java.util.Calendar
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.sin
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -128,202 +128,95 @@ private fun SplashStage(elapsedMs: Long, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val line = remember { SplashLine.resolve(context) }
     val pageAlpha = SplashTimeline.pageAlpha(elapsedMs)
-    val pocketT = SplashTimeline.pocketIn(elapsedMs)
-    val writeT = SplashTimeline.writeT(elapsedMs)
-    val wordmarkColor = colorResource(R.color.splash_wordmark)
+    val wordmark = remember {
+        listOf(
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_0),
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_1),
+            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_2)
+        ).map { it.asImageBitmap() }
+    }
+    val foreground = colorResource(R.color.splash_foreground)
+    val underlineBrush = Brush.horizontalGradient(
+        listOf(
+            colorResource(R.color.brand_coral),
+            colorResource(R.color.brand_yellow),
+            colorResource(R.color.brand_mint)
+        )
+    )
+    val tagline = stringResource(R.string.splash_tagline)
+    val markRatio = wordmark[0].height.toFloat() / wordmark[0].width.toFloat()
 
     BoxWithConstraints(
         modifier = modifier
             .background(colorResource(R.color.splash_background))
             .graphicsLayer { alpha = pageAlpha }
     ) {
-        val centerX = maxWidth / 2
-        val centerY = maxHeight / 2
-        // 袋子底边中点：袋身高 96dp，袋口线在 centerY - 20dp
-        val pocketTop = centerY - 20.dp
-        val pocketWidth = 160.dp
-        val pocketHeight = 96.dp
-        // 四件工具的扇形圆心 = 袋口正上方一点
-        val forkX = centerX
-        val forkY = centerY - 16.dp
-        val radius = 118.dp
-        val toolSize = 56.dp
+        val markWidth = min(maxWidth * 0.82f, 300.dp)
+        val markHeight = markWidth * markRatio
+        val underlineT = SplashTimeline.underlineT(elapsedMs)
+        val taglineT = SplashTimeline.taglineT(elapsedMs)
+        val greetingT = SplashTimeline.greetingT(elapsedMs)
 
-        // 先画工具，再把袋子画上去：落袋那一段工具正好被袋子挡住，看起来就「装进去了」
-        SplashTools.forEachIndexed { index, resId ->
-            val inT = SplashTimeline.toolIn(elapsedMs, index)
-            if (inT > 0f && SplashTimeline.toolVisible(elapsedMs, index)) {
-                val angle = FAN_ANGLES[index]
-                val fanX = forkX + radius * cos(angle)
-                val fanY = forkY + radius * sin(angle)
-                val drop = SplashTimeline.toolDrop(elapsedMs, index)
-                val x = lerp(fanX, forkX, drop)
-                val y = lerp(fanY, forkY, drop)
-                Image(
-                    painter = painterResource(resId),
-                    // 装饰性图形，不参与无障碍朗读（短句才是开屏要念的内容）
-                    contentDescription = null,
-                    modifier = Modifier
-                        .offset(x = x - toolSize / 2, y = y - toolSize / 2)
-                        .size(toolSize)
-                        .graphicsLayer {
-                            alpha = inT * (1f - drop)
-                            val s = inT * (1f - 0.32f * drop)
-                            scaleX = s
-                            scaleY = s
-                        }
-                )
-            }
-        }
-
-        Image(
-            painter = painterResource(R.drawable.ic_splash_pocket),
-            contentDescription = null,
-            modifier = Modifier
-                .offset(
-                    x = centerX - pocketWidth / 2,
-                    y = pocketTop + SplashTimeline.pocketOffset(pocketT).dp
-                )
-                .size(pocketWidth, pocketHeight)
-                .graphicsLayer { alpha = pocketT }
-        )
-
-        Canvas(
-            modifier = Modifier
-                .offset(x = centerX - 60.dp, y = pocketTop + 24.dp)
-                .size(120.dp, 56.dp)
+        Column(
+            modifier = Modifier.align(Alignment.Center).offset(y = (-28).dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            drawSakiWordmark(writeT, wordmarkColor)
-        }
-
-        // 短句：口袋位置的下方，从第 1 步开始常驻，跟整页一起淡出
-        Text(
-            text = line,
-            style = MaterialTheme.typography.bodyMedium,
-            // 底色是固定资源（必须与系统开屏一致），文字色也用同一套资源，深浅色都有对比度
-            color = colorResource(R.color.splash_foreground),
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .offset(y = pocketTop + pocketHeight + 18.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp)
-                .graphicsLayer { alpha = SplashTimeline.greetingAlpha(elapsedMs) }
-        )
-    }
-}
-
-/** 四件工具，顺序 = 从左往右淡入的顺序（录像 / 文件 / 直播 / 图片，对应封面左下到右下）。 */
-private val SplashTools = listOf(
-    R.drawable.ic_splash_tool_cassette,
-    R.drawable.ic_splash_tool_folder,
-    R.drawable.ic_splash_tool_tv,
-    R.drawable.ic_splash_tool_photo
-)
-
-/** 扇形角度（弧度）：-150° / -115° / -65° / -30°，落在袋口上方的半圆弧上。 */
-private val FAN_ANGLES = listOf(
-    Math.toRadians(-150.0).toFloat(),
-    Math.toRadians(-115.0).toFloat(),
-    Math.toRadians(-65.0).toFloat(),
-    Math.toRadians(-30.0).toFloat()
-)
-
-private fun lerp(from: Dp, to: Dp, t: Float): Dp = from + (to - from) * t
-
-/**
- * Saki 字标：按书写进度把每一笔从起点画到笔尖。
- *
- * 做法是 PathMeasure.getSegment(0, 总长 * 进度)，四笔按各自长度顺序推进，
- * 所以前面几笔写完才轮到后面，视觉上就是一笔一笔写出来。
- * 路径坐标与 drawable/ic_splash_wordmark_saki.xml 的 viewport（120 x 56）一致。
- */
-private fun DrawScope.drawSakiWordmark(progress: Float, color: Color) {
-    if (progress <= 0f) return
-    val paths = WordmarkStrokes.paths
-    val lengths = WordmarkStrokes.lengths
-    val total = WordmarkStrokes.total
-    val target = total * progress
-    val scale = size.width / 120f
-    val measure = PathMeasure()
-    val segment = Path()
-    var consumed = 0f
-    // 路径绘制区是 13..92 x 8..47，在 120x56 的画布里手工居中
-    withTransform({
-        scale(scale, scale, pivot = Offset.Zero)
-        translate(7.5f, 0.5f)
-    }) {
-        for (index in paths.indices) {
-            val remain = target - consumed
-            if (remain <= 0f) break
-            val length = lengths[index]
-            val take = min(length, remain)
-            segment.reset()
-            measure.setPath(paths[index], false)
-            measure.getSegment(0f, take, segment, true)
-            drawPath(
-                path = segment,
-                color = color,
-                style = Stroke(
-                    width = 5.5f,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
+            // 新字标三段（saki- / Pocket / Kit）：三张同画布 PNG 叠画，各自按时间轴上浮淡入
+            Canvas(modifier = Modifier.size(markWidth, markHeight)) {
+                val dst = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                for (index in 0 until SplashTimeline.WORDMARK_COUNT) {
+                    val t = SplashTimeline.wordmarkT(elapsedMs, index)
+                    if (t <= 0f) continue
+                    val rise = SplashTimeline.wordmarkRiseDp(elapsedMs, index).dp.toPx()
+                    translate(top = rise) {
+                        drawImage(image = wordmark[index], dstSize = dst, alpha = t)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            // 三色下划线：从中心向两侧展开；宽度固定由 graphicsLayer.scaleX 驱动
+            Box(
+                modifier = Modifier
+                    .width(120.dp)
+                    .height(3.dp)
+                    .graphicsLayer {
+                        scaleX = underlineT
+                        alpha = if (underlineT > 0f) 1f else 0f
+                    }
+                    .clip(RoundedCornerShape(50))
+                    .background(underlineBrush)
             )
-            consumed += length
+            Spacer(Modifier.height(12.dp))
+            // 新副标（四语言）：小号、略放宽字距，沿用旧主句的暖灰但更轻
+            Text(
+                text = tagline,
+                style = MaterialTheme.typography.labelSmall,
+                color = foreground.copy(alpha = 0.65f),
+                textAlign = TextAlign.Center,
+                letterSpacing = 0.04.em,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .graphicsLayer {
+                        alpha = taglineT
+                        translationY = SplashTimeline.taglineRiseDp(elapsedMs).dp.toPx()
+                    }
+            )
+            Spacer(Modifier.height(8.dp))
+            // 随机短句：沿用旧开屏的选句与排版，只随新时间轴淡入
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = foreground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(horizontal = 32.dp)
+                    .graphicsLayer {
+                        alpha = greetingT
+                        translationY = SplashTimeline.greetingRiseDp(elapsedMs).dp.toPx()
+                    }
+            )
         }
     }
-}
-
-/** 字标的六条笔画与长度，只算一次。 */
-private object WordmarkStrokes {
-    val paths: List<Path> = buildList {
-        // S
-        add(Path().apply {
-            moveTo(36f, 15f)
-            cubicTo(28f, 8f, 15f, 12f, 16f, 20f)
-            cubicTo(17f, 28f, 32f, 28f, 33f, 36f)
-            cubicTo(34f, 45f, 21f, 47f, 13f, 40f)
-        })
-        // a：圆身 + 竖尾
-        add(Path().apply {
-            moveTo(56f, 27f)
-            cubicTo(56f, 20f, 44f, 20f, 44f, 31f)
-            cubicTo(44f, 42f, 56f, 41f, 56f, 32f)
-            lineTo(56f, 22f)
-        })
-        add(Path().apply {
-            moveTo(57f, 22f)
-            lineTo(57f, 42f)
-        })
-        // k：竖 + 两个斜笔
-        add(Path().apply {
-            moveTo(67f, 12f)
-            lineTo(67f, 42f)
-        })
-        add(Path().apply {
-            moveTo(79f, 24f)
-            lineTo(67f, 33f)
-            lineTo(79f, 42f)
-        })
-        // i：竖 + 一点
-        add(Path().apply {
-            moveTo(89f, 27f)
-            lineTo(89f, 42f)
-        })
-        add(Path().apply {
-            moveTo(87.6f, 15.4f)
-            lineTo(90.4f, 15.4f)
-            lineTo(90.4f, 18.2f)
-            lineTo(87.6f, 18.2f)
-            close()
-        })
-    }
-
-    val lengths: List<Float> = paths.map { path ->
-        PathMeasure().apply { setPath(path, false) }.length
-    }
-
-    val total: Float = lengths.sum()
 }
 
 /** 内容画完之后回调一次；用来告诉 Activity「开屏首帧已经上屏」。 */

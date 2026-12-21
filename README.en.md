@@ -2,7 +2,7 @@
 
 # saki-PocketKit
 
-<p align="center"><img src="docs/assets/cover-saki-banner.png" width="720" alt="saki-PocketKit"></p>
+<p align="center"><img src="docs/brand/saki-pocketkit-logo.png" width="720" alt="saki-PocketKit"></p>
 
 
 One app (display name **saki-PocketKit** since 1.8.0), four modes: **VideoCut (video)**, **FileGet (files)**, **Livehub (live)**, **PicLab (images)**. Switch modes from the top bar; each mode has its own three bottom tabs, and every file and setting stays on the device.

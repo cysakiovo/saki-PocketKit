@@ -2,7 +2,7 @@
 
 # saki-PocketKit
 
-<p align="center"><img src="docs/assets/cover-saki-banner.png" width="720" alt="saki-PocketKit"></p>
+<p align="center"><img src="docs/brand/saki-pocketkit-logo.png" width="720" alt="saki-PocketKit"></p>
 
 
 一个 APP（显示名 **saki-PocketKit**，1.8.0 起启用）装四个模式：**VideoCut 视频**、**FileGet 文件**、**Livehub 直播**、**PicLab 图片**。顶部切换模式，每个模式有自己的三个底栏页签，外观、设置与历史各自独立。
