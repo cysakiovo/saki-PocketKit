@@ -19,3 +19,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "saki-VideoCut"
 include(":app")
+include(":kernel-api")
+include(":kernel")
+include(":kernel-pack")

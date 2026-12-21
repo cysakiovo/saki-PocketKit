@@ -15,7 +15,6 @@ import com.saki.videocut.extract.ExtractException
 import com.saki.videocut.extract.Extractor
 import com.saki.videocut.extract.ExtractorHub
 import com.saki.videocut.extract.SourceRef
-import com.saki.videocut.extract.WebViewExtractor
 import com.saki.videocut.extract.Resolved
 import com.saki.videocut.data.HistoryQuery
 import com.saki.videocut.data.HistorySortKey
@@ -55,6 +54,7 @@ import java.net.UnknownHostException
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -71,6 +71,16 @@ import com.saki.videocut.enhance.EnhancePipeline
 import com.saki.videocut.enhance.EnhancePipelineImpl
 import com.saki.videocut.enhance.EnhanceService
 import com.saki.videocut.enhance.EnhanceTuning
+import com.saki.videocut.kernel.api.KernelApi
+import com.saki.videocut.kernel.api.KernelRuntime
+import com.saki.videocut.kernelhost.ExtractorKernelHost
+import com.saki.videocut.kernelhost.KernelChannel
+import com.saki.videocut.kernelhost.KernelError
+import com.saki.videocut.kernelhost.KernelHostState
+import com.saki.videocut.kernelhost.KernelRules
+import com.saki.videocut.kernelhost.KernelStore
+import com.saki.videocut.kernelhost.KernelUpdateException
+import com.saki.videocut.kernelhost.KernelUpdater
 import com.saki.videocut.update.UpdateManager
 import com.saki.videocut.update.UpdateSource
 import com.saki.videocut.update.cooldownRemainingMs
@@ -80,6 +90,8 @@ import com.saki.videocut.ui.BgPalette
 import com.saki.videocut.ui.ImageCache
 import java.text.SimpleDateFormat
 import java.util.Date
+
+private const val KERNEL_AUTO_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
 
 fun EditSpec.isDefault(): Boolean =
     startMs < 0 && endMs < 0 && cropAspect == 0f && rotateDegrees == 0 && !flipHorizontal &&
@@ -103,6 +115,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 发起当前任务的页面；点后台悬浮窗恢复时回到这里 */
     private var taskOrigin: Screen = Screen.Home
     private var updateJob: Job? = null
+    private val kernelUpdateLock = AtomicBoolean(false)
+    private var kernelRetryChecked = false
     private val editor by lazy { VideoEditor(ctx) }
     private val historyStore by lazy { HistoryStore(ctx) }
     private val filesRefreshSeq = AtomicLong(0)
@@ -110,7 +124,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         // WebView 兜底解析器需要 Application Context（抖音/西瓜/小红书/快手走 WebView 嗅探）
-        WebViewExtractor.init(application)
+        KernelRuntime.attach(application)
+        val builtinKernel = ExtractorKernelHost.builtinKernel()
+        upd {
+            it.copy(
+                kernel = it.kernel.copy(
+                    builtinVersion = builtinKernel.versionName,
+                    builtinCode = builtinKernel.versionCode,
+                    activeVersion = builtinKernel.versionName,
+                    activeCode = builtinKernel.versionCode
+                )
+            )
+        }
         refreshFiles()
         // 目录扫描、SharedPreferences 读取与 Gson 解析都放到 IO 线程，别拖慢首帧
         viewModelScope.launch(Dispatchers.IO) {
@@ -161,8 +186,34 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             refreshPalette(appearance)
+            // 下载解析内核：校验 / 激活本地已下载的版本，读取自动检查偏好
+            val kernelStore = KernelStore(application)
+            val kernelHost = withContext(Dispatchers.IO) { ExtractorKernelHost.prepare(application) }
+            upd { s ->
+                s.copy(
+                    kernel = s.kernel.copy(
+                        builtinVersion = kernelHost.builtinVersionName,
+                        builtinCode = kernelHost.builtinVersionCode,
+                        activeVersion = kernelHost.activeVersionName,
+                        activeCode = kernelHost.activeVersionCode,
+                        usingUpdated = kernelHost.usingUpdated,
+                        pendingVersion = kernelHost.pendingVersionName,
+                        pendingCode = kernelHost.pendingVersionCode,
+                        autoCheck = kernelStore.autoCheck,
+                        channel = kernelStore.channel,
+                        warning = kernelHost.warning?.let { errorContext().getString(R.string.settings_kernel_warning_fallback) }
+                    )
+                )
+            }
             // 静默检查更新（失败不打扰）；设置页关掉自动检查后启动不再查
             if (autoCheckUpdate) checkUpdate(manual = false)
+            // 下载解析内核自动检查：每 24 小时且只在 Wi‑Fi 等不计费网络；下载后下次冷启动生效
+            if (kernelStore.autoCheck &&
+                System.currentTimeMillis() - kernelStore.lastCheckAt >= KERNEL_AUTO_CHECK_INTERVAL_MS &&
+                KernelUpdater.isUnmeteredNetwork(application)
+            ) {
+                launchKernelUpdate(manual = false, activateAfter = false, retry = false)
+            }
         }
     }
 
@@ -194,6 +245,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 if (dialogOnError) {
                     upd { it.copy(task = null, taskMinimized = false, error = classifyError(e)) }
+                    maybeCheckKernelAfterFailure()
                 } else {
                     upd {
                         it.copy(
@@ -920,7 +972,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** 关闭报错弹窗 */
-    fun dismissError() = upd { it.copy(error = null) }
+    fun dismissError() = upd { it.copy(error = null, kernel = it.kernel.copy(retryAvailable = false, retryBusy = false)) }
 
     /** 报错弹窗里的「复制群号」：把反馈群号复制到系统剪贴板 */
     fun copyFeedbackGroup() {
@@ -1732,6 +1784,210 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { ctx.startActivity(UpdateManager.unknownSourceSettingsIntent(ctx)) }
             .onFailure { e -> notify(errorContext().getString(R.string.vm_msg_open_settings_failed, e.message ?: "")) }
     }
+
+    // ---------- 下载解析内核 ----------
+
+    /** 手动检查并更新下载解析内核。 */
+    fun checkKernelUpdate() {
+        launchKernelUpdate(manual = true, activateAfter = true, retry = false)
+    }
+
+    fun setKernelAutoCheck(on: Boolean) {
+        KernelStore(ctx).autoCheck = on
+        upd { it.copy(kernel = it.kernel.copy(autoCheck = on)) }
+    }
+
+    fun setKernelChannel(channel: KernelChannel) {
+        KernelStore(ctx).channel = channel
+        upd { it.copy(kernel = it.kernel.copy(channel = channel)) }
+    }
+
+    /** 恢复为内置内核：立即生效并删除已下载的更新。 */
+    fun resetKernel() {
+        upd { it.copy(kernel = it.kernel.copy(retryAvailable = false, error = null)) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val host = ExtractorKernelHost.resetToBuiltin(ctx)
+            val store = KernelStore(ctx)
+            upd { s ->
+                s.copy(
+                    kernel = s.kernel.applyHost(host, ctx).copy(
+                        autoCheck = store.autoCheck,
+                        channel = store.channel,
+                        status = errorContext().getString(R.string.settings_kernel_reset_done),
+                        error = null,
+                        retryAvailable = false,
+                        retryBusy = false
+                    )
+                )
+            }
+        }
+    }
+
+    /** 失败弹窗的「更新内核后重试」：下载、校验、立即生效，然后重新解析当前输入。 */
+    fun updateKernelAndRetry() {
+        val k = _state.value.kernel
+        if (!k.retryAvailable || k.retryBusy) return
+        launchKernelUpdate(manual = true, activateAfter = true, retry = true)
+    }
+
+    private fun launchKernelUpdate(manual: Boolean, activateAfter: Boolean, retry: Boolean) {
+        if (!kernelUpdateLock.compareAndSet(false, true)) return
+        upd {
+            it.copy(
+                kernel = it.kernel.copy(
+                    checking = manual && !retry,
+                    downloading = false,
+                    progress = 0f,
+                    status = null,
+                    error = if (retry) it.kernel.error else null,
+                    retryBusy = retry
+                )
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val store = KernelStore(ctx)
+                val preferred = UpdateManager.preferredSource(ctx)
+                val channel = store.channel
+                val fetched = KernelUpdater.fetchManifest(preferred, channel)
+                val manifest = fetched.manifest
+                val compat = KernelRules.compatError(manifest, KernelApi.API_VERSION, BuildConfig.VERSION_CODE)
+                if (compat != null) throw KernelUpdateException(compat)
+                val host = ExtractorKernelHost.state()
+                val newer = KernelRules.isNewer(
+                    manifest,
+                    host.builtinVersionCode,
+                    host.activeVersionCode,
+                    host.pendingVersionCode ?: 0
+                )
+                store.lastCheckAt = System.currentTimeMillis()
+                if (!newer) {
+                    upd {
+                        it.copy(
+                            kernel = it.kernel.copy(
+                                checking = false,
+                                downloading = false,
+                                progress = 0f,
+                                status = if (manual) errorContext().getString(R.string.settings_kernel_latest) else null,
+                                retryBusy = false,
+                                retryAvailable = if (retry) false else it.kernel.retryAvailable
+                            )
+                        )
+                    }
+                    return@launch
+                }
+                upd { it.copy(kernel = it.kernel.copy(checking = false, downloading = true, progress = 0f)) }
+                val incoming = store.incomingFile(manifest.versionCode)
+                KernelUpdater.downloadVerified(ctx, manifest, fetched.source, channel, incoming) { p ->
+                    upd { it.copy(kernel = it.kernel.copy(progress = p)) }
+                }
+                withContext(Dispatchers.IO) {
+                    store.commitVersion(manifest.versionCode, incoming, fetched.raw)
+                    store.pendingCode = manifest.versionCode
+                    store.lastCheckAt = System.currentTimeMillis()
+                }
+                ExtractorKernelHost.refreshState()
+                // 手动 / 失败重试：没有任务在跑就立即切换；自动下载留待下次冷启动生效
+                val canActivate = activateAfter && (retry || _state.value.task == null)
+                var activated = false
+                if (canActivate) {
+                    val activatedHost = withContext(Dispatchers.IO) { ExtractorKernelHost.activatePending(ctx) }
+                    activated = activatedHost != null &&
+                        activatedHost.usingUpdated &&
+                        activatedHost.activeVersionCode == manifest.versionCode
+                    if (!activated) throw KernelUpdateException(KernelError.VERIFY_FAILED, "activate")
+                }
+                val hostNow = ExtractorKernelHost.state()
+                upd { s ->
+                    s.copy(
+                        kernel = s.kernel.applyHost(hostNow, ctx).copy(
+                            checking = false,
+                            downloading = false,
+                            progress = 0f,
+                            error = null,
+                            retryBusy = false,
+                            status = when {
+                                retry -> null
+                                activated -> errorContext().getString(R.string.settings_kernel_updated_now, manifest.versionName)
+                                manual -> errorContext().getString(R.string.settings_kernel_pending, manifest.versionName)
+                                else -> null
+                            }
+                        ),
+                        error = if (retry) null else s.error
+                    )
+                }
+                if (retry) {
+                    upd { it.copy(kernel = it.kernel.copy(retryAvailable = false)) }
+                    parse()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = kernelErrorText(e)
+                upd {
+                    it.copy(
+                        kernel = it.kernel.copy(
+                            checking = false,
+                            downloading = false,
+                            progress = 0f,
+                            retryBusy = false,
+                            error = if (manual || retry) msg else it.kernel.error
+                        )
+                    )
+                }
+                if (manual || retry) notify(msg)
+            } finally {
+                kernelUpdateLock.set(false)
+            }
+        }
+    }
+
+    /** 解析失败后节流查一次是否有更新内核；有则让错误弹窗出现「更新内核后重试」。 */
+    private fun maybeCheckKernelAfterFailure() {
+        if (kernelRetryChecked) return
+        kernelRetryChecked = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val store = KernelStore(ctx)
+                val fetched = KernelUpdater.fetchManifest(UpdateManager.preferredSource(ctx), store.channel)
+                val manifest = fetched.manifest
+                if (KernelRules.compatError(manifest, KernelApi.API_VERSION, BuildConfig.VERSION_CODE) != null) return@launch
+                val host = ExtractorKernelHost.state()
+                if (KernelRules.isNewer(manifest, host.builtinVersionCode, host.activeVersionCode, host.pendingVersionCode ?: 0)) {
+                    upd { it.copy(kernel = it.kernel.copy(retryAvailable = true)) }
+                }
+            } catch (_: Exception) {
+                // 失败时的内核检查静默进行，不打扰当前错误提示
+            }
+        }
+    }
+
+    private fun kernelErrorText(e: Throwable): String {
+        val c = errorContext()
+        return when ((e as? KernelUpdateException)?.error) {
+            KernelError.NETWORK -> c.getString(R.string.settings_kernel_error_network)
+            KernelError.NO_SOURCE -> c.getString(R.string.settings_kernel_error_no_source)
+            KernelError.BAD_MANIFEST -> c.getString(R.string.settings_kernel_error_bad_manifest)
+            KernelError.VERIFY_FAILED -> c.getString(R.string.settings_kernel_error_verify)
+            KernelError.SIGNATURE_FAILED -> c.getString(R.string.settings_kernel_error_signature)
+            KernelError.DISK -> c.getString(R.string.settings_kernel_error_disk)
+            KernelError.INCOMPATIBLE_API -> c.getString(R.string.settings_kernel_error_incompatible)
+            KernelError.NEEDS_APP_UPGRADE -> c.getString(R.string.settings_kernel_error_needs_app_upgrade)
+            else -> c.getString(R.string.settings_kernel_error_unknown)
+        }
+    }
+
+    private fun KernelUiState.applyHost(host: KernelHostState, context: Context): KernelUiState = copy(
+        builtinVersion = host.builtinVersionName,
+        builtinCode = host.builtinVersionCode,
+        activeVersion = host.activeVersionName,
+        activeCode = host.activeVersionCode,
+        usingUpdated = host.usingUpdated,
+        pendingVersion = host.pendingVersionName,
+        pendingCode = host.pendingVersionCode,
+        warning = host.warning?.let { context.getString(R.string.settings_kernel_warning_fallback) }
+    )
+
 }
 
 /**

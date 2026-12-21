@@ -1,0 +1,28 @@
+package com.saki.videocut.kernel.impl
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DownloadKernelImplTest {
+    private val kernel = DownloadKernelImpl()
+
+    @Test
+    fun exposesVersionFromProperties() {
+        assertEquals("1.0.0", kernel.versionName)
+        assertEquals(1, kernel.versionCode)
+    }
+
+    @Test
+    fun keepsExtractorOrderAndFallbacks() {
+        assertEquals(
+            listOf(
+                "bili", "kuaishou", "douyin", "tencent", "iqiyi", "youku", "mgtv", "sohu",
+                "weibo", "haokan", "cctv", "pipixia", "acfun", "zhihu", "youtube", "twitter",
+                "tiktok", "instagram", "facebook", "vimeo"
+            ),
+            kernel.specific.map { it.platform.id }
+        )
+        assertEquals(20, kernel.specific.size)
+        assertEquals(3, kernel.generic.size)
+    }
+}

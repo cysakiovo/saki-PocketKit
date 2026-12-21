@@ -68,6 +68,7 @@ import com.saki.videocut.UiState
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.enhance.EnhanceTuning
 import com.saki.videocut.media.LocalVideoInfo
+import com.saki.videocut.kernelhost.KernelChannel
 import com.saki.videocut.update.UpdateSource
 import com.saki.videocut.util.DiagnosticsInput
 import com.saki.videocut.util.ErrorCatalog
@@ -459,6 +460,135 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
             }
 
             item {
+                SectionCard(stringResource(R.string.settings_kernel_section)) {
+                    val k = state.kernel
+                    Text(
+                        text = if (k.usingUpdated) {
+                            stringResource(R.string.settings_kernel_using_updated, k.activeVersion, k.builtinVersion)
+                        } else {
+                            stringResource(R.string.settings_kernel_using_builtin, k.builtinVersion)
+                        },
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    k.pendingVersion?.let { v ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.settings_kernel_pending, v),
+                            style = hintStyle,
+                            color = hintColor
+                        )
+                    }
+                    k.warning?.let { w ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = w,
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    k.status?.let { s ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = s,
+                            style = hintStyle,
+                            color = hintColor
+                        )
+                    }
+                    k.error?.let { e ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = e,
+                            style = hintStyle,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { vm.checkKernelUpdate() },
+                            enabled = !k.checking && !k.downloading && !k.retryBusy
+                        ) {
+                            Text(
+                                when {
+                                    k.checking -> stringResource(R.string.settings_kernel_checking)
+                                    k.downloading -> stringResource(
+                                        R.string.settings_kernel_downloading,
+                                        (k.progress * 100f).toInt().coerceIn(0, 100)
+                                    )
+                                    else -> stringResource(R.string.settings_kernel_check)
+                                }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_kernel_auto),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_kernel_auto_hint),
+                                style = hintStyle,
+                                color = hintColor
+                            )
+                        }
+                        Switch(
+                            checked = k.autoCheck,
+                            onCheckedChange = { vm.setKernelAutoCheck(it) }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.settings_kernel_channel),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        KernelChannel.entries.forEach { ch ->
+                            FilterChip(
+                                selected = k.channel == ch,
+                                onClick = { vm.setKernelChannel(ch) },
+                                label = { Text(stringResource(channelLabelRes(ch))) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_kernel_channel_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    if (k.usingUpdated || k.pendingVersion != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { vm.resetKernel() },
+                            enabled = !k.checking && !k.downloading && !k.retryBusy
+                        ) {
+                            Text(stringResource(R.string.settings_kernel_reset))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_kernel_hint),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                }
+            }
+
+            item {
                 SectionCard(stringResource(R.string.settings_enhance)) {
                     Text(
                         text = stringResource(R.string.settings_threads),
@@ -759,6 +889,11 @@ private fun SettingsRow(
             tint = hintColor
         )
     }
+}
+
+private fun channelLabelRes(ch: KernelChannel): Int = when (ch) {
+    KernelChannel.STABLE -> R.string.settings_kernel_channel_stable
+    KernelChannel.PREVIEW -> R.string.settings_kernel_channel_preview
 }
 
 private fun sourceLabelRes(src: UpdateSource): Int = when (src) {

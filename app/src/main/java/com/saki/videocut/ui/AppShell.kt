@@ -118,7 +118,7 @@ import com.saki.videocut.R
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppShell(state: UiState, vm: AppViewModel) {
+fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = true) {
     val snackbar = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
     // 提示统一在骨架最顶层弹出：任何页面（首页 / 设置 / 个性化 / 播放 / 编辑 / 增强）触发的提示都在当前页可见，
@@ -300,19 +300,25 @@ fun AppShell(state: UiState, vm: AppViewModel) {
             state.screen is Screen.Personalize ||
             state.screen is Screen.Settings ||
             state.screen is Screen.Account
-        if (state.securityOpen && onTabPage) SecurityDialog(onDismiss = { vm.dismissSecurity() })
-        if (state.noticeOpen && !state.securityOpen && onTabPage) {
-            NoticeDialog(
-                onDismiss = { vm.dismissNotice(false) },
-                onConfirm = { dontShowToday -> vm.dismissNotice(dontShowToday) }
-            )
+        // 启动类弹窗（安全声明 / 公告 / 应用内更新）必须等开屏动画放行后再创建；
+        // AlertDialog 是独立窗口，提前组合会直接盖在开屏上。
+        if (allowStartupDialogs) {
+            if (state.securityOpen && onTabPage) SecurityDialog(onDismiss = { vm.dismissSecurity() })
+            if (state.noticeOpen && !state.securityOpen && onTabPage) {
+                NoticeDialog(
+                    onDismiss = { vm.dismissNotice(false) },
+                    onConfirm = { dontShowToday -> vm.dismissNotice(dontShowToday) }
+                )
+            }
+            if (state.update.dialogOpen && (onTabPage || state.update.error != null)) UpdateDialog(state, vm)
         }
-        if (state.update.dialogOpen && (onTabPage || state.update.error != null)) UpdateDialog(state, vm)
         state.error?.let { info ->
             ErrorDialog(
                 info = info,
                 onDismiss = { vm.dismissError() },
-                onCopyGroup = { vm.copyFeedbackGroup() }
+                onCopyGroup = { vm.copyFeedbackGroup() },
+                onKernelRetry = if (state.kernel.retryAvailable) ({ vm.updateKernelAndRetry() }) else null,
+                kernelRetryBusy = state.kernel.retryBusy
             )
         }
     }

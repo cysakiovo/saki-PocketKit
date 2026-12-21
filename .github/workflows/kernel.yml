@@ -1,0 +1,105 @@
+name: Kernel APK
+
+on:
+  push:
+    tags: ["kernel-v*", "kernel-preview-v*"]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Release channel (stable / preview)"
+        required: false
+        default: "stable"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建下载解析内核
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 读取内核版本与通道
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            CH="${{ inputs.channel }}"
+          elif [[ "${GITHUB_REF_NAME}" == kernel-preview-* ]]; then
+            CH="preview"
+          else
+            CH="stable"
+          fi
+          if [ "$CH" != "stable" ] && [ "$CH" != "preview" ]; then
+            echo "未知通道: $CH"; exit 1
+          fi
+          CODE=$(sed -n 's/^versionCode=//p' kernel/version.properties | tr -d '\r')
+          NAME=$(sed -n 's/^versionName=//p' kernel/version.properties | tr -d '\r')
+          API=$(sed -n 's/^apiVersion=//p' kernel/version.properties | tr -d '\r')
+          MINAPP=$(sed -n 's/^minAppVersionCode=//p' kernel/version.properties | tr -d '\r')
+          test -n "$CODE" && test -n "$NAME" && test -n "$API" && test -n "$MINAPP"
+          echo "channel=$CH" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "api=$API" >> "$GITHUB_OUTPUT"
+          echo "minapp=$MINAPP" >> "$GITHUB_OUTPUT"
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 定位预装 Android SDK 的 sdkmanager
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          test -x "$SDKMANAGER"
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_ENV"
+
+      - name: 接受 SDK 许可并安装平台组件
+        run: |
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: 构建内核（单测 + 打包 APK）
+        run: ./gradlew :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon
+
+      - name: 准备待签名资产
+        run: |
+          APK=$(ls kernel-pack/build/outputs/apk/release/*.apk | head -n 1)
+          test -f "$APK"
+          cp "$APK" "saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk"
+          ls -l "saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk"
+          sha256sum "saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: saki-kernel-${{ steps.meta.outputs.code }}-unsigned
+          path: saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk
+          retention-days: 30
+
+      - name: 把未签名包挂到固定通道 Release（等本地签名后再写 kernel.json）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="download-kernel-${{ steps.meta.outputs.channel }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Download parser kernel (${{ steps.meta.outputs.channel }})" \
+              --notes "Signed kernel.json is published by tools/publish_kernel.py after local signing."
+          fi
+          gh release upload "$TAG" "saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk" --clobber --repo "$GITHUB_REPOSITORY"

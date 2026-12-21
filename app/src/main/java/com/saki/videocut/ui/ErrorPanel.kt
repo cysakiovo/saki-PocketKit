@@ -126,6 +126,7 @@ fun ErrorPanel(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     retryText: String? = null,
+    retryEnabled: Boolean = true,
     onDismiss: (() -> Unit)? = null,
     dismissText: String? = null,
     showFeedback: Boolean = true,
@@ -270,7 +271,7 @@ fun ErrorPanel(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (onRetry != null) {
-                Button(onClick = onRetry) {
+                Button(onClick = onRetry, enabled = retryEnabled) {
                     Text(text = retryText ?: stringResource(R.string.error_action_retry))
                 }
             }

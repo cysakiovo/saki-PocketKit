@@ -1,0 +1,67 @@
+package com.saki.videocut.kernel.impl
+
+import com.saki.videocut.extract.Extractor
+import com.saki.videocut.kernel.api.ExtractorKernel
+import com.saki.videocut.kernel.impl.extract.AcfunExtractor
+import com.saki.videocut.kernel.impl.extract.BiliExtractor
+import com.saki.videocut.kernel.impl.extract.CctvExtractor
+import com.saki.videocut.kernel.impl.extract.DouyinExtractor
+import com.saki.videocut.kernel.impl.extract.FacebookExtractor
+import com.saki.videocut.kernel.impl.extract.GenericExtractor
+import com.saki.videocut.kernel.impl.extract.HaokanExtractor
+import com.saki.videocut.kernel.impl.extract.InstagramExtractor
+import com.saki.videocut.kernel.impl.extract.IqiyiExtractor
+import com.saki.videocut.kernel.impl.extract.KuaishouExtractor
+import com.saki.videocut.kernel.impl.extract.MgtvExtractor
+import com.saki.videocut.kernel.impl.extract.PipixiaExtractor
+import com.saki.videocut.kernel.impl.extract.SohuExtractor
+import com.saki.videocut.kernel.impl.extract.TencentExtractor
+import com.saki.videocut.kernel.impl.extract.TiktokExtractor
+import com.saki.videocut.kernel.impl.extract.TwitterExtractor
+import com.saki.videocut.kernel.impl.extract.UnsupportedExtractor
+import com.saki.videocut.kernel.impl.extract.VimeoExtractor
+import com.saki.videocut.kernel.impl.extract.WebViewExtractor
+import com.saki.videocut.kernel.impl.extract.WeiboExtractor
+import com.saki.videocut.kernel.impl.extract.YoukuExtractor
+import com.saki.videocut.kernel.impl.extract.YoutubeExtractor
+import com.saki.videocut.kernel.impl.extract.ZhihuExtractor
+
+/**
+ * 下载解析内核入口（固定类名，App 通过反射实例化）。
+ *
+ * 顺序必须与旧 Registry 一致：先专用（越具体的越靠前），再通用 / WebView / 未支持兜底。
+ * 所有解析器都在本模块实现包里，由 App 的 child-first classloader 整体从更新 APK 加载。
+ */
+class DownloadKernelImpl : ExtractorKernel {
+    override val versionName: String = BuildConfig.KERNEL_VERSION_NAME
+    override val versionCode: Int = BuildConfig.KERNEL_VERSION_CODE
+
+    override val specific: List<Extractor> = listOf(
+        BiliExtractor,
+        KuaishouExtractor,
+        DouyinExtractor,
+        TencentExtractor,
+        IqiyiExtractor,
+        YoukuExtractor,
+        MgtvExtractor,
+        SohuExtractor,
+        WeiboExtractor,
+        HaokanExtractor,
+        CctvExtractor,
+        PipixiaExtractor,
+        AcfunExtractor,
+        ZhihuExtractor,
+        YoutubeExtractor,
+        TwitterExtractor,
+        TiktokExtractor,
+        InstagramExtractor,
+        FacebookExtractor,
+        VimeoExtractor
+    )
+
+    override val generic: List<Extractor> = listOf(
+        GenericExtractor,
+        WebViewExtractor,
+        UnsupportedExtractor
+    )
+}

@@ -61,4 +61,35 @@
     <string name="settings_more_title">その他</string>
     <string name="settings_about_title">このアプリと謝辞</string>
     <string name="settings_about_desc">バージョン・謝辞・ライセンス・フィードバック</string>
+    <!-- ダウンロード解析カーネル -->
+    <string name="settings_kernel_section">ダウンロード解析カーネル</string>
+    <string name="settings_kernel_hint">すべての動画解析チャンネルをまとめて更新します。サイト改版で解析できないときは、アプリ更新を待たずにカーネルを更新できます。</string>
+    <string name="settings_kernel_using_builtin">現在のカーネル：内蔵版 %1$s</string>
+    <string name="settings_kernel_using_updated">現在のカーネル：更新版 %1$s（内蔵 %2$s）</string>
+    <string name="settings_kernel_pending">%1$s をダウンロード済み、次回起動時に有効になります</string>
+    <string name="settings_kernel_check">カーネルの更新を確認</string>
+    <string name="settings_kernel_checking">確認中…</string>
+    <string name="settings_kernel_downloading">ダウンロード中 %1$d%%</string>
+    <string name="settings_kernel_updating">カーネルを更新中…</string>
+    <string name="settings_kernel_auto">カーネルの自動更新確認</string>
+    <string name="settings_kernel_auto_hint">毎日 Wi-Fi などの従量制でない回線で確認し、新しい版があればバックグラウンドでダウンロード、次回起動時に有効になります。</string>
+    <string name="settings_kernel_channel">更新チャンネル</string>
+    <string name="settings_kernel_channel_hint">安定版は更新が少なめ、プレビュー版は更新が早く、まれに新しい問題が入る場合があります。</string>
+    <string name="settings_kernel_channel_stable">安定版</string>
+    <string name="settings_kernel_channel_preview">プレビュー版</string>
+    <string name="settings_kernel_reset">内蔵版に戻す</string>
+    <string name="settings_kernel_reset_done">内蔵版に戻しました</string>
+    <string name="settings_kernel_latest">すでに最新版です</string>
+    <string name="settings_kernel_updated_now">%1$s に更新して有効になりました</string>
+    <string name="settings_kernel_warning_fallback">前回ダウンロードしたカーネルの検証に失敗したため、内蔵版に戻しました。</string>
+    <string name="settings_kernel_retry">カーネルを更新して再試行</string>
+    <string name="settings_kernel_error_network">カーネルの更新に失敗：ネットワークエラー</string>
+    <string name="settings_kernel_error_no_source">カーネルの更新に失敗：すべての更新元が利用できません</string>
+    <string name="settings_kernel_error_bad_manifest">カーネルの更新に失敗：更新マニフェストが無効です</string>
+    <string name="settings_kernel_error_verify">カーネルの更新に失敗：パッケージの検証に失敗しました</string>
+    <string name="settings_kernel_error_signature">カーネルの更新に失敗：パッケージの署名が一致しません</string>
+    <string name="settings_kernel_error_disk">カーネルの更新に失敗：ファイルの書き込みに失敗しました</string>
+    <string name="settings_kernel_error_incompatible">このカーネルは現在のアプリ版と互換性がありません</string>
+    <string name="settings_kernel_error_needs_app_upgrade">このカーネルには新しいアプリ版が必要です。先にアプリを更新してください</string>
+    <string name="settings_kernel_error_unknown">カーネルの更新に失敗しました</string>
 </resources>

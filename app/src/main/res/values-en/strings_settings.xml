@@ -61,4 +61,35 @@
     <string name="settings_more_title">More</string>
     <string name="settings_about_title">About and credits</string>
     <string name="settings_about_desc">Version · credits · license · feedback</string>
+    <!-- Download parser kernel -->
+    <string name="settings_kernel_section">Download parser kernel</string>
+    <string name="settings_kernel_hint">Updates all video parser channels together; if a site changes, update the kernel without waiting for a new app build.</string>
+    <string name="settings_kernel_using_builtin">Current kernel: built-in %1$s</string>
+    <string name="settings_kernel_using_updated">Current kernel: updated %1$s (built-in %2$s)</string>
+    <string name="settings_kernel_pending">Downloaded %1$s; active on next launch</string>
+    <string name="settings_kernel_check">Check kernel update</string>
+    <string name="settings_kernel_checking">Checking…</string>
+    <string name="settings_kernel_downloading">Downloading %1$d%%</string>
+    <string name="settings_kernel_updating">Updating kernel…</string>
+    <string name="settings_kernel_auto">Check for kernel updates automatically</string>
+    <string name="settings_kernel_auto_hint">Checks daily on Wi-Fi (unmetered networks); downloads in the background and takes effect on the next launch.</string>
+    <string name="settings_kernel_channel">Update channel</string>
+    <string name="settings_kernel_channel_hint">Stable updates less often; preview updates faster and may occasionally have new issues.</string>
+    <string name="settings_kernel_channel_stable">Stable</string>
+    <string name="settings_kernel_channel_preview">Preview</string>
+    <string name="settings_kernel_reset">Restore built-in version</string>
+    <string name="settings_kernel_reset_done">Restored to the built-in version</string>
+    <string name="settings_kernel_latest">Already up to date</string>
+    <string name="settings_kernel_updated_now">Updated to %1$s and activated</string>
+    <string name="settings_kernel_warning_fallback">The last downloaded kernel failed verification; reverted to the built-in version.</string>
+    <string name="settings_kernel_retry">Update kernel and retry</string>
+    <string name="settings_kernel_error_network">Kernel update failed: network error</string>
+    <string name="settings_kernel_error_no_source">Kernel update failed: all update sources are unavailable</string>
+    <string name="settings_kernel_error_bad_manifest">Kernel update failed: invalid update manifest</string>
+    <string name="settings_kernel_error_verify">Kernel update failed: package verification failed</string>
+    <string name="settings_kernel_error_signature">Kernel update failed: package signature mismatch</string>
+    <string name="settings_kernel_error_disk">Kernel update failed: could not write file</string>
+    <string name="settings_kernel_error_incompatible">This kernel is incompatible with this app version</string>
+    <string name="settings_kernel_error_needs_app_upgrade">This kernel requires a newer app version; update the app first</string>
+    <string name="settings_kernel_error_unknown">Kernel update failed</string>
 </resources>

@@ -264,7 +264,13 @@ fun SessdataGuideDialog(onDismiss: () -> Unit, onGoFill: () -> Unit) {
 
 /** 解析失败弹窗：统一报错排版（结论 / 原因 / 建议 / 技术细节）+ 复制 / 下载诊断；点弹窗外空白也能关 */
 @Composable
-fun ErrorDialog(info: ErrorInfo, onDismiss: () -> Unit, onCopyGroup: () -> Unit) {
+fun ErrorDialog(
+    info: ErrorInfo,
+    onDismiss: () -> Unit,
+    onCopyGroup: () -> Unit,
+    onKernelRetry: (() -> Unit)? = null,
+    kernelRetryBusy: Boolean = false
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = true),
@@ -281,7 +287,11 @@ fun ErrorDialog(info: ErrorInfo, onDismiss: () -> Unit, onCopyGroup: () -> Unit)
                     info = info,
                     eggLine = eggScene?.let { stringResource(EggLines.textRes(it)) },
                     onDismiss = onDismiss,
-                    onCopyGroup = onCopyGroup
+                    onCopyGroup = onCopyGroup,
+                    onRetry = onKernelRetry,
+                    retryText = if (kernelRetryBusy) stringResource(R.string.settings_kernel_updating)
+                    else stringResource(R.string.settings_kernel_retry),
+                    retryEnabled = !kernelRetryBusy
                 )
             }
         }

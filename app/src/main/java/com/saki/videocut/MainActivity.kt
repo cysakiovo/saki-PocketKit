@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen // H4
 import androidx.core.view.WindowCompat
@@ -135,12 +138,15 @@ class MainActivity : ComponentActivity() {
             // 播放页/剪辑页/增强页在沉浸式下整屏铺满；首页与个性化页只避开刘海两侧，顶部不留空隙
             val fullBleed = immersive &&
                 (state.screen is Screen.Player || state.screen is Screen.Editor || state.screen is Screen.Enhance)
+            // 冷启动开屏动画结束前，不创建启动类弹窗（安全声明 / 公告 / 更新）；
+            // 跳过开屏（未显示 / 动画关闭 / 分享进入 / Activity 重建）时直接允许弹窗。
+            var splashDone by remember { mutableStateOf(!showSplash) }
             SakiVideoCutTheme(state.appearance, state.bgPalette) {
                 // H4：开屏闸门。内容照常组合，静态开屏页盖在上面；下面 Box 的缩进刻意不改，
                 // 让这次 diff 只有开屏相关的新增行。
                 SplashGate(
                     showSplash = showSplash,
-                    onFinish = { },
+                    onFinish = { splashDone = true },
                     onFirstFrame = { splashFirstFrameDrawn = true }
                 ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +167,7 @@ class MainActivity : ComponentActivity() {
                             )
                             .imePadding()
                     ) {
-                        AppShell(state, vm)
+                        AppShell(state, vm, allowStartupDialogs = splashDone)
                     }
                 }
                 }

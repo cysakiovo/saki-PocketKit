@@ -1,5 +1,7 @@
 package com.saki.videocut
 
+import com.saki.videocut.kernelhost.KernelChannel
+
 import androidx.annotation.StringRes
 import android.graphics.Bitmap
 import com.saki.videocut.bili.SubtitleCue
@@ -263,6 +265,8 @@ data class UiState(
     val imageCacheBytes: Long = 0L,
     /** 应用内更新状态 */
     val update: UpdateState = UpdateState(),
+    /** 下载解析内核状态 */
+    val kernel: KernelUiState = KernelUiState(),
     /** 最近解析 / 历史记录重新解析成功后，首页要滚动聚焦到视频详情卡片的信号（时间戳）；0 表示无 */
     val detailFocus: Long = 0L,
     /** 解析失败弹窗：非空时显示 */
@@ -289,6 +293,28 @@ data class UiState(
     val enhanceFile: File? = null,
     /** 离开补帧页时页内还有未读的失败 / 提示，离页提示条据此显示 */
     val enhanceNotice: Boolean = false
+)
+
+
+/** 下载解析内核的状态（设置页展示 + 失败重试入口）。 */
+data class KernelUiState(
+    val builtinVersion: String = "",
+    val builtinCode: Int = 0,
+    val activeVersion: String = "",
+    val activeCode: Int = 0,
+    val usingUpdated: Boolean = false,
+    val pendingVersion: String? = null,
+    val pendingCode: Int? = null,
+    val autoCheck: Boolean = true,
+    val channel: KernelChannel = KernelChannel.STABLE,
+    val checking: Boolean = false,
+    val downloading: Boolean = false,
+    val progress: Float = 0f,
+    val status: String? = null,
+    val error: String? = null,
+    val warning: String? = null,
+    val retryAvailable: Boolean = false,
+    val retryBusy: Boolean = false
 )
 
 /** 应用内更新状态机 */

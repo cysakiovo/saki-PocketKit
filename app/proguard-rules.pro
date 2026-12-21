@@ -42,3 +42,26 @@
 
 # ---------- 构建配置 ----------
 -keep class com.saki.videocut.BuildConfig { *; }
+
+# ---------- 下载解析内核（动态加载）ABI ----------
+# 更新版内核在 App 外编译，按未混淆的名字引用共享 API / 模型 / B站核心 / 第三方库；
+# release 一旦改名或裁剪这些符号，动态加载 / 调用就会失败。
+-keep class com.saki.videocut.kernel.api.** { *; }
+-keep class com.saki.videocut.extract.Extractor { *; }
+-keep class com.saki.videocut.extract.SourceRef { *; }
+-keep class com.saki.videocut.extract.ExtractException { *; }
+-keep class com.saki.videocut.extract.ExtractHttp { *; }
+-keep class com.saki.videocut.extract.Resolved { *; }
+-keep class com.saki.videocut.model.** { *; }
+-keep class com.saki.videocut.bili.BiliApi { *; }
+-keep class com.saki.videocut.bili.BiliApiImpl { *; }
+-keep class com.saki.videocut.bili.BiliParser { *; }
+-keep class com.saki.videocut.bili.BiliHttp { *; }
+-keep class com.saki.videocut.bili.Wbi { *; }
+-keep class com.saki.videocut.bili.ParsedRef { *; }
+-keep class com.saki.videocut.bili.BiliException { *; }
+-keep class okhttp3.** { *; }
+-keep class okio.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keep class kotlin.** { *; }

@@ -61,4 +61,35 @@
     <string name="settings_more_title">更多</string>
     <string name="settings_about_title">關於與鳴謝</string>
     <string name="settings_about_desc">版本 · 鳴謝 · 授權 · 回饋</string>
+    <!-- 下載解析核心 -->
+    <string name="settings_kernel_section">下載解析核心</string>
+    <string name="settings_kernel_hint">統一更新全部影片解析管道；管道改版失效時可先更新核心，不必等新版應用程式。</string>
+    <string name="settings_kernel_using_builtin">目前核心：內建版本 %1$s</string>
+    <string name="settings_kernel_using_updated">目前核心：更新版本 %1$s（內建 %2$s）</string>
+    <string name="settings_kernel_pending">已下載 %1$s，下次啟動生效</string>
+    <string name="settings_kernel_check">檢查核心更新</string>
+    <string name="settings_kernel_checking">檢查中…</string>
+    <string name="settings_kernel_downloading">正在下載 %1$d%%</string>
+    <string name="settings_kernel_updating">正在更新核心…</string>
+    <string name="settings_kernel_auto">自動檢查核心更新</string>
+    <string name="settings_kernel_auto_hint">每天在 Wi-Fi 等不計費網路下檢查；有新版時在背景下載，下次啟動生效。</string>
+    <string name="settings_kernel_channel">更新通道</string>
+    <string name="settings_kernel_channel_hint">穩定版更新較少；預覽版更新更快，偶爾可能有新問題。</string>
+    <string name="settings_kernel_channel_stable">穩定版</string>
+    <string name="settings_kernel_channel_preview">預覽版</string>
+    <string name="settings_kernel_reset">恢復為內建版本</string>
+    <string name="settings_kernel_reset_done">已恢復為內建版本</string>
+    <string name="settings_kernel_latest">已是最新版本</string>
+    <string name="settings_kernel_updated_now">已更新到 %1$s 並生效</string>
+    <string name="settings_kernel_warning_fallback">上次下載的核心驗證失敗，已回退內建版本。</string>
+    <string name="settings_kernel_retry">更新核心後重試</string>
+    <string name="settings_kernel_error_network">核心更新失敗：網路錯誤</string>
+    <string name="settings_kernel_error_no_source">核心更新失敗：所有更新來源都不可用</string>
+    <string name="settings_kernel_error_bad_manifest">核心更新失敗：更新清單無效</string>
+    <string name="settings_kernel_error_verify">核心更新失敗：安裝包驗證未通過</string>
+    <string name="settings_kernel_error_signature">核心更新失敗：安裝包簽章不符</string>
+    <string name="settings_kernel_error_disk">核心更新失敗：寫入檔案失敗</string>
+    <string name="settings_kernel_error_incompatible">此核心與目前應用程式版本不相容</string>
+    <string name="settings_kernel_error_needs_app_upgrade">此核心需要更新版本的應用程式，請先更新應用程式</string>
+    <string name="settings_kernel_error_unknown">核心更新失敗</string>
 </resources>
