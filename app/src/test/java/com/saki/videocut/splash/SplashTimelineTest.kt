@@ -137,7 +137,8 @@ class SplashTimelineTest {
             SplashTimeline.FADE_START_MS + SplashTimeline.FADE_MS <= SplashTimeline.FINISH_AT_MS
         )
         assertTrue(SplashTimeline.FINISH_AT_MS <= SplashTimeline.TOTAL_MS)
-        assertTrue("新时间轴应短于旧 2.66s", SplashTimeline.TOTAL_MS <= 2660L)
+        // 2.1.2 慢放后仍要控制在 2.7s 内，不能拖慢冷启动
+        assertTrue("慢放后总时长应控制在 2.7s 内", SplashTimeline.TOTAL_MS <= 2700L)
     }
 
     /** 只有到收尾时刻才判定结束。 */

@@ -2,6 +2,7 @@ package com.saki.videocut.splash
 
 /**
  * 2.1.1：开屏动画时间轴（新字标 saki-PocketKit）。
+ * 2.1.2：按实测反馈把各段整体放慢约 30%（总长约 2.0s → 2.6s），相位顺序不变。
  *
  * 全流程只由一个时钟驱动：调用方把真实帧时间换算成「已过毫秒」传进来，
  * 这里的所有函数都是纯函数 [0, TOTAL_MS] -> 进度值，便于 JVM 单测，
@@ -12,49 +13,49 @@ package com.saki.videocut.splash
  *   2. 三色下划线从中间向两侧展开（珊瑚→黄→薄荷）；
  *   3. 新副标淡入；
  *   4. 随机开屏短句淡入；
- *   5. 停留 700ms 后整页淡出。
+ *   5. 停留 900ms 后整页淡出。
  * 页面底色与系统开屏共用 @color/splash_background 纯白。
  */
 internal object SplashTimeline {
 
-    /** 动画总长（约 2.0s，比 2.0.x 的 2.66s 更短）。 */
-    const val TOTAL_MS = 2010L
+    /** 动画总长（约 2.6s；2.1.2 起整体放慢约 30%，仍短于 2.0.x 的 2.66s 阶段）。 */
+    const val TOTAL_MS = 2620L
 
     /** 系统开屏按时间放行的时长（与旧版一致，不等待首帧）。 */
     const val SYSTEM_HANDOFF_MS = 90L
 
     /** 通知 Activity 进主界面的时刻，早于 TOTAL 留 40ms 余量避免末尾黑帧。 */
-    const val FINISH_AT_MS = 1970L
+    const val FINISH_AT_MS = 2580L
 
     /** 字标分段数：saki- / Pocket / Kit，对应三张透明 PNG（ic_splash_wordmark_0..2）。 */
     const val WORDMARK_COUNT = 3
 
     // 第 1 步：字标三段依次上浮淡入
     internal const val WORDMARK_START_MS = 0L
-    internal const val WORDMARK_STAGGER_MS = 120L
-    internal const val WORDMARK_MS = 280L
+    internal const val WORDMARK_STAGGER_MS = 160L
+    internal const val WORDMARK_MS = 360L
     internal const val WORDMARK_RISE_DP = 12f
 
     // 第 2 步：三色下划线从中间展开
-    internal const val UNDERLINE_START_MS = 430L
-    internal const val UNDERLINE_MS = 320L
+    internal const val UNDERLINE_START_MS = 560L
+    internal const val UNDERLINE_MS = 420L
 
     // 第 3 步：新副标淡入
-    internal const val TAGLINE_START_MS = 640L
-    internal const val TAGLINE_MS = 260L
+    internal const val TAGLINE_START_MS = 840L
+    internal const val TAGLINE_MS = 340L
     internal const val TAGLINE_RISE_DP = 6f
 
     // 第 4 步：随机开屏短句淡入
-    internal const val GREETING_START_MS = 830L
-    internal const val GREETING_MS = 280L
+    internal const val GREETING_START_MS = 1100L
+    internal const val GREETING_MS = 360L
     internal const val GREETING_RISE_DP = 8f
 
-    // 写完/放完后停留，让人看清短句（沿用旧版 700ms 停留）
-    internal const val HOLD_MS = 700L
+    // 写完/放完后停留，让人看清短句（2.1.2 起从 700ms 放宽到 900ms）
+    internal const val HOLD_MS = 900L
 
     // 第 5 步：整页淡出。淡出必须在 FINISH_AT_MS 之前走完，否则收尾会看到半透明跳变
     internal const val FADE_START_MS = GREETING_START_MS + GREETING_MS + HOLD_MS
-    internal const val FADE_MS = 160L
+    internal const val FADE_MS = 200L
 
     /** 第 [index] 段字标的上浮淡入进度（0..1）；非法下标返回 0。 */
     fun wordmarkT(elapsedMs: Long, index: Int): Float {

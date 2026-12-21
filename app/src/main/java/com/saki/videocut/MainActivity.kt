@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
         /**
          * 系统开屏压住的时间，就是自有开屏时间轴的交接点。
          * 只做「系统开屏 → 自有开屏」的衔接，不做首帧等待：
-         * 必须远小于 SplashTimeline.TOTAL_MS（2010ms），新字标与短句才有机会被看到；
+         * 必须远小于 SplashTimeline.TOTAL_MS（2620ms），新字标与短句才有机会被看到；
          * 同时也要留出余量给系统开屏的退出动画（SYSTEM_EXIT_FADE_MS）。
          */
         const val SPLASH_KEEP_MS = SplashTimeline.SYSTEM_HANDOFF_MS
