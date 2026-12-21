@@ -19,5 +19,5 @@
 ## 图标母版
 
 - 视觉：炭黑竖向渐变底 `#1E2229 → #0C0E11`；珊瑚 `#FF786F`、黄 `#FFD166`、薄荷 `#6FE3C1` 三条工具条（顺时针斜 11°）；白色 `#F5F6F8` 口袋 U 形 + 口沿。
-- 改母版后同步四处：`drawable/ic_launcher_foreground.xml`、`drawable/ic_launcher_monochrome.xml`（单色层省略口沿以保持工具条分离）、`drawable/ic_launcher_background.xml`、以及 `mipmap-*dpi/ic_launcher.png` / `ic_launcher_round.png`（mdpi 48 / hdpi 72 / xhdpi 96 / xxhdpi 144 / xxxhdpi 192，用 `rsvg-convert` 从母版渲染；round 版把圆角矩形 clip 换成圆形 clip）。
+- 改母版后同步四处：`drawable/ic_launcher_foreground.xml`、`drawable/ic_launcher_monochrome.xml`（主题单色层只保留口袋轮廓（U 形 + 口沿，单色下工具条会糊成手掌））、`drawable/ic_launcher_background.xml`、以及 `mipmap-*dpi/ic_launcher.png` / `ic_launcher_round.png`（mdpi 48 / hdpi 72 / xhdpi 96 / xxhdpi 144 / xxxhdpi 192，用 `rsvg-convert` 从母版渲染；round 版把圆角矩形 clip 换成圆形 clip）。
 - 改完在 48px 与圆形裁切下各看一遍；自适应图标内容保持在 66dp safe zone 内。

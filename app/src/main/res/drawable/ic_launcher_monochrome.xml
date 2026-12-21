@@ -1,29 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  2.1.1：Android 13+ 主题单色图标。与彩色前景同一套口袋 + 三色工具条，
-  但工具条略收窄、间距加宽（单色下靠镂空区分三条），并省略口沿叠画，
-  避免着色后糊成一团。
+  2.1.1：Android 13+ 主题单色图标。
+  只保留口袋轮廓（U 形袋身 + 口沿）：单色着色下三条工具条与口袋会糊成「手掌」，
+  所以主题图标做减法，只留与彩色图标同一套几何的口袋记号。
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:pivotX="41.5" android:pivotY="55" android:rotation="11">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M41.5,34 A4,4 0 0 1 45.5,38 V53 A4,4 0 0 1 41.5,57 A4,4 0 0 1 37.5,53 V38 A4,4 0 0 1 41.5,34 Z" />
-    </group>
-    <group android:pivotX="53" android:pivotY="55" android:rotation="11">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M53,29 A4,4 0 0 1 57,33 V53 A4,4 0 0 1 53,57 A4,4 0 0 1 49,53 V33 A4,4 0 0 1 53,29 Z" />
-    </group>
-    <group android:pivotX="64.5" android:pivotY="55" android:rotation="11">
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M64.5,36 A4,4 0 0 1 68.5,40 V53 A4,4 0 0 1 64.5,57 A4,4 0 0 1 60.5,53 V40 A4,4 0 0 1 64.5,36 Z" />
-    </group>
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
@@ -31,4 +16,10 @@
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M33,52 L37.5,70 Q39,76 45,76 L63,76 Q69,76 70.5,70 L75,52" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M32,52 Q54,58 76,52" />
 </vector>

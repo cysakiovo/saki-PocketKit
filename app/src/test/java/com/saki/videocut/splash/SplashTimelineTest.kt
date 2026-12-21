@@ -113,10 +113,10 @@ class SplashTimelineTest {
     /** 淡出开始前所有内容都必须到位，且短句完成后还要停留 HOLD_MS。 */
     @Test
     fun everythingIsVisibleBeforeFading() {
-        assertNearly(
+        assertEquals(
+            "淡出起点 = 短句完成 + 停留",
             SplashTimeline.GREETING_START_MS + SplashTimeline.GREETING_MS + SplashTimeline.HOLD_MS,
-            SplashTimeline.FADE_START_MS,
-            "淡出起点 = 短句完成 + 停留"
+            SplashTimeline.FADE_START_MS
         )
         for (index in 0 until SplashTimeline.WORDMARK_COUNT) {
             assertNearly(1f, SplashTimeline.wordmarkT(SplashTimeline.FADE_START_MS, index), "淡出前字标必须满亮")
