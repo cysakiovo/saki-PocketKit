@@ -42,11 +42,11 @@ android {
 dependencies {
     // 全部由 App 父 classloader 提供；内核独立打包时不带这些实现
     compileOnly(project(":kernel-api"))
-    compileOnly("com.squareup.okhttp3:okhttp:4.12.0")
+    compileOnly("com.squareup.okhttp3:okhttp:5.5.1")
     compileOnly("com.google.code.gson:gson:2.11.0")
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     testImplementation(project(":kernel-api"))
-    testImplementation("com.squareup.okhttp3:okhttp:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp:5.5.1")
     testImplementation("com.google.code.gson:gson:2.11.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     testImplementation("junit:junit:4.13.2")
