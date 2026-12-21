@@ -1,0 +1,38 @@
+{
+  "text": "引用推文",
+  "full_text": "引用推文",
+  "user": { "name": "Quoter", "screen_name": "quoter" },
+  "mediaDetails": [
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/ext_tw_video/A/thumb/a.jpg",
+      "video_info": {
+        "duration_millis": 8000,
+        "variants": [
+          { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/ext_tw_video/A/pl/a.m3u8" },
+          { "bitrate": 512000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/A/vid/480x270/a-270.mp4" },
+          { "bitrate": 1536000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/A/vid/1280x720/a-720.mp4" }
+        ]
+      }
+    }
+  ],
+  "quoted_tweet": {
+    "text": "被引用的推文",
+    "full_text": "被引用的推文",
+    "user": { "name": "Origin", "screen_name": "origin" },
+    "mediaDetails": [
+      {
+        "type": "video",
+        "media_url_https": "https://pbs.twimg.com/ext_tw_video/B/thumb/b.jpg",
+        "video_info": {
+          "duration_millis": 20000,
+          "variants": [
+            { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/ext_tw_video/B/pl/b.m3u8" },
+            { "bitrate": 320000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/B/vid/320x180/b-180.mp4" },
+            { "bitrate": 2048000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/B/vid/1920x1080/b-1080.mp4" }
+          ]
+        }
+      }
+    ]
+  }
+}

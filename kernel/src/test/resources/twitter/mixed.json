@@ -1,0 +1,30 @@
+{
+  "text": "图 + 两个视频",
+  "full_text": "图 + 两个视频",
+  "user": { "name": "Mixed", "screen_name": "mixed" },
+  "mediaDetails": [
+    {
+      "type": "photo",
+      "media_url_https": "https://pbs.twimg.com/media/img0.jpg"
+    },
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video/v1/thumb.jpg",
+      "video_info": {
+        "duration_millis": 5000,
+        "variants": [
+          { "bitrate": 400000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/v1/vid/640x360/v1-360.mp4" }
+        ]
+      }
+    },
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video/v2/thumb.jpg",
+      "video_info": {
+        "variants": [
+          { "bitrate": 900000, "content_type": "video/mp4", "url": "https://video.twimg.com/amplify_video/v2/vid/1280x720/v2-720.mp4" }
+        ]
+      }
+    }
+  ]
+}

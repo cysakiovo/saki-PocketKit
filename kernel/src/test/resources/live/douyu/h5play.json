@@ -1,0 +1,10 @@
+{
+  "_note": "handwritten sample, shape of lapi/live/getH5PlayV1/<rid> on success",
+  "error": 0,
+  "msg": "ok",
+  "data": {
+    "rtmp_url": "https://hls3a.douyucdn.cn/live",
+    "rtmp_live": "12345rSample_mixed.m3u8?wsAuth=sample&token=1",
+    "multirates": []
+  }
+}

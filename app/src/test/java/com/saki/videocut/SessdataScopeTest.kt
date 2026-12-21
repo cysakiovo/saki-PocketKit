@@ -1,7 +1,7 @@
 package com.saki.videocut
 
-import com.saki.videocut.extract.WebViewExtractor
-import com.saki.videocut.extract.WebViewSniffer
+import com.saki.videocut.kernel.impl.extract.WebViewExtractor
+import com.saki.videocut.kernel.impl.extract.WebViewSniffer
 import com.saki.videocut.model.Platform
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,10 +65,10 @@ class SessdataScopeTest {
     @Test
     fun webViewSourcesCarryNoSessdata() {
         val rel = listOf(
-            "com/saki/videocut/extract/WebViewExtractor.kt",
-            "com/saki/videocut/extract/WebViewSniffer.kt"
+            "com/saki/videocut/kernel/impl/extract/WebViewExtractor.kt",
+            "com/saki/videocut/kernel/impl/extract/WebViewSniffer.kt"
         )
-        val roots = listOf("src/main/java", "app/src/main/java", "../app/src/main/java")
+        val roots = listOf("kernel/src/main/java", "src/main/java", "app/src/main/java", "../app/src/main/java")
         val found = mutableListOf<File>()
         for (root in roots) {
             for (r in rel) {

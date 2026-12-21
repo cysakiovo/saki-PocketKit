@@ -45,5 +45,9 @@ dependencies {
     compileOnly("com.squareup.okhttp3:okhttp:4.12.0")
     compileOnly("com.google.code.gson:gson:2.11.0")
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+    testImplementation(project(":kernel-api"))
+    testImplementation("com.squareup.okhttp3:okhttp:4.12.0")
+    testImplementation("com.google.code.gson:gson:2.11.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     testImplementation("junit:junit:4.13.2")
 }

@@ -1,0 +1,21 @@
+{
+  "text": "单视频回归 https://t.co/xyz",
+  "full_text": "单视频回归 https://t.co/xyz",
+  "user": { "name": "Solo", "screen_name": "solo" },
+  "mediaDetails": [
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/ext_tw_video/S/thumb/s.jpg",
+      "video_info": {
+        "duration_millis": 45000,
+        "variants": [
+          { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/ext_tw_video/S/pl/s.m3u8" },
+          { "bitrate": 800000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/S/vid/640x360/s-360.mp4" },
+          { "bitrate": 2000000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/S/vid/1280x720/s-720.mp4" },
+          { "bitrate": 5000000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/S/vid/1920x1080/s-1080.mp4" },
+          { "bitrate": 100000, "content_type": "video/mp4", "url": "https://video.twimg.com/ext_tw_video/S/pu/vid/plain.mp4" }
+        ]
+      }
+    }
+  ]
+}

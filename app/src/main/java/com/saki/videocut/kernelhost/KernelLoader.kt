@@ -88,9 +88,11 @@ internal class ChildFirstDexClassLoader(
     librarySearchPath: String?,
     parent: ClassLoader?
 ) : DexClassLoader(dexPath, optimizedDirectory, librarySearchPath, parent) {
+    private val classLock = Any()
+
     override fun loadClass(name: String, resolve: Boolean): Class<*> {
         if (!name.startsWith(KernelConfig.IMPL_PREFIX)) return super.loadClass(name, resolve)
-        synchronized(getClassLoadingLock(name)) {
+        synchronized(classLock) {
             val loaded = findLoadedClass(name)
             if (loaded != null) {
                 if (resolve) resolveClass(loaded)

@@ -1,0 +1,14 @@
+{
+  "_note": "handwritten sample, trimmed from api.live.bilibili.com/room/v1/Room/room_init",
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "room_id": 5440,
+    "short_id": 1,
+    "uid": 673,
+    "live_status": 1,
+    "is_hidden": false,
+    "is_locked": false
+  }
+}

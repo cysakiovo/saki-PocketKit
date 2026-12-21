@@ -1,0 +1,20 @@
+{
+  "_note": "handwritten sample, trimmed from www.douyu.com/betard/<rid>",
+  "room": {
+    "room_id": 6979222,
+    "room_name": "Sample Douyu Room",
+    "nickname": "SampleStreamer",
+    "show_status": 1,
+    "videoLoop": 0,
+    "rs1": "https://rpic.douyucdn.cn/sample_room.jpg",
+    "online": 99999,
+    "owner_uid": "123456",
+    "is_multibit": "1",
+    "multirates": [
+      { "name": "Blu-ray 10M", "type": 0 },
+      { "name": "Ultra HD", "type": 0 }
+    ]
+  },
+  "video_title": "Sample Douyu Room",
+  "cate_id": "1"
+}

@@ -37,7 +37,7 @@ object BiliHttp {
 
     /** 登录态 Cookie。OkHttp 的 BridgeInterceptor 会用 CookieJar 里的 Cookie 覆盖请求自带的 Cookie 头，
      *  所以 SESSDATA 通过 network interceptor 在 Bridge 之后合并。 */
-    internal class SessionCookie(val value: String)
+    class SessionCookie(val value: String)
 
     internal object SessionCookieInterceptor : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
@@ -143,7 +143,7 @@ object BiliHttp {
     }
 
     /** 依次尝试候选 URL，返回第一个 JSON 对象响应（以 "{" 开头）。全部失败抛 BiliException。 */
-    internal suspend fun getJson(
+    suspend fun getJson(
         urls: List<String>,
         headers: Map<String, String>,
         sessionCookie: String? = null
@@ -206,7 +206,7 @@ internal class MemoryCookieJar : CookieJar {
 }
 
 /** 协程友好的 enqueue：取消协程时同步 cancel 掉 OkHttp Call。 */
-internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
+suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
     cont.invokeOnCancellation {
         try {
             cancel()

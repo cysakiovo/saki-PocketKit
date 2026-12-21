@@ -1,0 +1,17 @@
+{
+  "text": "只有 HLS",
+  "full_text": "只有 HLS",
+  "user": { "name": "Hls", "screen_name": "hls" },
+  "mediaDetails": [
+    {
+      "type": "video",
+      "media_url_https": "https://pbs.twimg.com/amplify_video/H/thumb.jpg",
+      "video_info": {
+        "duration_millis": 7000,
+        "variants": [
+          { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/amplify_video/H/pl/h.m3u8" }
+        ]
+      }
+    }
+  ]
+}

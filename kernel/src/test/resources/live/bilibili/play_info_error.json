@@ -1,0 +1,6 @@
+{
+  "_note": "handwritten sample of a failed getRoomPlayInfo call",
+  "code": -400,
+  "message": "room not exist",
+  "data": null
+}
