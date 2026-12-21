@@ -14,6 +14,7 @@
 | 文档 | 内容 | 什么时候读 |
 | --- | --- | --- |
 | [developer-guide.md](developer-guide.md) | 环境要求、目录结构、构建、测试、原生层、补帧增强、更新与签名、发布命令、入库二进制、版本记录 | 改代码、重新打包、发布更新 |
+| [DOWNLOAD-KERNEL.md](DOWNLOAD-KERNEL.md) | 下载解析内核的模块、更新校验、签名密钥与发布流程 | 改解析器、发内核、排查内核更新 |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 贡献方式与提交约定 | 提 issue / PR 之前 |
 | [../DECISIONS.md](../DECISIONS.md) | 关键取舍记录（编号 D-xx） | 想知道「为什么这样做」 |
 

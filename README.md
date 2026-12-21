@@ -66,6 +66,7 @@
 8. **历史与最近解析**：解析记录可搜索、复制链接、在线预览、删除；首页「最近解析」一键回到详情。
 9. **可定制的外观**：纯色 / 渐变 / 自定义图片背景、主题色与调色盘、深色模式、沉浸式全屏、底部导航或可收起侧边栏。
 10. **应用内更新**：三源（国内镜像 / GitHub 直连 / 阿里云 OSS 兜底）、断点续传、SHA-256 校验。
+11. **可更新的下载解析内核**：20 个平台解析器 + 通用 / WebView 兜底统一为独立内核，可在设置里手动或自动从 GitHub Release 更新（稳定 / 预览通道），也可在解析失败时一键「更新内核后重试」；SHA-256、签名证书与 API 兼容性校验，失败自动回退内置。
 
 剪辑、补帧、增强的导出结果一律另存为新文件，原视频不会被修改或删除。
 
@@ -229,10 +230,11 @@ A：补帧与超分的原生推理层（ncnn + RIFE / Real-ESRGAN）只提供了
 
 | 目录 | 内容 |
 | --- | --- |
-| `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`mode` 四模式契约（AppMode / ModeSpec / ModeSpecs / ModeEnv）与占位界面、`model` 数据模型、`data` 本地存储、`bili` B 站专用、`extract` 20 个平台解析器、`media` 下载合并与剪辑、`enhance` 补帧超分、`photo` 图片编辑（crop / gesture）、`photoeditor` 图片后处理与 EXIF、`update` 应用内更新、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
+| `app/src/main/java/com/saki/videocut/` | Kotlin 源码：`mode` 四模式契约（AppMode / ModeSpec / ModeSpecs / ModeEnv）与占位界面、`model` 数据模型、`data` 本地存储、`bili` B 站专用、`media` 下载合并与剪辑、`enhance` 补帧超分、`photo` 图片编辑（crop / gesture）、`photoeditor` 图片后处理与 EXIF、`update` 应用内更新、`kernelhost` 下载解析内核更新与加载、`util` 报错归类 / 诊断导出 / 语言、`ui` Compose 页面与组件 |
 
 | `app/src/main/java/com/saki/videocut/filemode/` `live/` `photo/` | 文件 / 直播 / 图片三个模式的界面与逻辑（FileModeHost / LiveModeHost / BatchScreen 等） |
 | `app/src/main/java/com/saki/videocut/splash/` `egg/` | 开屏短句（SplashGate / SplashLinePicker）与标题连点彩蛋（EasterEggs / EggLines / EggScene） |
+| `kernel-api/` `kernel/` `kernel-pack/` | 下载解析内核：共享 API / 模型（kernel-api）、20 个平台解析器与通用 / WebView 兜底实现（kernel）、独立打包 APK（kernel-pack） |
 
 | `app/src/main/cpp/` | 原生推理层（CMake + ncnn + RIFE / Real-ESRGAN JNI） |
 | `app/src/main/res/` | 资源；文案按模块拆分在 `values*/strings_*.xml`（简中 / 英 / 日 / 繁体） |

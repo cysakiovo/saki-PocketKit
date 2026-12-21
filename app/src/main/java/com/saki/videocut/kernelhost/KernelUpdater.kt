@@ -51,7 +51,7 @@ object KernelUpdater {
         dest: File,
         onProgress: (Float) -> Unit
     ) {
-        val sources = listOf(preferred) + KernelConfig.chainFor(preferred).filter { it != preferred }
+        val sources = KernelConfig.chainFor(preferred)
         var last: KernelUpdateException? = null
         for (source in sources) {
             try {

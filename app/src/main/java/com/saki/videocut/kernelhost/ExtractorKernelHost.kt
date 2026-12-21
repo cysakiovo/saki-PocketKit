@@ -115,7 +115,7 @@ object ExtractorKernelHost {
         active = loaded
         st.activeCode = code
         st.pendingCode = 0
-        st.cleanupExcept(st.activeCode, st.badCode)
+        // 旧版本目录留到下次启动再清：正在进行的解析可能还持有旧内核实例，别当场删它的 DEX
         hostState = buildState(st, b, null)
         hostState
     }

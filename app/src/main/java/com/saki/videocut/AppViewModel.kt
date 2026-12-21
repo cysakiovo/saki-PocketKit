@@ -972,7 +972,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** 关闭报错弹窗 */
-    fun dismissError() = upd { it.copy(error = null, kernel = it.kernel.copy(retryAvailable = false, retryBusy = false)) }
+    fun dismissError() {
+        kernelRetryChecked = false
+        upd { it.copy(error = null, kernel = it.kernel.copy(retryAvailable = false, retryBusy = false)) }
+    }
 
     /** 报错弹窗里的「复制群号」：把反馈群号复制到系统剪贴板 */
     fun copyFeedbackGroup() {
@@ -1860,8 +1863,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     host.activeVersionCode,
                     host.pendingVersionCode ?: 0
                 )
-                store.lastCheckAt = System.currentTimeMillis()
                 if (!newer) {
+                    store.lastCheckAt = System.currentTimeMillis()
                     upd {
                         it.copy(
                             kernel = it.kernel.copy(

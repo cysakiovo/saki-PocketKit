@@ -1,0 +1,63 @@
+# 下载解析内核（可更新）
+
+> 对应版本 2.1.0。把全部视频解析渠道（20 个平台专用解析器 + 通用 / WebView / Unsupported 兜底）
+> 做成独立于 App 发布、可在线更新的组件；站点改版导致解析失效时，用户不必等新版 App。
+
+## 模块
+
+| 模块 | 内容 |
+|---|---|
+| `:kernel-api` | 共享稳定层：`model`（Platform / VideoInfo / PlayResult / MediaStream 等）、`extract`（Extractor / SourceRef / ExtractException / ExtractHttp）、`bili`（BiliApi / BiliParser / BiliHttp / Wbi 核心）、`kernel.api`（ExtractorKernel / KernelRuntime / KernelApi） |
+| `:kernel` | 全部解析器实现，发布包名 `com.saki.videocut.kernel.impl`；入口 `DownloadKernelImpl : ExtractorKernel`；版本在 `kernel/version.properties` |
+| `:kernel-pack` | 仅把 `:kernel` 打成可独立签名 / 加载的 APK，不带共享 API 与第三方库 |
+| `:app` | 依赖 `:kernel-api` + `:kernel`（内置版，离线兜底）；`app/src/main/java/com/saki/videocut/kernelhost/` 负责更新、校验、加载与回退 |
+
+## 版本与兼容
+
+- 内核 versionCode / versionName / apiVersion / minAppVersionCode 在 `kernel/version.properties`；`apiVersion` 与 `KernelApi.API_VERSION` 必须相等，`minAppVersionCode` 不能高于 App 的 versionCode。
+- 更新版本必须高于 max(内置 versionCode, 当前生效 versionCode, 已下载 pending versionCode)。
+- App 升级后，若内置内核 versionCode ≥ 更新内核 versionCode，自动丢弃更新并回退内置。
+
+## 更新与校验
+
+- 清单 `kernel.json`（固定 tag Release）：
+  `schema, channel, versionName, versionCode, apiVersion, minAppVersionCode, assetName, size, sha256, publishedAt, changelog`。
+- 通道固定标签：`download-kernel-stable` / `download-kernel-preview`，Release 标 prerelease，不影响 App 的 `releases/latest`。
+- 获取顺序：App 更新源偏好为「国内镜像」时先镜像（ghfast.top + GitHub Release URL）再直连；为「GitHub 直连 / OSS」时先直连再镜像。内核不走 OSS。
+- 下载后校验：文件大小、SHA-256、APK 签名证书 SHA-256（App 内置 pin `KernelConfig.CERT_SHA256`）、加载后版本号与清单一致。
+- 自动检查：默认开启，启动时若距上次成功检查 ≥ 24 小时且处于不计费网络（Wi‑Fi）则静默检查并下载到 pending，下次冷启动生效。
+- 手动检查 / 「更新内核后重试」：任意网络；下载校验成功且当前无任务时立即激活，否则提示下次启动生效。
+- 恢复内置：立即切回内置并清理已下载的更新；启动时发现坏包 / 校验失败会自动回退并记录 warning。
+- 加载失败（LinkageError、类缺失、类型不符等）也回退内置，不阻塞解析。
+
+## 签名密钥（重要）
+
+- 内核单独签名：`/root/work/_apps/_keystore/pocketkit-kernel.jks`（alias `saki-kernel`，PKCS12），口令 `pocketkit-kernel.txt`，均已 600；ECS 备份 `/root/work/_apps/_keystore/`。
+- 证书 SHA-256 已写入 `KernelConfig.CERT_SHA256`。**换密钥必须发新版 App 同步更新 pin**；密钥丢失则已安装用户无法接收新内核，只能发新版 App 换 pin。
+- 签名工具：`java -jar /root/tools/apksigner.jar`（build-tools 37.0.0），v1+v2+v3（minSdk 24）。
+- 发布：`tools/publish_kernel.py` 会核对签名证书与 App pin 一致后才上传。
+
+## 发布流程
+
+1. 改解析器 / `kernel/version.properties`（versionCode +1，必要时 versionName）。
+2. 提交并推送分支，等 CI 绿。
+3. 打内核 tag：稳定 `kernel-v<versionName>`，预览 `kernel-preview-v<versionName>`（或手动在 Actions 里跑 `Kernel APK` 并选 channel）。
+4. kernel.yml 构建 `:kernel-pack:assembleRelease`，把未签名 APK `saki-kernel-<versionCode>-unsigned.apk` 挂到对应固定 tag 的 prerelease。
+5. 本地（手机）：
+   ```bash
+   TOK=$(GITHUB_APP_ID=6079614 GITHUB_APP_KEY=/root/.github_app/private-key.pem \
+       python3 /root/tools/gh_app_token.py --owner cysakiovo)
+   GITHUB_TOKEN=$TOK python3 tools/publish_kernel.py --channel stable --notes '修复 …'
+   ```
+   脚本会下载未签名包、签名、核对证书、生成 kernel.json，并上传签名 APK + `kernel.json`（唯一命名 APK 防缓存，最后替换清单；同名旧资产会被删除）。
+6. 核对：Release 页有 `saki-kernel-<code>.apk` 与 `kernel.json`，且仍为 prerelease；在 App 设置 → 更新 → 下载解析内核 点检查更新验证。
+
+## App 侧入口
+
+- 设置 → 更新 → 下载解析内核：当前 / 内置 / 待生效版本、检查更新、自动检查开关、稳定 / 预览通道、恢复内置按钮、状态与错误行。
+- 解析 / 取流失败后节流查一次内核；有新版本时错误弹窗出现「更新内核后重试」。
+- 代码：`kernelhost/KernelConfig.kt`（通道、URL、pin）、`KernelManifest.kt`（清单解析与规则）、`KernelUpdater.kt`（下载校验）、`KernelLoader.kt`（DEX 加载与签名校验）、`KernelStore.kt`、`ExtractorKernelHost.kt`（生命周期）。
+
+## 不在内核里的东西
+
+直播源解析（`live` 包）、B 站扫码 / 字幕 / 评论、下载传输层（OkHttp / HLS / Media3 / 合并）、应用更新本身仍随 App 发布。本期内核不处理签名媒体 URL 过期后的自动重新解析。

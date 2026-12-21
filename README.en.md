@@ -61,6 +61,7 @@ The order is fixed: Video → Files → Live → Images. Switching modes does no
 9. **Customizable look**: solid / gradient / custom image backgrounds, theme and accent colors, dark mode, immersive full screen, bottom navigation or a collapsible sidebar.
 10. **In-app updates**: three sources (domestic mirror / GitHub direct / Aliyun OSS fallback), resumable downloads, SHA-256 verification.
 11. **English / Japanese UI**: switch the interface language in Settings (follow system / 简体中文 / English / 日本語); a few developer-facing texts such as parser error details remain in Chinese.
+12. **Updatable download parser kernel**: the 20 platform parsers plus the generic / WebView fallbacks form a separate kernel. Update it from Settings manually or automatically from GitHub Releases (stable / preview channels), or use "Update kernel and retry" after a parse failure. Packages are checked by SHA-256, signing certificate and API compatibility, with automatic fallback to the built-in kernel.
 
 Editing, interpolation and upscaling always export to a new file; the original video is never modified or deleted.
 
@@ -225,10 +226,11 @@ A: The native inference layer (ncnn + RIFE / Real-ESRGAN) only ships prebuilt ar
 
 | Path | Contents |
 | --- | --- |
-| `app/src/main/java/com/saki/videocut/` | Kotlin sources: `model` data models, `data` local storage, `bili` Bilibili specifics, `extract` 20 platform parsers, `media` download/merge and editing, `enhance` frame interpolation and upscaling, `update` in-app updates, `util` error classification / diagnostics export / locale, `ui` Compose screens and components |
+| `app/src/main/java/com/saki/videocut/` | Kotlin sources: `model` data models, `data` local storage, `bili` Bilibili specifics, `media` download/merge and editing, `enhance` frame interpolation and upscaling, `update` in-app updates, `kernelhost` download parser kernel updater and loader, `util` error classification / diagnostics export / locale, `ui` Compose screens and components |
 
 | `app/src/main/java/com/saki/videocut/filemode/` `live/` `photo/` | Files / live / images mode UI and logic (FileModeHost / LiveModeHost / BatchScreen, etc.) |
 | `app/src/main/java/com/saki/videocut/splash/` `egg/` | Splash lines (SplashGate / SplashLinePicker) and the title tap easter egg (EasterEggs / EggLines / EggScene) |
+| `kernel-api/` `kernel/` `kernel-pack/` | Download parser kernel: shared API / models (kernel-api), 20 platform parsers plus generic / WebView fallbacks (kernel), standalone APK packaging (kernel-pack) |
 
 | `app/src/main/cpp/` | Native inference layer (CMake + ncnn + RIFE / Real-ESRGAN JNI) |
 | `app/src/main/res/` | Resources; strings are split per module in `values*/strings_*.xml` (Simplified Chinese / English / Japanese / Traditional Chinese) |
