@@ -65,7 +65,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon 2>&1 | tee build.log
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon 2>&1 | tee build.log
           CODE=$?
           echo "GRADLE_EXIT=$CODE" | tee -a build.log
           exit $CODE
@@ -88,7 +88,7 @@ jobs:
           }
           EOF
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --no-daemon \
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon \
             --init-script "$RUNNER_TEMP/official-repos.init.gradle" 2>&1 | tee -a build.log
 
       # release 未配置签名（CI 没有 keystore），assembleRelease 只跑 R8 产出未签名 APK 与 mapping.txt

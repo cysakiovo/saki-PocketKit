@@ -42,7 +42,9 @@ object KernelConfig {
     /** 内核 V1 不走 OSS：镜像 / 直连互为兜底。 */
     fun chainFor(preferred: UpdateSource): List<UpdateSource> = when (preferred) {
         UpdateSource.DIRECT -> listOf(UpdateSource.DIRECT, UpdateSource.MIRROR)
-        UpdateSource.MIRROR, UpdateSource.OSS -> listOf(UpdateSource.MIRROR, UpdateSource.DIRECT)
+        UpdateSource.MIRROR -> listOf(UpdateSource.MIRROR, UpdateSource.DIRECT)
+        // OSS 不存内核，按「仓库优先」回落：直连 → 镜像
+        UpdateSource.OSS -> listOf(UpdateSource.DIRECT, UpdateSource.MIRROR)
     }
 
     fun manifestUrl(channel: KernelChannel, source: UpdateSource): String =

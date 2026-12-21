@@ -68,7 +68,7 @@ class SessdataScopeTest {
             "com/saki/videocut/kernel/impl/extract/WebViewExtractor.kt",
             "com/saki/videocut/kernel/impl/extract/WebViewSniffer.kt"
         )
-        val roots = listOf("kernel/src/main/java", "src/main/java", "app/src/main/java", "../app/src/main/java")
+        val roots = listOf("kernel/src/main/java", "../kernel/src/main/java", "src/main/java", "app/src/main/java", "../app/src/main/java")
         val found = mutableListOf<File>()
         for (root in roots) {
             for (r in rel) {

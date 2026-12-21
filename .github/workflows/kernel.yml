@@ -73,7 +73,7 @@ jobs:
           "$sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: 构建内核（单测 + 打包 APK）
-        run: ./gradlew :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon
+        run: ./gradlew :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon
 
       - name: 准备待签名资产
         run: |
