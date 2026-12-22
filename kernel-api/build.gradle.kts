@@ -26,7 +26,7 @@ dependencies {
     api("com.google.code.gson:gson:2.11.0")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     // VideoModels 的 @Immutable 只是给 Compose 编译器的稳定性标记；运行时由 app 提供
-    compileOnly(platform("androidx.compose:compose-bom:2024.10.01"))
+    compileOnly(platform("androidx.compose:compose-bom:2026.12.00"))
     compileOnly("androidx.compose.runtime:runtime")
     testImplementation("junit:junit:4.13.2")
 }
