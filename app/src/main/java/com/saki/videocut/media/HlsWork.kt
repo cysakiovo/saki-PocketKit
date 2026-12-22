@@ -102,7 +102,7 @@ class HlsTrackWork(private val root: File, private val track: String) {
     fun prepare(fingerprint: String, totalSegments: Int): Boolean {
         this.totalSegments = totalSegments
         val expected = HlsWork.manifestText(track, fingerprint, totalSegments)
-        val manifest = File(dir, MANIFEST)
+        val manifest = File(dir, HlsWork.MANIFEST)
         val same = manifest.isFile && runCatching { manifest.readText() }.getOrNull() == expected
         if (same) {
             dir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
@@ -180,7 +180,7 @@ class HlsTrackWork(private val root: File, private val track: String) {
         out.parentFile?.mkdirs()
         try {
             FileOutputStream(out).use { sink ->
-                val init = File(dir, INIT)
+                val init = File(dir, HlsWork.INIT)
                 if (init.isFile) {
                     checkActive()
                     init.inputStream().use { it.copyTo(sink) }
