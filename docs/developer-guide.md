@@ -57,7 +57,7 @@
 | `extract/` | 平台解析：20 个专用解析器 + 通用网页 + WebView 兜底 + 不支持平台提示 | `Registry.kt`、`ExtractorHub.kt`、`Extractor.kt`、`ExtractHttp.kt`、`MediaProbe.kt`、`GenericExtractor.kt`、`WebViewExtractor.kt`、`WebViewSniffer.kt`、`UnsupportedExtractor.kt`、各平台 `*Extractor.kt` |
 | `media/` | 下载合并、剪辑导出、截帧、完整性检查 | `HlsDownloader.kt`、`Muxer.kt`、`VideoEditor.kt`、`EditSpec.kt`、`FrameGrabber.kt`、`MediaIntegrity.kt`、`LocalVideoInfo.kt` |
 | `enhance/` | 补帧 / 超分管线与前台服务 | `EnhanceService.kt`、`EnhancePipelineImpl.kt`、`EnhanceNative.kt`、`VideoDecoder.kt`、`VideoEncoder.kt`、`ModelInstaller.kt`、`EnhanceConcurrency.kt`、`EnhanceGuard.kt`、`EnhanceWakeLock.kt`、`EnhanceTuning.kt`、`EnhanceTypes.kt`、`EnhanceException.kt`、`SceneDetector.kt`、`PixelConvert.kt`、`ForegroundTypes.kt` |
-| `update/` | 应用内更新（三源、SHA-256 校验、断点续传） | `UpdateManager.kt`、`UpdateConfig.kt`、`UpdateModels.kt` |
+| `update/` | 应用内更新（三源、签名清单验签、APK 签名证书/轮换校验、SHA-256、断点续传） | `UpdateManager.kt`、`UpdateConfig.kt`、`UpdateModels.kt`、`UpdateManifest.kt` |
 | `util/` | 报错归类、诊断导出、语言、缓存 | `ErrorCatalog.kt`、`DiagnosticsShare.kt`、`DiagnosticsCollector.kt`、`LocaleManager.kt`、`CacheCleaner.kt` |
 | `ui/` | Compose 页面与组件 | 见下表 |
 
@@ -88,7 +88,8 @@
 | `app/src/main/res/drawable/ic_launcher_*.xml` + `mipmap-*` | 启动图标：前景/单色层为矢量（口袋 + 三色工具条），背景为炭黑渐变，`mipmap-*dpi` 为旧系统 PNG，`mipmap-anydpi-v26` 自适应图标；旧蓝紫插画图标已退役 |
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB） |
 | `app/src/main/cpp/` | 原生推理层：`enhance_jni.cpp`（JNI 桥）、`enhance_core.*`、`realesrgan.*`、`enhance_host_test.cpp` / `enhance_golden_test.cpp`（主机测试）、`testdata/`、`CMakeLists.txt`、`gen_shader_header.cmake`、`third_party/ncnn/`（预编译静态库） |
-| `app/src/test/` | JVM 单测（`extract` / `media` / `bili` / `data` / `util`）与离线样本 `resources/<平台>/` |
+| `app/src/test/` | JVM 单测（`extract` / `media` / `bili` / `data` / `util` / `filemode/download` / `update`）与离线样本 `resources/<平台>/` |
+| `app/src/androidTest/` | 真机仪器测试（启动冒烟、冲突弹窗、共享设置校验），产物由 CI 构建后经 ADB 在 OPPO K12 执行 |
 
 ### tools/ 与 .github/
 
@@ -97,21 +98,25 @@
 | `tools/setup_env.sh` | 安装 JDK 17 + Gradle 8.9 + Android SDK 35 |
 | `tools/build.sh` | 构建 APK 到 `dist/`（debug / release） |
 | `tools/typecheck.sh` | 纯 JVM 快速类型检查（不碰 gradle build 目录） |
-| `tools/publish_github.py` / `tools/publish_oss.py` | 生成 version.json 并发布 GitHub Release / 阿里云 OSS |
+| `tools/update_manifest.py` | 生成并离线签名 schema 2 更新清单（`version.json`），三个发布脚本共用 |
+| `tools/publish_github.py` / `tools/publish_oss.py` | 调用统一签名工具生成 version.json 并发布 GitHub Release / 阿里云 OSS |
 | `tools/publish_update_server.sh` / `tools/gh_app_token.py` / `tools/build_env.sh` | 发布入口、GitHub App 取 token、环境变量 |
+| `tools/ci_artifacts.py` | 只读获取 Actions 运行列表 / 日志 / artifact（不再回推 ci-logs / ci-artifacts 分支） |
 | `tools/install-to-phone.sh` | adb 安装到手机 |
 | `tools/check_r8_mapping.py` / `tools/verify_binaries.sh` | 映射检查、入库二进制 SHA-256 校验（清单 `docs/binaries.sha256`） |
 | `tools/native-host/` | 原生层主机测试：`build_ncnn.sh`、`check_isa.sh`、`gen_golden.sh`、`ppm2png.py`、`run_host_test.sh` |
-| `.github/workflows/ci.yml` / `native-host.yml` | CI 与原生主机测试 |
+| `.github/workflows/ci.yml` / `release.yml` / `native-host.yml` | 分支 CI（只读权限、上传 artifacts）、tag 签名发布、原生主机测试 |
 | `.github/dependabot.yml` / `.github/ISSUE_TEMPLATE/` | 依赖更新、Issue 模板 |
 
 ## 构建
 
 ```bash
 bash tools/setup_env.sh     # 首次
-bash tools/build.sh          # 产物 dist/saki-PocketKit-<版本>-debug.apk
+bash tools/build.sh          # 本地调试产物 dist/saki-PocketKit-<版本>-debug.apk
 bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
 ```
+
+> 正式对外发布只接受 GitHub Actions `Release APK` workflow 在 `v*` tag 上产出的签名 release 包；docs 里本地构建命令仅用于开发验证。本手机环境禁止本地 Gradle 构建，统一推送由 CI 编译。
 
 - `tools/build.sh [debug|release] [额外 gradle 参数...]` 会先 `source tools/build_env.sh`，产物复制到 `dist/`（文件名带版本号）。
 - release 缺签名配置时打印提示并 `exit 2`。
@@ -209,7 +214,7 @@ OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.
 ### 签名与版本号
 
 - release 签名：`local.properties` 里填 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword`，或用环境变量 `SAKI_KEYSTORE_PATH` / `SAKI_KEYSTORE_PASSWORD` / `SAKI_KEY_ALIAS` / `SAKI_KEY_PASSWORD`。keystore 与密码文件已在 `.gitignore` 里，不会进仓库。
-- 版本号：`app/build.gradle.kts` 的 `versionName`（当前 `"1.8.0"`）与 `versionCode`（当前 `19`）同步递增。
+- 版本号：`app/build.gradle.kts` 的 `versionName`（当前 `"2.1.3"` / versionCode `9`；正式切换见 [release-process.md](release-process.md)）同步递增。
 
 ### 旧更新通道（1.0.0 起退役，仅作历史参考）
 

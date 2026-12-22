@@ -20,6 +20,19 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * 增强输出分辨率上限：按「长边 / 短边」判断，不把宽高写死在横屏方向。
+ * 横屏 4K（3840x2160）与竖屏 4K（2160x3840）都允许；4096x2160、2160x4096 等超长边拒绝。
+ */
+internal const val MAX_OUT_LONG_SIDE = 3840
+internal const val MAX_OUT_SHORT_SIDE = 2160
+
+/** 输出尺寸（宽 x 高）是否在上限内；宽高任一非法直接拒绝。 */
+internal fun fitsOutputFrameLimit(width: Int, height: Int): Boolean {
+    if (width <= 0 || height <= 0) return false
+    return max(width, height) <= MAX_OUT_LONG_SIDE && min(width, height) <= MAX_OUT_SHORT_SIDE
+}
+
+/**
  * 增强管线实现：解码 -> （超分）-> （补帧）-> 编码，单线程顺序执行。
  *
  * 全程只持有相邻两源帧 + 一个输出帧，direct ByteBuffer 预分配并复用。
@@ -345,8 +358,12 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
         val work = workSize(rotW, rotH, scale)
         val workW = work.first
         val workH = work.second
-        if (workW > MAX_OUT_WIDTH || workH > MAX_OUT_HEIGHT) {
-            throw EnhanceException("输出分辨率超过 4K 上限：" + workW + "x" + workH)
+        // 竖屏视频也要放行：按长边/短边判断（2160x3840 是竖屏 4K，不应被 3840x2160 的写死方向误杀）
+        if (!fitsOutputFrameLimit(workW, workH)) {
+            throw EnhanceException(
+                "输出分辨率超过 4K 上限：" + workW + "x" + workH +
+                    "（要求长边 ≤ " + MAX_OUT_LONG_SIDE + "、短边 ≤ " + MAX_OUT_SHORT_SIDE + "）"
+            )
         }
         // 原生内存预算守卫：超分会额外分配 4x 的整图 u8 中间缓冲（1080p 约 99.5MB）外加 ncnn blob，
         // 补帧会分配三张 padded 帧；超预算时在 native 层 std::bad_alloc / SIGSEGV，Kotlin catch 不住，
@@ -801,8 +818,6 @@ class EnhancePipelineImpl(private val context: Context) : EnhancePipeline {
         const val DEFAULT_BITRATE = 2_000_000L
         const val MIN_BITRATE = 1_000_000L
         const val MAX_BITRATE = 40_000_000L
-        const val MAX_OUT_WIDTH = 3840
-        const val MAX_OUT_HEIGHT = 2160
         const val T_EPSILON = 0.02f
         const val DENOISE_WEIGHT = 0.75f
         const val THERMAL_SLOW_MS = 150L

@@ -41,3 +41,6 @@ out/
 
 # 固定调试签名，随仓库提交以保证任意机器构建的 debug/beta 包签名一致（DECISIONS D-50）
 !ci/debug.keystore
+
+# 离线签名的发布产物（不入库）
+dist-release/

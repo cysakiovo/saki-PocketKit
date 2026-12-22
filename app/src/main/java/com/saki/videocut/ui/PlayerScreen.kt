@@ -83,6 +83,8 @@ import com.saki.videocut.UiState
 import com.saki.videocut.media.LocalFileInfo
 import com.saki.videocut.media.LocalMediaInfo
 import com.saki.videocut.media.LocalVideoInfo
+import com.saki.videocut.media.buildPlayer
+import com.saki.videocut.media.rememberPlayerLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -97,7 +99,8 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
     var fullscreen by remember(source) { mutableStateOf(false) }
 
     val player = remember(source) {
-        ExoPlayer.Builder(context).build().apply {
+        // 统一走 PlayerSupport：音频属性（媒体/电影）+ 音频焦点 + 耳机拔出自动暂停
+        buildPlayer(context).apply {
             addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
                     error = ErrorCatalog.fromThrowable(
@@ -110,6 +113,9 @@ fun PlayerScreen(source: PlaySource, state: UiState, vm: AppViewModel) {
             })
         }
     }
+
+    // 切后台自动暂停、回前台仅恢复「自动暂停」；用户手动暂停不自动恢复
+    rememberPlayerLifecycle(player)
 
     // 媒体源构建 + prepare 挪到首帧之后：原来写在 composition 的 remember 里同步跑，
     // 进入播放页的第一帧要等它做完才出，转场会明显卡一下。

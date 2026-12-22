@@ -50,13 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import com.saki.videocut.AppViewModel
 import com.saki.videocut.R
 import com.saki.videocut.FileKind
 import com.saki.videocut.UiState
 import com.saki.videocut.media.EditSpec
 import com.saki.videocut.media.FrameGrabber
+import com.saki.videocut.media.buildPlayer
+import com.saki.videocut.media.rememberPlayerLifecycle
 import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.max
@@ -147,12 +148,15 @@ fun EditorScreen(file: File, state: UiState, vm: AppViewModel) {
     }
 
     val player = remember(file) {
-        ExoPlayer.Builder(context).build().apply {
+        // 统一走 PlayerSupport：音频属性（媒体/电影）+ 音频焦点 + 耳机拔出自动暂停
+        buildPlayer(context).apply {
             setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
             prepare()
             playWhenReady = false
         }
     }
+    // 编辑器默认暂停起播：没在播时切后台不记自动暂停，回前台也不会自己播起来
+    rememberPlayerLifecycle(player)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {

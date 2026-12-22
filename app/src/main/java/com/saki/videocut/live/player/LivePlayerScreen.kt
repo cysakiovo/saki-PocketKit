@@ -80,6 +80,8 @@ import com.saki.videocut.R
 import com.saki.videocut.live.LiveRoom
 import com.saki.videocut.live.LiveStream
 import com.saki.videocut.live.info.LiveInfoPanel
+import com.saki.videocut.media.buildPlayer
+import com.saki.videocut.media.rememberPlayerLifecycle
 import kotlinx.coroutines.delay
 
 /**
@@ -113,6 +115,8 @@ fun LivePlayerScreen(
     var retryToken by remember { mutableIntStateOf(0) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var buffering by remember { mutableStateOf(true) }
+    // 播放按钮状态提升到这里：生命周期自动暂停 / 恢复时也要同步图标（旧实现藏在子 Composable 里无法同步）
+    var playing by remember { mutableStateOf(true) }
 
     // 竖屏才显示下半部信息区；横屏 / 全屏时保持原来的整屏播放器
     val configuration = LocalConfiguration.current
@@ -134,7 +138,17 @@ fun LivePlayerScreen(
         }
     }
 
-    val exoPlayer = remember { ExoPlayer.Builder(context).build() }
+    val exoPlayer = remember { buildPlayer(context) }
+    // 切后台自动暂停、回前台仅恢复「自动暂停」；自动暂停/恢复时同步 playing，用户手动暂停不会被恢复
+    val lifecycleGate = rememberPlayerLifecycle(exoPlayer) { playing = it }
+
+    // 用户手动播放/暂停：同步按钮状态并通知生命周期策略，避免手动暂停后被 ON_START 自动恢复
+    val onTogglePlay: () -> Unit = {
+        val next = !playing
+        playing = next
+        exoPlayer.playWhenReady = next
+        lifecycleGate.onUserPlayWhenReady(next)
+    }
 
     BackHandler(enabled = true) { onClose() }
 
@@ -155,6 +169,12 @@ fun LivePlayerScreen(
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) errorRes = null
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // 同步真实播放意图：生命周期自动暂停、耳机拔出 / 音频焦点丢失等 ExoPlayer 自行暂停时，
+                // 自绘的播放/暂停按钮图标也能跟着变（仍在播时 playing 保持 true）
+                playing = playWhenReady
             }
 
             override fun onPlayerError(e: PlaybackException) {
@@ -180,6 +200,7 @@ fun LivePlayerScreen(
             exoPlayer.setMediaSource(buildMediaSource(context, stream))
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
+            playing = true
         }.isSuccess
         if (!started) {
             errorRes = R.string.live_player_error
@@ -207,6 +228,8 @@ fun LivePlayerScreen(
                         room = room,
                         streams = streams,
                         selectedIndex = index,
+                        playing = playing,
+                        onTogglePlay = onTogglePlay,
                         buffering = buffering,
                         errorRes = errorRes,
                         onRetry = {
@@ -252,6 +275,8 @@ fun LivePlayerScreen(
                     room = room,
                     streams = streams,
                     selectedIndex = index,
+                    playing = playing,
+                    onTogglePlay = onTogglePlay,
                     buffering = buffering,
                     errorRes = errorRes,
                     onRetry = {
@@ -285,6 +310,8 @@ private fun LivePlayerSurface(
     room: LiveRoom,
     streams: List<LiveStream>,
     selectedIndex: Int,
+    playing: Boolean,
+    onTogglePlay: () -> Unit,
     buffering: Boolean,
     errorRes: Int?,
     onRetry: () -> Unit,
@@ -295,9 +322,6 @@ private fun LivePlayerSurface(
     onToggleFullscreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var playing by remember(exoPlayer) { mutableStateOf(true) }
-    // 切换线路时重新起播，播放/暂停图标跟着回到「播放中」
-    LaunchedEffect(selectedIndex) { playing = true }
     // 横屏（独占全屏）默认不显示顶栏/清晰度/控制条：点一下画面才出现，2.6 秒后自动收起
     var chromeVisible by remember { mutableStateOf(true) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -371,10 +395,7 @@ private fun LivePlayerSurface(
             PlayerControlBar(
                 playing = playing,
                 isFullscreen = isFullscreen,
-                onTogglePlay = {
-                    playing = !playing
-                    exoPlayer.playWhenReady = playing
-                },
+                onTogglePlay = onTogglePlay,
                 onToggleFullscreen = onToggleFullscreen,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)

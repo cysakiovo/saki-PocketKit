@@ -121,6 +121,46 @@ class EnhanceGuardTest {
         assertFalse(fitsUpscaleBudget(1000, (pixels / 1000L).toInt() + 1000, 2f, budget))
     }
 
+    // ---------- 输出分辨率上限（长边 / 短边） ----------
+
+    @Test
+    fun outputFrameLimitAcceptsPortraitAndLandscape4k() {
+        // 1080x1920 ×1.5 = 1620x2880：竖屏 2.7K，通过
+        assertTrue(fitsOutputFrameLimit(1620, 2880))
+        // 1080x1920 ×2 = 2160x3840：竖屏 4K（长边 3840、短边 2160），与横屏 4K 同等放行
+        assertTrue(fitsOutputFrameLimit(2160, 3840))
+        // 横屏 4K 通过
+        assertTrue(fitsOutputFrameLimit(3840, 2160))
+        // 未超限的常见竖屏 / 横屏
+        assertTrue(fitsOutputFrameLimit(1080, 1920))
+        assertTrue(fitsOutputFrameLimit(1920, 1080))
+    }
+
+    @Test
+    fun outputFrameLimitRejectsOverLongOrOverWide() {
+        // 长边超过 3840
+        assertFalse(fitsOutputFrameLimit(4096, 2160))
+        assertFalse(fitsOutputFrameLimit(2160, 4096))
+        assertFalse(fitsOutputFrameLimit(3841, 2160))
+        assertFalse(fitsOutputFrameLimit(2160, 3841))
+        // 短边超过 2160
+        assertFalse(fitsOutputFrameLimit(3840, 2161))
+        assertFalse(fitsOutputFrameLimit(2161, 3840))
+        // 非法尺寸
+        assertFalse(fitsOutputFrameLimit(0, 1080))
+        assertFalse(fitsOutputFrameLimit(1080, 0))
+        assertFalse(fitsOutputFrameLimit(-1, -1))
+    }
+
+    @Test
+    fun outputFrameLimitMatchesWorkSizeOfUpscale() {
+        // 与 workSize 的 round(v*scale) 偶数对齐结果一致：1080x1920 ×1.5 / ×2
+        assertTrue(fitsOutputFrameLimit(1620, 2880)) // 1080*1.5 / 1920*1.5
+        assertTrue(fitsOutputFrameLimit(2160, 3840)) // 1080*2 / 1920*2
+        // 1080x1920 ×2.5 会到 2700x4800，应拒绝
+        assertFalse(fitsOutputFrameLimit(2700, 4800))
+    }
+
     // ---------- 奇数尺寸补齐 ----------
 
     @Test

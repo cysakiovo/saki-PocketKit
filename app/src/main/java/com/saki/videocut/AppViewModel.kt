@@ -29,6 +29,7 @@ import com.saki.videocut.data.MediaStoreSaver
 import com.saki.videocut.media.EditSpec
 import com.saki.videocut.media.FrameGrabber
 import com.saki.videocut.media.HlsDownloader
+import com.saki.videocut.media.HlsWork
 import com.saki.videocut.media.Muxer
 import com.saki.videocut.media.LocalVideoInfo
 import com.saki.videocut.media.VideoEditor
@@ -41,6 +42,8 @@ import com.saki.videocut.util.LocaleManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +57,7 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.security.MessageDigest
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
@@ -96,6 +100,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 private const val KERNEL_AUTO_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
+private const val TEMP_STALE_MS = 24L * 60 * 60 * 1000
+private const val HLS_WORK_KEEP_MS = 7L * 24 * 60 * 60 * 1000
 
 fun EditSpec.isDefault(): Boolean =
     startMs < 0 && endMs < 0 && cropAspect == 0f && rotateDegrees == 0 && !flipHorizontal &&
@@ -172,6 +178,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // 启动时清理旧的更新安装包（保留最近一个 .part 供断点续传）
             UpdateManager.attach(application)
             UpdateManager.cleanupOldApks(application)
+            cleanupStaleDownloadTemps()
             // 读出用户上次选的更新源（默认国内镜像）；检查 / 下载都按它回落
             val preferredSource = UpdateManager.preferredSource(application)
             upd {
@@ -260,10 +267,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         dialogOnError: Boolean,
         block: suspend () -> Unit
     ) {
-        job?.cancel()
+        // 旧任务先取消并等它彻底收尾，再启动新任务：避免旧协程迟到的 catch 把新任务进度/提示清掉。
+        val previous = job
+        previous?.cancel()
         // 记下发起页面：点悬浮窗恢复时回到这里
         taskOrigin = _state.value.screen
         job = viewModelScope.launch {
+            previous?.cancelAndJoin()
             upd { it.copy(task = TaskProgress(label, kind = kind), taskMinimized = false) }
             try {
                 block()
@@ -704,22 +714,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val isHls = stream.container == "m3u8" ||
                 direct.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
             if (isHls) {
-                // HLS 分支在媒体模块修复后由负责人接入新的 HlsDownloader API；这里保持旧调用直至接入完成。
-                val tmp = temp.resolve(out.nameWithoutExtension + ".hls")
-                val res = HlsDownloader.download(direct, tmp, streamHeaders) { p -> report(p) }
-                if (res.fragmentedMp4) {
-                    res.file.copyTo(out, overwrite = true)
-                } else {
-                    upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
-                    try {
-                        Muxer.remux(res.file, out) { p -> report(p) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        res.file.copyTo(out, overwrite = true)
+                // HlsDownloader 内部完成解密、独立音轨合并和转封装，返回可直接播放的 MP4；
+                // 临时目标按「视频/分P/清晰度」稳定散列，失败后重试才能命中同一个续传工作目录。
+                val hlsTmp = temp.resolve("hls_" + stableHlsKey(info, pageIndex, stream) + ".mp4")
+                try {
+                    val res = HlsDownloader.download(direct, hlsTmp, streamHeaders) { p -> report(p) }
+                    publishTempFile(res.file, out)
+                } catch (e: CancellationException) {
+                    // 用户明确取消：清理续传目录与未完成的输出，不留残片
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        runCatching { HlsDownloader.cleanupWork(hlsTmp) }
+                        hlsTmp.delete()
                     }
+                    throw e
+                } catch (e: Throwable) {
+                    // 网络/转封装失败：保留分段工作目录供同一视频重试续传；半成品 MP4 不留在 temp
+                    hlsTmp.delete()
+                    throw e
                 }
-                res.file.delete()
             } else {
                 val isFlv = direct.substringBefore('?').endsWith(".flv", ignoreCase = true)
                 if (isFlv) {
@@ -782,6 +794,47 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         } catch (t: Throwable) {
             stage.delete()
             throw t
+        }
+    }
+
+    /** HLS 续传的稳定 key：只由视频身份、分P与流档位决定；标题/文件名变化不影响已完成分片 */
+    private fun stableHlsKey(info: VideoInfo, pageIndex: Int, stream: MediaStream): String {
+        val page = info.pages.getOrNull(pageIndex)
+        val raw = listOf(
+            info.platform.id,
+            info.sourceId,
+            info.bvid,
+            info.aid.toString(),
+            page?.stableKey ?: pageIndex.toString(),
+            stream.qualityId.toString(),
+            stream.codecId.toString(),
+            stream.container
+        ).joinToString("|")
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+        return digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * 启动时清理过期的视频临时文件与 HLS 续传目录：
+     * - 普通 temp 文件保留 24 小时，期间同一次会话的失败重试可继续用；
+     * - 过期 HLS 工作目录（7 天无写入）连同对应临时 MP4 一起删除，避免长期占空间。
+     */
+    private suspend fun cleanupStaleDownloadTemps() {
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val temp = LocalStore.temp(ctx)
+            temp.listFiles()?.forEach { f ->
+                val age = now - f.lastModified()
+                if (f.isDirectory && f.name.endsWith(HlsWork.WORK_SUFFIX)) {
+                    if (age > HLS_WORK_KEEP_MS) {
+                        val dest = File(f.parentFile, f.name.removeSuffix(HlsWork.WORK_SUFFIX))
+                        runCatching { HlsDownloader.cleanupWork(dest) }
+                        if (age > HLS_WORK_KEEP_MS) dest.delete()
+                    }
+                } else if (f.isFile && age > TEMP_STALE_MS) {
+                    f.delete()
+                }
+            }
         }
     }
 
