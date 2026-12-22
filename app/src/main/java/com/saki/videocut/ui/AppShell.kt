@@ -312,6 +312,13 @@ fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = tr
             }
             if (state.update.dialogOpen && (onTabPage || state.update.error != null)) UpdateDialog(state, vm)
         }
+        state.taskConflict?.let { conflict ->
+            TaskConflictDialog(
+                conflict = conflict,
+                onConfirm = { vm.confirmTaskConflict() },
+                onDismiss = { vm.dismissTaskConflict() }
+            )
+        }
         state.error?.let { info ->
             ErrorDialog(
                 info = info,

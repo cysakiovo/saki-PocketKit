@@ -31,6 +31,7 @@ import com.saki.videocut.AppViewModel
 import com.saki.videocut.ErrorInfo
 import com.saki.videocut.FEEDBACK_QQ
 import com.saki.videocut.BuildConfig
+import com.saki.videocut.TaskConflict
 import com.saki.videocut.UiState
 import androidx.compose.ui.res.stringResource
 import com.saki.videocut.R
@@ -318,4 +319,17 @@ private fun parseEggScene(info: ErrorInfo): EggScene? {
 
         else -> null
     }
+}
+
+
+/** 新任务与当前下载冲突：确认后才会取消下载，取消则保留下载 */
+@Composable
+fun TaskConflictDialog(conflict: TaskConflict, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.task_conflict_title)) },
+        text = { Text(stringResource(R.string.task_conflict_message, conflict.currentLabel, conflict.newLabel)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.task_conflict_continue)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.task_conflict_keep_download)) } }
+    )
 }

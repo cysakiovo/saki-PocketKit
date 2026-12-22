@@ -23,9 +23,9 @@ val updateScheme: String = ((project.findProperty("update.scheme") as String?) ?
 /**
  * 生成 network_security_config.xml：
  * base-config 一律禁止明文（cleartextTrafficPermitted="false"），
- * 只有 app/cleartext-hosts.txt 里列出的主机（腾讯/搜狐/爱奇艺/优酷的 http 解析接口）
- * 和更新主机（gradle.properties 的 update.host）单独开 domain-config 放行 http。
- * 增删明文主机只改 app/cleartext-hosts.txt，不用动 manifest。
+ * 只有 app/cleartext-hosts.txt 里列出的主机（腾讯/搜狐/爱奇艺/优酷的 http 解析接口、
+ * 直播线路的 http 域名）和更新主机（gradle.properties 的 update.host）单独开 domain-config 放行 http。
+ * `*.example.com` 表示包含子域。清单是唯一来源，不要再在 res/xml 里手写同名配置。
  */
 abstract class GenerateNetworkSecurityConfig : DefaultTask() {
     @get:Input
@@ -45,13 +45,21 @@ abstract class GenerateNetworkSecurityConfig : DefaultTask() {
         val cleartextHosts = cleartextHostsFile.get().asFile.readLines()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
-        val domains = buildList {
-            if (h.isNotEmpty() && h != "update.example.invalid") add(h)
-            addAll(cleartextHosts)
-        }.distinct()
-        val domainConfigs = domains.joinToString("") { d ->
+        // 清单一行一个主机；`*.example.com` 表示包含所有子域（includeSubdomains=true）。
+        // 同一主机既有精确项又有通配项时以「包含子域」为准，避免生成重复 domain。
+        val domains = LinkedHashMap<String, Boolean>()
+        if (h.isNotEmpty() && h != "update.example.invalid") domains[h] = false
+        for (raw in cleartextHosts) {
+            val subdomains = raw.startsWith("*.")
+            val d = if (subdomains) raw.removePrefix("*.") else raw
+            require(d.isNotBlank() && d.none { it.isWhitespace() || it == '/' || it == ':' }) {
+                "cleartext-hosts.txt 非法主机：$raw"
+            }
+            domains[d] = (domains[d] ?: false) || subdomains
+        }
+        val domainConfigs = domains.entries.joinToString("") { (d, subdomains) ->
             "    <domain-config cleartextTrafficPermitted=\"true\">\n" +
-                "        <domain includeSubdomains=\"false\">$d</domain>\n" +
+                "        <domain includeSubdomains=\"$subdomains\">$d</domain>\n" +
                 "    </domain-config>\n"
         }
         val xml = buildString {
@@ -87,8 +95,9 @@ android {
         minSdk = 24
         targetSdk = 35
         // 2.0.0：换安装标识，版本号从 1 重新计（旧包名的 21 不再对齐）。
-        versionCode = 8
-        versionName = "2.1.2"
+        versionCode = 9
+        versionName = "2.1.3"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
@@ -206,6 +215,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -225,5 +235,14 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

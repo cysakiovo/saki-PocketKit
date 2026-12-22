@@ -11,4 +11,8 @@
     <string name="task_float_desc">実行中のタスクを小さな吹き出しに縮めて他の画面を見られます。タップで戻り、長押しで取り消します</string>
     <string name="task_float_snap_title">画面の端に自動吸着</string>
     <string name="task_float_snap_desc">指を離すと近い側の左右の端に張り付きます</string>
+    <string name="task_conflict_title">ダウンロードが進行中です</string>
+    <string name="task_conflict_message">「%1$s」をダウンロード中です。「%2$s」を開始すると現在のダウンロードが中止されます。続行しますか？</string>
+    <string name="task_conflict_continue">続行してダウンロードを中止</string>
+    <string name="task_conflict_keep_download">ダウンロードを続ける</string>
 </resources>

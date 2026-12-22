@@ -10,7 +10,9 @@ import com.saki.videocut.bili.BiliHttp
 import com.saki.videocut.bili.FileDownloader
 import com.saki.videocut.bili.SubtitleApi
 import com.saki.videocut.bili.SubtitleTrack
+import com.saki.videocut.model.MediaStream
 import com.saki.videocut.model.Platform
+import com.saki.videocut.model.PlayResult
 import com.saki.videocut.extract.ExtractException
 import com.saki.videocut.extract.Extractor
 import com.saki.videocut.extract.ExtractorHub
@@ -40,6 +42,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +56,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -111,6 +115,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** 本次解析是否由用户手动指定平台；手动指定时不再自动换解析器 */
     private var forcedPlatform: String = ""
     private var job: Job? = null
+    private var pendingTask: PendingTask? = null
+
+    private class PendingTask(
+        val label: String,
+        val kind: TaskKind,
+        val dialogOnError: Boolean,
+        val block: suspend () -> Unit
+    )
 
     /** 发起当前任务的页面；点后台悬浮窗恢复时回到这里 */
     private var taskOrigin: Screen = Screen.Home
@@ -231,6 +243,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         dialogOnError: Boolean = false,
         block: suspend () -> Unit
     ) {
+        // 下载在跑时不能让新任务静默把它取消（报告 P1：悬浮窗期间点解析/导出/下载会杀掉下载）。
+        // 其他长任务保持原来的“新任务替换旧任务”行为；下载冲突先弹确认，由用户决定。
+        if (job?.isActive == true && _state.value.task?.kind == TaskKind.DOWNLOAD) {
+            pendingTask = PendingTask(label, kind, dialogOnError, block)
+            val current = _state.value.task?.label.orEmpty()
+            upd { it.copy(taskConflict = TaskConflict(current, label)) }
+            return
+        }
+        startTask(label, kind, dialogOnError, block)
+    }
+
+    private fun startTask(
+        label: String,
+        kind: TaskKind,
+        dialogOnError: Boolean,
+        block: suspend () -> Unit
+    ) {
         job?.cancel()
         // 记下发起页面：点悬浮窗恢复时回到这里
         taskOrigin = _state.value.screen
@@ -257,6 +286,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    /** 用户确认“取消当前下载并开始新任务” */
+    fun confirmTaskConflict() {
+        val p = pendingTask ?: run {
+            upd { it.copy(taskConflict = null) }
+            return
+        }
+        pendingTask = null
+        upd { it.copy(taskConflict = null) }
+        startTask(p.label, p.kind, p.dialogOnError, p.block)
+    }
+
+    /** 用户选择保留下载，放弃这次新任务 */
+    fun dismissTaskConflict() {
+        pendingTask = null
+        upd { it.copy(taskConflict = null) }
     }
 
     /** 把长任务缩成后台悬浮窗：进度条收起，回到首页，可以先去逛别的页面 */
@@ -377,39 +423,75 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return Pick(0, ex, ref, info)
     }
 
-    private suspend fun loadPlay() {
-        var r = resolved ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_ref))
-        val st = _state.value
-        var info = st.info ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_info))
-        var page = info.pages.getOrNull(st.pageIndex) ?: info.pages.firstOrNull()
-            ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_pages))
+    /** 解析播放地址的纯数据结果；批量和下载快照都用它，不依赖回调时 UI 的当前页/清晰度 */
+    private data class PlayResolution(
+        val info: VideoInfo,
+        val pageIndex: Int,
+        val play: PlayResult,
+        val quality: Int,
+        val resolved: Resolved,
+        val candidatePos: Int
+    )
+
+    /**
+     * 给定固定的视频信息 / 分P / 解析器快照解析播放地址；失败时只在“自动识别”模式回退到后续解析器。
+     * 不写 UiState，也不改成员 resolved/candidatePos，调用方自行决定是否应用结果。
+     */
+    private suspend fun resolvePlay(
+        sourceInfo: VideoInfo,
+        sourcePageIndex: Int,
+        sourceResolved: Resolved?,
+        sourceCandidatePos: Int,
+        input: String,
+        forced: String,
+        sessdata: String
+    ): PlayResolution {
+        var r = sourceResolved ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_ref))
+        var info = sourceInfo
+        var idx = sourcePageIndex.coerceIn(0, (info.pages.size - 1).coerceAtLeast(0))
+        var page = info.pages.getOrNull(idx) ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_pages))
+        var pos = sourceCandidatePos
         val play = try {
             // SESSDATA 只交给 B 站解析器；其它平台一律 null（见 sessionTokenFor）
-            r.extractor.fetchPlay(r.ref, page, 0, sessionTokenFor(r.extractor.platform, st.sessdata))
+            r.extractor.fetchPlay(r.ref, page, 0, sessionTokenFor(r.extractor.platform, sessdata))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // 当前解析器取不到播放地址：换排在它后面的候选解析器再试一次
-            if (lastInput.isBlank() || forcedPlatform.isNotBlank()) throw e
-            val p = pickExtractor(lastInput, candidatePos + 1)
-            val next = Resolved(p.extractor, p.ref)
-            resolved = next
-            r = next
-            candidatePos = p.pos
+            if (input.isBlank() || forced.isNotBlank()) throw e
+            val p = pickExtractor(input, pos + 1)
+            r = Resolved(p.extractor, p.ref)
+            pos = p.pos
             info = p.info
-            val idx = pageIndexOf(info, p.ref)
+            idx = pageIndexOf(info, p.ref)
             page = info.pages.getOrNull(idx) ?: info.pages.firstOrNull()
                 ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_pages))
-            upd { it.copy(info = info, pageIndex = idx, cover = null) }
             // 换了解析器：token 必须按新解析器的平台重新判定，不能复用上面那份
-            r.extractor.fetchPlay(p.ref, page, 0, sessionTokenFor(p.extractor.platform, st.sessdata))
+            r.extractor.fetchPlay(r.ref, page, 0, sessionTokenFor(r.extractor.platform, sessdata))
         }
         val qn = play.streamFor(0)?.qualityId ?: play.currentQuality
-        upd { it.copy(play = play, selectedQn = qn) }
+        return PlayResolution(info, idx, play, qn, r, pos)
+    }
+
+    private suspend fun loadPlay() {
+        val st = _state.value
+        val info = st.info ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_info))
+        val res = resolvePlay(info, st.pageIndex, resolved, candidatePos, lastInput, forcedPlatform, st.sessdata)
+        resolved = res.resolved
+        candidatePos = res.candidatePos
+        upd {
+            it.copy(
+                info = res.info,
+                pageIndex = res.pageIndex,
+                play = res.play,
+                selectedQn = res.quality,
+                cover = if (res.info != info) null else it.cover
+            )
+        }
         // 播放地址到手后回填刚写的那条历史的视频大小
         backfillHistorySize(
-            info,
-            (play.streamFor(qn) ?: play.streamFor(0))?.estimatedBytes(info.durationSec) ?: 0L
+            res.info,
+            (res.play.streamFor(res.quality) ?: res.play.streamFor(0))?.estimatedBytes(res.info.durationSec) ?: 0L
         )
     }
 
@@ -551,135 +633,202 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- 下载 ----------
 
+    /** 下载参数快照：点击时固定视频、分P和流，之后界面怎么切都不影响这一任务 */
+    private data class DownloadTarget(
+        val info: VideoInfo,
+        val pageIndex: Int,
+        val stream: MediaStream
+    )
+
     fun downloadCurrent() {
-        val stream = currentStream() ?: run {
+        val st = _state.value
+        val info = st.info ?: return
+        val stream = st.play?.streamFor(st.selectedQn) ?: run {
             upd { it.copy(message = errorContext().getString(R.string.error_notify_no_quality)) }
             return
         }
-        launchTask(errorContext().getString(R.string.vm_task_download, stream.label), TaskKind.DOWNLOAD) { doDownloadCurrent() }
+        val target = DownloadTarget(info, st.pageIndex, stream)
+        launchTask(errorContext().getString(R.string.vm_task_download, stream.label), TaskKind.DOWNLOAD) {
+            doDownload(target)
+        }
     }
 
-    /** 下载主体：按当前 state 的分P与清晰度落盘（downloadCurrent / downloadPages 共用） */
-    private suspend fun doDownloadCurrent(quiet: Boolean = false) {
-        val st = _state.value
-        val info = st.info ?: return
-        val stream = currentStream() ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_quality))
-        val page = info.pages.getOrNull(st.pageIndex)
+    /** 下载主体：所有参数来自固定快照，不读之后可能变化的 pageIndex/play/selectedQn */
+    private suspend fun doDownload(target: DownloadTarget, quiet: Boolean = false) {
+        val info = target.info
+        val stream = target.stream
+        val pageIndex = target.pageIndex.coerceIn(0, (info.pages.size - 1).coerceAtLeast(0))
+        val page = info.pages.getOrNull(pageIndex)
         val suffix = if (info.pages.size > 1 && page != null) "_P" + page.page + "_" + page.part else ""
         val fileName = LocalStore.safeName(info.title + suffix, "mp4")
         val duration = page?.durationSec ?: info.durationSec
         val streamHeaders = headersOf(stream.headers)
 
-        run {
-            val out = LocalStore.uniqueFile(LocalStore.downloads(ctx), fileName)
-            if (stream.isDash) {
-                val audioUrl = stream.audioUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_audio_track))
-                val videoUrl = stream.videoUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_track))
-                val tmpV = LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".video.m4s")
-                val tmpA = LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".audio.m4s")
-                val total = stream.estimatedBytes(duration).coerceAtLeast(1L)
-                val doneV = AtomicLong(0)
-                val doneA = AtomicLong(0)
-                try {
-                    coroutineScope {
-                        launch(Dispatchers.IO) {
-                            FileDownloader.download(videoUrl, stream.videoBackupUrls, tmpV, streamHeaders) { d, _ ->
-                                doneV.set(d)
-                                report((doneV.get() + doneA.get()).toFloat() / total)
-                            }
-                        }
-                        launch(Dispatchers.IO) {
-                            FileDownloader.download(audioUrl, stream.audioBackupUrls, tmpA, streamHeaders) { d, _ ->
-                                doneA.set(d)
-                                report((doneV.get() + doneA.get()).toFloat() / total)
-                            }
+        val out = LocalStore.uniqueFile(LocalStore.downloads(ctx), fileName)
+        val temp = LocalStore.temp(ctx)
+        val tag = System.nanoTime().toString()
+        if (stream.isDash) {
+            val audioUrl = stream.audioUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_audio_track))
+            val videoUrl = stream.videoUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_video_track))
+            val tmpV = temp.resolve(out.nameWithoutExtension + ".$tag.video.m4s")
+            val tmpA = temp.resolve(out.nameWithoutExtension + ".$tag.audio.m4s")
+            val merged = temp.resolve(out.nameWithoutExtension + ".$tag.merged.mp4")
+            val total = stream.estimatedBytes(duration).coerceAtLeast(1L)
+            val doneV = AtomicLong(0)
+            val doneA = AtomicLong(0)
+            try {
+                coroutineScope {
+                    launch(Dispatchers.IO) {
+                        FileDownloader.download(videoUrl, stream.videoBackupUrls, tmpV, streamHeaders) { d, _ ->
+                            doneV.set(d)
+                            report((doneV.get() + doneA.get()).toFloat() / total)
                         }
                     }
-                    upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_merge_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
-                    Muxer.mergeVideoAudio(tmpV, tmpA, out) { p -> report(p) }
-                } finally {
-                    tmpV.delete()
-                    tmpA.delete()
+                    launch(Dispatchers.IO) {
+                        FileDownloader.download(audioUrl, stream.audioBackupUrls, tmpA, streamHeaders) { d, _ ->
+                            doneA.set(d)
+                            report((doneV.get() + doneA.get()).toFloat() / total)
+                        }
+                    }
                 }
-            } else {
-                val direct = stream.directUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_download_url))
-                val isHls = stream.container == "m3u8" ||
-                    direct.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
-                if (isHls) {
-                    val tmp = LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".hls")
-                    val res = HlsDownloader.download(direct, tmp, streamHeaders) { p -> report(p) }
-                    if (res.fragmentedMp4) {
-                        res.file.copyTo(out, overwrite = true)
-                    } else {
-                        upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
-                        try {
-                            Muxer.remux(res.file, out) { p -> report(p) }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            res.file.copyTo(out, overwrite = true)
-                        }
-                    }
-                    res.file.delete()
+                upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_merge_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
+                Muxer.mergeVideoAudio(tmpV, tmpA, merged) { p -> report(p) }
+                publishTempFile(merged, out)
+            } finally {
+                tmpV.delete()
+                tmpA.delete()
+                merged.delete()
+            }
+        } else {
+            val direct = stream.directUrl ?: throw ExtractException(errorContext().getString(R.string.vm_err_no_download_url))
+            val isHls = stream.container == "m3u8" ||
+                direct.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+            if (isHls) {
+                // HLS 分支在媒体模块修复后由负责人接入新的 HlsDownloader API；这里保持旧调用直至接入完成。
+                val tmp = temp.resolve(out.nameWithoutExtension + ".hls")
+                val res = HlsDownloader.download(direct, tmp, streamHeaders) { p -> report(p) }
+                if (res.fragmentedMp4) {
+                    res.file.copyTo(out, overwrite = true)
                 } else {
-                    val isFlv = direct.substringBefore('?').endsWith(".flv", ignoreCase = true)
-                    val target = if (isFlv) LocalStore.temp(ctx).resolve(out.nameWithoutExtension + ".flv") else out
-                    FileDownloader.download(direct, stream.directBackupUrls, target, streamHeaders) { d, t ->
-                        report(if (t > 0) d.toFloat() / t else -1f)
+                    upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
+                    try {
+                        Muxer.remux(res.file, out) { p -> report(p) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        res.file.copyTo(out, overwrite = true)
                     }
-                    if (isFlv) {
+                }
+                res.file.delete()
+            } else {
+                val isFlv = direct.substringBefore('?').endsWith(".flv", ignoreCase = true)
+                if (isFlv) {
+                    val tmp = temp.resolve(out.nameWithoutExtension + ".$tag.flv")
+                    val remuxed = temp.resolve(out.nameWithoutExtension + ".$tag.remux.mp4")
+                    try {
+                        FileDownloader.download(direct, stream.directBackupUrls, tmp, streamHeaders) { d, t ->
+                            report(if (t > 0) d.toFloat() / t else -1f)
+                        }
                         upd { it.copy(task = TaskProgress(errorContext().getString(R.string.vm_task_remux_mp4), 0f, kind = TaskKind.DOWNLOAD)) }
-                        Muxer.remux(target, out) { p -> report(p) }
-                        target.delete()
+                        Muxer.remux(tmp, remuxed) { p -> report(p) }
+                        publishTempFile(remuxed, out)
+                    } finally {
+                        tmp.delete()
+                        remuxed.delete()
+                    }
+                } else {
+                    // 直链先写 cache 临时文件，完整下载并通过校验后才原子提交到下载目录，避免半截 .mp4 残留
+                    val tmp = temp.resolve(out.nameWithoutExtension + ".$tag.part")
+                    try {
+                        FileDownloader.download(direct, stream.directBackupUrls, tmp, streamHeaders) { d, t ->
+                            report(if (t > 0) d.toFloat() / t else -1f)
+                        }
+                        publishTempFile(tmp, out)
+                    } finally {
+                        tmp.delete()
                     }
                 }
             }
-            refreshFiles()
-            if (!quiet) upd { it.copy(message = errorContext().getString(R.string.vm_msg_saved, out.name)) }
+        }
+        refreshFiles()
+        if (!quiet) upd { it.copy(message = errorContext().getString(R.string.vm_msg_saved, out.name)) }
+    }
+
+    /**
+     * 把临时文件提交为最终文件：同卷优先 rename；跨卷时先写同目录 staging 再 rename。
+     * 取消可能发生在复制途中（stage 删除、最终文件不出现）；rename 完成后不再挂起。
+     */
+    private suspend fun publishTempFile(src: File, dest: File) {
+        if (!src.isFile) throw IOException("临时文件不存在：" + src.absolutePath)
+        dest.parentFile?.mkdirs()
+        if (src.renameTo(dest)) return
+        val stage = File(dest.parentFile, "." + dest.name + "." + System.nanoTime() + ".part")
+        try {
+            withContext(Dispatchers.IO) {
+                src.inputStream().use { input ->
+                    stage.outputStream().use { output ->
+                        val buf = ByteArray(1 shl 20)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            if (n > 0) output.write(buf, 0, n)
+                        }
+                    }
+                }
+            }
+            if (!stage.renameTo(dest)) throw IOException("无法保存文件：" + dest.absolutePath)
+            src.delete()
+        } catch (t: Throwable) {
+            stage.delete()
+            throw t
         }
     }
 
-    /** 批量下载选中的分P：逐个取播放地址再落盘，单个失败不中断，最后汇总提示 */
+    /** 批量下载选中的分P：开始时固定视频/解析器/清晰度快照，逐个取播放地址再落盘，不写 UI 的 pageIndex/play */
     fun downloadPages(indices: List<Int>) {
-        val info = _state.value.info ?: return
-        val targets = indices.filter { it in info.pages.indices }.distinct().sorted()
+        val st0 = _state.value
+        val info0 = st0.info ?: return
+        val targets = indices.filter { it in info0.pages.indices }.distinct().sorted()
         if (targets.isEmpty()) {
             upd { it.copy(message = errorContext().getString(R.string.vm_msg_select_pages_first)) }
             return
         }
-        if (targets.size == 1 && targets[0] == _state.value.pageIndex) {
+        if (targets.size == 1 && targets[0] == st0.pageIndex) {
             downloadCurrent()
             return
         }
+        val pinnedResolved = resolved
+        val pinnedPos = candidatePos
+        val pinnedInput = lastInput
+        val pinnedForced = forcedPlatform
+        val pinnedSess = st0.sessdata
+        val pinnedQn = st0.selectedQn
         launchTask(errorContext().getString(R.string.vm_task_batch_download, targets.size), TaskKind.DOWNLOAD) {
-            val original = _state.value.pageIndex
             val ok = ArrayList<String>()
             val failed = ArrayList<String>()
             targets.forEachIndexed { i, idx ->
-                val page = info.pages[idx]
+                val page = info0.pages[idx]
                 upd {
                     it.copy(
-                        pageIndex = idx,
-                        play = null,
-                        task = TaskProgress(errorContext().getString(R.string.vm_task_batch_progress, i + 1, targets.size, page.page), -1f, kind = TaskKind.DOWNLOAD)
+                        task = TaskProgress(
+                            errorContext().getString(R.string.vm_task_batch_progress, i + 1, targets.size, page.page),
+                            -1f,
+                            kind = TaskKind.DOWNLOAD
+                        )
                     )
                 }
                 try {
-                    loadPlay()
-                    doDownloadCurrent(quiet = true)
+                    val res = resolvePlay(info0, idx, pinnedResolved, pinnedPos, pinnedInput, pinnedForced, pinnedSess)
+                    val stream = res.play.streamFor(pinnedQn) ?: res.play.streamFor(res.quality)
+                        ?: throw ExtractException(errorContext().getString(R.string.error_notify_no_quality))
+                    doDownload(DownloadTarget(res.info, res.pageIndex, stream), quiet = true)
                     ok.add("P" + page.page)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     failed.add(errorContext().getString(R.string.vm_msg_batch_item_failed, page.page, e.message ?: e.javaClass.simpleName))
                 }
-            }
-            upd { it.copy(pageIndex = original, play = null) }
-            try {
-                loadPlay()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
             }
             val msg = buildString {
                 append(errorContext().getString(R.string.vm_msg_batch_done_ok, ok.size))
@@ -695,20 +844,34 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun downloadCover() {
         val info = _state.value.info ?: return
+        val coverUrl = info.coverUrl
+        val coverHeaders = info.headers
         launchTask(errorContext().getString(R.string.vm_task_download_cover), TaskKind.DOWNLOAD) {
-            val out = LocalStore.uniqueFile(
-                LocalStore.exports(ctx),
-                LocalStore.safeName(info.title + "_cover", "jpg")
-            )
-            val req = Request.Builder().url(info.coverUrl).apply {
-                headersOf(info.headers).forEach { (k, v) -> header(k, v) }
-            }.build()
-            BiliHttp.client.newCall(req).execute().use { resp ->
-                val body = resp.body ?: throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
-                out.outputStream().use { body.byteStream().copyTo(it) }
+            val saved = withContext(Dispatchers.IO) {
+                val out = LocalStore.uniqueFile(
+                    LocalStore.exports(ctx),
+                    LocalStore.safeName(info.title + "_cover", "jpg")
+                )
+                val tmp = File(LocalStore.temp(ctx), "cover_" + System.nanoTime() + ".part")
+                try {
+                    val req = Request.Builder().url(coverUrl).apply {
+                        headersOf(coverHeaders).forEach { (k, v) -> header(k, v) }
+                    }.build()
+                    BiliHttp.client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) {
+                            throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
+                        }
+                        val body = resp.body ?: throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
+                        tmp.outputStream().use { body.byteStream().copyTo(it) }
+                    }
+                    publishTempFile(tmp, out)
+                    out
+                } finally {
+                    tmp.delete()
+                }
             }
             refreshFiles()
-            upd { it.copy(message = errorContext().getString(R.string.vm_msg_cover_saved, out.name)) }
+            upd { it.copy(message = errorContext().getString(R.string.vm_msg_cover_saved, saved.name)) }
         }
     }
 

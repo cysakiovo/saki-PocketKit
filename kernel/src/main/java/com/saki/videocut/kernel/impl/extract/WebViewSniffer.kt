@@ -203,14 +203,15 @@ object WebViewSniffer {
         settings.loadsImagesAutomatically = false
         settings.allowFileAccess = false
         settings.allowContentAccess = false
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        // 默认收紧：嗅探页只应在 HTTPS 下加载；确需放开时必须按 host 做窄白名单并写明原因。
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.setSupportMultipleWindows(false)
         settings.javaScriptCanOpenWindowsAutomatically = false
         state.userAgent = settings.userAgentString ?: ExtractHttp.MOBILE_UA
         webView.setWebViewClient(SniffWebViewClient(state))
         runCatching {
-            CookieManager.getInstance()?.setAcceptThirdPartyCookies(webView, true)
+            CookieManager.getInstance()?.setAcceptThirdPartyCookies(webView, false)
         }
     }
 

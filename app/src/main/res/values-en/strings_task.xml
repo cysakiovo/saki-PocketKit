@@ -11,4 +11,8 @@
     <string name="task_float_desc">Shrink a running task into a small bubble and keep browsing; tap it to return, long-press to cancel</string>
     <string name="task_float_snap_title">Snap to screen edge</string>
     <string name="task_float_snap_desc">The bubble sticks to the nearest left or right edge after you let go</string>
+    <string name="task_conflict_title">Download still running</string>
+    <string name="task_conflict_message">"%1$s" is downloading. Starting "%2$s" will cancel the current download. Continue?</string>
+    <string name="task_conflict_continue">Continue and cancel download</string>
+    <string name="task_conflict_keep_download">Keep downloading</string>
 </resources>

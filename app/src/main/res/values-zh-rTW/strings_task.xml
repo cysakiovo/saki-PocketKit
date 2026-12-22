@@ -11,4 +11,8 @@
     <string name="task_float_desc">任務進行中可以縮成小方塊，先去看別的頁面；點一下小方塊回到任務頁，長按取消任務</string>
     <string name="task_float_snap_title">自動吸附螢幕邊緣</string>
     <string name="task_float_snap_desc">鬆手後小方塊自動貼到最近的左右邊緣</string>
+    <string name="task_conflict_title">下載仍在進行</string>
+    <string name="task_conflict_message">目前任務「%1$s」正在下載。開始「%2$s」會取消目前的下載，是否繼續？</string>
+    <string name="task_conflict_continue">繼續並取消下載</string>
+    <string name="task_conflict_keep_download">保留下載</string>
 </resources>

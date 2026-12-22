@@ -9,9 +9,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# C：把构建日志回推到 ci-logs 分支，本地 git fetch 即可读失败原因
+# 最小权限：CI 只读仓库，构建日志/APK 走 Actions artifacts，不再回推分支
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -65,12 +65,13 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon 2>&1 | tee build.log
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon 2>&1 | tee build.log
           CODE=$?
           echo "GRADLE_EXIT=$CODE" | tee -a build.log
           exit $CODE
 
       - name: 镜像不可用时改回官方源重试（init 脚本，不改仓库内配置）
+        id: retry
         if: steps.build.outcome == 'failure'
         run: |
           cat > "$RUNNER_TEMP/official-repos.init.gradle" <<'EOF'
@@ -88,7 +89,7 @@ jobs:
           }
           EOF
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon \
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :kernel-api:testDebugUnitTest :kernel:testDebugUnitTest :kernel-pack:assembleRelease --no-daemon \
             --init-script "$RUNNER_TEMP/official-repos.init.gradle" 2>&1 | tee -a build.log
 
       # release 未配置签名（CI 没有 keystore），assembleRelease 只跑 R8 产出未签名 APK 与 mapping.txt
@@ -107,6 +108,18 @@ jobs:
       - name: 检查下载解析内核共享 ABI 未被混淆
         run: python3 tools/check_kernel_abi.py app/build/outputs/mapping/release/mapping.txt
 
+      - name: 检查明文白名单来自生成器且已包含直播域名
+        if: steps.build.outcome == 'success' || steps.retry.outcome == 'success'
+        run: |
+          test ! -f app/src/main/res/xml/network_security_config.xml
+          X=app/build/generated/res/nsc/release/xml/network_security_config.xml
+          test -f "$X"
+          grep -q 'includeSubdomains="true">huya.com</domain>' "$X"
+          grep -q 'includeSubdomains="true">douyu.com</domain>' "$X"
+          grep -q 'includeSubdomains="true">bilibili.com</domain>' "$X"
+          grep -q 'includeSubdomains="true">bilivideo.cn</domain>' "$X"
+          echo "network security config OK"
+
       - name: 上传单测报告
         if: always()
         uses: actions/upload-artifact@v4
@@ -124,114 +137,25 @@ jobs:
           {
             echo "## CI 结果 ${{ github.sha }}"
             echo ""
+            echo "build=${{ steps.build.outcome }} retry=${{ steps.retry.outcome }}"
+            echo ""
             echo '### 错误行（最多 200 条）'
             echo '```'
             grep -E '^e: |error:|FAILURE:|Caused by:|> Task .* FAILED' build.log 2>/dev/null | head -200 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 把构建日志推送到 ci-logs 分支
+      - name: 上传构建产物与日志
         if: always()
-        run: |
-          if [ ! -s build.log ]; then
-            echo "no build.log produced" > build.log
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          SHORT="$(git rev-parse --short HEAD)"
-          BLOB=$(git hash-object -w build.log)
-          export GIT_INDEX_FILE="$RUNNER_TEMP/logs.idx"
-          git read-tree --empty
-          git update-index --add --cacheinfo 100644,"$BLOB","build.log"
-          git update-index --add --cacheinfo 100644,"$BLOB","logs/$SHORT.log"
-          # 顺带带上 lint 文本报告与 R8 缺类报告，便于本地定位（文件缺失时跳过）
-          for pair in \
-            "app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt:lint-debug.txt" \
-            "app/build/outputs/mapping/release/missing_rules.txt:missing_rules.txt" \n          ; do
-            src="${pair%%:*}"
-            dst="${pair##*:}"
-            if [ -s "$src" ]; then
-              b=$(git hash-object -w "$src")
-              git update-index --add --cacheinfo 100644,"$b","reports/$dst"
-            fi
-          done
-          TREE=$(git write-tree)
-          COMMIT=$(git commit-tree "$TREE" -m "ci log $SHORT job=${{ job.status }} build=${{ steps.build.outcome }} retry=${{ steps.retry.outcome }}")
-          git push --force origin "$COMMIT:refs/heads/ci-logs"
-
-      # C §7：可安装的 release APK。仓库配好 4 个 secret 后自动用 apksigner 签名；未配置时跳过，产物保持 unsigned
-      #   RELEASE_KEYSTORE_BASE64 / RELEASE_KEYSTORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
-      - name: 签名 release APK（未配置 secret 时跳过）
-        id: sign
-        if: always()
-        env:
-          KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          UNSIGNED=app/build/outputs/apk/release/app-release-unsigned.apk
-          if [ -z "${KS_B64:-}" ]; then
-            echo "未配置 RELEASE_KEYSTORE_BASE64，跳过签名（产物保持 unsigned）"
-            exit 0
-          fi
-          if [ ! -f "$UNSIGNED" ]; then
-            echo "未生成 $UNSIGNED，跳过签名"
-            exit 0
-          fi
-          KS="$RUNNER_TEMP/release.jks"
-          printf '%s' "$KS_B64" | base64 -d > "$KS"
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          BT="$(ls -d "$SDK_ROOT"/build-tools/*/ | sort -V | tail -1)"
-          ALIGNED="$RUNNER_TEMP/aligned.apk"
-          OUT="app/build/outputs/apk/release/app-release.apk"
-          "${BT}zipalign" -f -p 4 "$UNSIGNED" "$ALIGNED"
-          "${BT}apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
-            --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASS" \
-            --min-sdk-version 24 --out "$OUT" "$ALIGNED"
-          "${BT}apksigner" verify --print-certs "$OUT" | head -4
-          echo "signed apk bytes: $(stat -c %s "$OUT")"
-
-      # C: 把 APK 推到一个独立分支，方便本地无 gh CLI 时取回安装包（有签名包时优先取 release）
-      - name: 把 APK 推送到 ci-artifacts 分支
-        if: always()
-        run: |
-          DBG=app/build/outputs/apk/debug/app-debug.apk
-          REL=app/build/outputs/apk/release/app-release.apk
-          if [ ! -f "$DBG" ] && [ ! -f "$REL" ]; then
-            echo "no apk produced, skip"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          SHORT="$(git rev-parse --short HEAD)"
-          export GIT_INDEX_FILE="$RUNNER_TEMP/apk.idx"
-          git read-tree --empty
-          if [ -f "$DBG" ]; then
-            echo "debug apk bytes: $(stat -c %s "$DBG")"
-            BLOB=$(git hash-object -w "$DBG")
-            git update-index --add --cacheinfo 100644,"$BLOB","app-debug.apk"
-            git update-index --add --cacheinfo 100644,"$BLOB","apk/$SHORT-debug.apk"
-          fi
-          if [ -f "$REL" ]; then
-            echo "release apk bytes: $(stat -c %s "$REL")"
-            RBLOB=$(git hash-object -w "$REL")
-            git update-index --add --cacheinfo 100644,"$RBLOB","app-release.apk"
-            git update-index --add --cacheinfo 100644,"$RBLOB","apk/$SHORT-release.apk"
-          fi
-          TREE=$(git write-tree)
-          COMMIT=$(git commit-tree "$TREE" -m "ci apk $SHORT")
-          # 多分支/多提交并发构建时，两次运行可能同时 force-push 同一个 ci-artifacts 分支；
-          # 远端 ref 锁会让其中一次失败（错误：cannot lock ref ... is at ... but expected ...）。
-          # 这里重试几次，避免构建本身成功却把整个 CI 判红。
-          for attempt in 1 2 3 4 5; do
-            if git push --force origin "$COMMIT:refs/heads/ci-artifacts"; then
-              exit 0
-            fi
-            echo "push ci-artifacts failed (attempt $attempt), retrying..."
-            sleep 3
-            git fetch origin ci-artifacts:refs/remotes/origin/ci-artifacts || true
-          done
-          echo "failed to push ci-artifacts after retries"
-          exit 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-build-${{ github.run_id }}
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            app/build/outputs/mapping/release/mapping.txt
+            app/build/outputs/mapping/release/missing_rules.txt
+            build.log
+          if-no-files-found: ignore
+          retention-days: 14

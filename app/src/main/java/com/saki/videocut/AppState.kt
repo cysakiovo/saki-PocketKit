@@ -42,6 +42,12 @@ data class TaskProgress(
     val kind: TaskKind = TaskKind.OTHER
 )
 
+/** 新任务会取消当前下载时的确认弹窗数据：只存展示文案，实际待启动任务留在 ViewModel 私有字段 */
+data class TaskConflict(
+    val currentLabel: String,
+    val newLabel: String
+)
+
 data class PlaySource(
     val title: String,
     val videoUrl: String? = null,
@@ -195,6 +201,8 @@ data class UiState(
     val task: TaskProgress? = null,
     /** 任务已缩成后台悬浮窗：底部进度条隐藏，用户可以在 app 内先逛别的页面 */
     val taskMinimized: Boolean = false,
+    /** 新任务与当前下载冲突时的确认弹窗；非空时显示 */
+    val taskConflict: TaskConflict? = null,
     /** 设置：允许把长任务缩成后台悬浮窗（关掉后进度条上不再出现「后台运行」） */
     val taskFloatEnabled: Boolean = true,
     /** 设置：悬浮窗松手后自动吸附到最近的屏幕边缘 */

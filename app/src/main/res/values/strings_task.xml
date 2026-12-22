@@ -11,4 +11,8 @@
     <string name="task_float_desc">任务进行中可以缩成小方块，先去看别的页面；点一下小方块回到任务页，长按取消任务</string>
     <string name="task_float_snap_title">自动吸附屏幕边缘</string>
     <string name="task_float_snap_desc">松手后小方块自动贴到最近的左右边缘</string>
+    <string name="task_conflict_title">下载仍在进行</string>
+    <string name="task_conflict_message">当前任务「%1$s」正在下载。开始「%2$s」会取消当前下载，是否继续？</string>
+    <string name="task_conflict_continue">继续并取消下载</string>
+    <string name="task_conflict_keep_download">保留下载</string>
 </resources>
