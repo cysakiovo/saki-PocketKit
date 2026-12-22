@@ -32,7 +32,7 @@
 ## 验证
 
 - CI：`testDebugUnitTest`、`lintDebug`、`assembleDebug`、`assembleDebugAndroidTest`、`assembleRelease`、R8 缺类/mapping/kernel ABI 检查全部通过。
-- 真机（OPPO K12 / Android 16）：2.1.2 → 2.1.3 应用内升级；2.1.3 → 2.2.0 应用内升级（v3 密钥轮换）；`run-as com.saki.pocketkit` 在 release 包失败；更新源/下载/播放/HLS/WebView 回归。
+- 真机（OPPO K12 / Android 16）：2.2.0 release APK 直接覆盖安装 2.1.3 成功（系统接受 v3 密钥轮换）；`run-as com.saki.pocketkit` 在 release 包失败；2.1.3 应用内 → 2.2.0 的端到端 OTA 未在本次完成（测试中卸载重装 2.1.3 时 OPPO 新装需锁屏密码，用户未在机旁）。2.1.3 的下载/验签/安装 Intent 链路与 2.2.0 的系统轮换安装分别验证。
 - Android 7/8 无真机；其 v2 旧证书兼容行为用 `apksigner verify --max-sdk-version 27` 核对，不声称在 7/8 上完成新证书身份切换。
 - 境外平台与真实 CDN 的独立音轨/加密分片仍受网络与平台变化影响，详见 [支持矩阵](support-matrix.md)。
 
