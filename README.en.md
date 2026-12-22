@@ -28,11 +28,11 @@ See the [user guide (Chinese)](docs/user-guide.md) for details, boundaries, and 
 
 ## Current release and signing migration (read first)
 
-The current branch is **2.1.3** (versionCode 9), a transition release ahead of the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current release is **2.2.0** (versionCode 10); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.
-- The following **2.2.0** uses a new release key and Android 9+ APK v3 key rotation. Android 9+ can update in-app from 2.1.3. Android 7/8 do not support v3 rotation; to keep working on those systems, 2.2.0 still carries a v2 signature made with the legacy certificate, so the OS-level signing identity there remains legacy (the signed update manifest from 2.1.3 onward still applies).
+- **2.2.0** is signed by the new release key and includes Android 9+ APK v3 key rotation. Android 9+ can update in-app from 2.1.3 and switch to the new signing identity at the OS level. Android 7/8 do not support v3 rotation; to keep working on those systems, 2.2.0 still carries a v2 signature made with the legacy certificate, so the OS-level signing identity there remains legacy (the signed update manifest from 2.1.3 onward still applies).
 - The default update source is still a mirror; integrity now comes from the signed manifest and SHA-256. **Download only from the [official Releases](https://github.com/cysakiovo/saki-PocketKit/releases)** and verify the published SHA-256.
 
 ## Download and install

@@ -202,7 +202,7 @@ bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
   - `OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=... OSS_ENDPOINT=... UPDATE_MANIFEST_SIGNING_KEY=... python3 tools/publish_oss.py <signed-apk> [说明]`；
   - `tools/publish_update_server.sh` 仅历史自建服务器用，同样调用统一签名工具。
 - 两个脚本生成的清单顶层 `apkUrl` 不同（OSS `.zip`），`payload` 字段相同并各自签名；都只接受离线清单私钥，不内置口令。
-- 版本号：`app/build.gradle.kts` 的 `versionName` / `versionCode` 同步递增；当前过渡版 `2.1.3` / `9`。
+- 版本号：`app/build.gradle.kts` 的 `versionName` / `versionCode` 同步递增；当前正式版 `2.2.0` / `10`（2.1.3 为签名迁移过渡版）。
 
 ## 第三方许可
 
