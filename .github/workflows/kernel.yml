@@ -84,7 +84,7 @@ jobs:
           sha256sum "saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk"
 
       - name: 上传构建产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: saki-kernel-${{ steps.meta.outputs.code }}-unsigned
           path: saki-kernel-${{ steps.meta.outputs.code }}-unsigned.apk
