@@ -36,7 +36,7 @@ YouTube、X、TikTok、Instagram、Facebook、Vimeo 需要自行准备网络代�
 
 - 2.0.0 起安装标识改为 `com.saki.pocketkit`；2.0.0–2.1.2 之间覆盖安装保留数据。0.0.5 及更早的旧包名不互通，需要卸载。
 - 2.1.2 及更早版本的 APK 使用已公开的 debug 测试密钥签名，不能作为可信更新身份。2.1.3 是过渡版：支持签名更新清单、识别新的发布证书，但仍用旧签名以便旧版覆盖安装。
-- 2.2.0 起使用新的发布密钥和 Android 9+ 的 APK v3 密钥轮换。Android 9+ 可从 2.1.3 应用内升级；Android 7/8 不支持 v3 轮换，安装 2.2.0 需要卸载重装，应用数据会清空。请先走一遍 2.1.3 中转或按 Release 说明手动迁移。
+- 2.2.0 起使用新的发布密钥和 Android 9+ 的 APK v3 密钥轮换。Android 9+ 可从 2.1.3 应用内升级并在系统层切换到新证书；Android 7/8 不支持 v3 轮换，2.2.0 为兼容旧系统仍带旧证书签的 v2 签名，卸载重装同一 APK 也不会改变系统看到的旧签名身份（2.1.3 起的签名清单更新仍有效）。
 - 官方下载只以 [Releases](https://github.com/cysakiovo/saki-PocketKit/releases) 页面为准，并核对 Release 公布的 SHA-256。
 
 ## 许可是什么？

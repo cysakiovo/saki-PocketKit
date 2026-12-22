@@ -188,7 +188,7 @@ bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
 - 安装前校验 APK 的**当前签名者**（API 28+ `apkContentsSigners`，低版本 `signatures`）与 v3 lineage：
   - 2.1.3 过渡期允许 `{旧 debug 证书, 新 release 证书}`（见 `UpdateManager.ALLOWED_SIGNER_SHA256`）；当前签名者相同直接通过；
   - 当前签名者不同时，仅 Android 9+（API 28）、单签名者、候选为新的 release 证书且其 `signingCertificateHistory` 含安装者当前证书时通过；否则返回 `NEEDS_REINSTALL`，提示卸载重装；
-  - 2.2.0 发布时把允许集合收紧为只含新 release 证书，见 [release-process.md](release-process.md)。证书指纹：旧 debug `b26ca3d5…e295`，新 release `2d8cb50f…e137`。
+  - 允许集合在 2.2.0 仍保留 legacy+new：Android 7/8 的 v2 兼容签名必须用旧证书；Android 9+ 安装新证书后，旧证书候选会因“签名者不同且候选不是新证书”被拒绝，不能通过删除 legacy 来加强 9+ 安全。平台限制见 [release-process.md](release-process.md)。证书指纹：旧 debug `b26ca3d5…e295`，新 release `2d8cb50f…e137`。
 - 旧 `update.host` 自建通道已退役，当前构建不再通过 `BuildConfig.UPDATE_HOST` 形成主更新链路；三源仍以 GitHub Releases 为主、OSS 为兜底。
 - 明文白名单由 `app/build.gradle.kts` 的 `GenerateNetworkSecurityConfig` 统一读 `app/cleartext-hosts.txt`（`*.domain` 表示含子域），不再保留手写 `res/xml/network_security_config.xml`；基础配置默认禁明文，只放行解析器与直播所需域名。
 

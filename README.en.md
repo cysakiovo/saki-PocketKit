@@ -32,14 +32,14 @@ The current branch is **2.1.3** (versionCode 9), a transition release ahead of t
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.
-- The following **2.2.0** uses a new release key and Android 9+ APK v3 key rotation. Read the Release notes: Android 9+ can update in-app from 2.1.3; Android 7/8 must uninstall and reinstall (app data will be lost).
+- The following **2.2.0** uses a new release key and Android 9+ APK v3 key rotation. Android 9+ can update in-app from 2.1.3. Android 7/8 do not support v3 rotation; to keep working on those systems, 2.2.0 still carries a v2 signature made with the legacy certificate, so the OS-level signing identity there remains legacy (the signed update manifest from 2.1.3 onward still applies).
 - The default update source is still a mirror; integrity now comes from the signed manifest and SHA-256. **Download only from the [official Releases](https://github.com/cysakiovo/saki-PocketKit/releases)** and verify the published SHA-256.
 
 ## Download and install
 
 1. Open [Releases](https://github.com/cysakiovo/saki-PocketKit/releases), download the latest APK, and verify its SHA-256.
 2. The APK contains `arm64-v8a` only (64-bit ARM phones). Allow installation from unknown sources on first install.
-3. Users on 2.1.2 or earlier should follow the Release instructions to install 2.1.3 first, then 2.2.0. Android 7/8 migration limits apply as above.
+3. Users on 2.1.2 or earlier should follow the Release instructions to install 2.1.3 first, then 2.2.0. Android 7/8 signing limitations apply as above.
 4. Source builds, CI, and tests are described in the [developer guide (Chinese)](docs/developer-guide.md). Builds are performed in GitHub Actions only.
 
 ## Support scope

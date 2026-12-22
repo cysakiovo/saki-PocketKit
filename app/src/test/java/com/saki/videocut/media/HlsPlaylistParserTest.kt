@@ -36,7 +36,8 @@ class HlsPlaylistParserTest {
 
         val best = master.variants.maxByOrNull { it.bandwidth }!!
         assertEquals("https://example.com/hls/video/1080p.m3u8", best.url)
-        assertEquals(1920, best.height)
+        // RESOLUTION=1920x1080：HlsVariant.height 是垂直分辨率 1080，不是宽度
+        assertEquals(1080, best.height)
         assertEquals("aud", best.audioGroupId)
 
         val audio = best.audio

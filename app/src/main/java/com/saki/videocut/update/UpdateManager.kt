@@ -645,11 +645,12 @@ object UpdateManager {
         "2d8cb50f72baf4e4de0092c79f9132c4a430a2b19ec664272cd57d99c303e137"
 
     /**
-     * 2.1.3 过渡期允许的“候选当前签名者”集合：旧 debug 证书 或 新 release 证书。
+     * 允许的“候选当前签名者”集合：旧 debug 证书 或 新 release 证书。
      *
-     * 2.2.0 收紧为仅 [NEW_RELEASE_CERT_SHA256] 的切换由负责人在发布时处理：
-     * 届时把这里改成 setOf(NEW_RELEASE_CERT_SHA256)，并安排旧证书安装者的卸载重装路径。
-     * 本分支保留 legacy 到过渡期结束，但轮换失败会明确返回 NEEDS_REINSTALL。
+     * 注意：2.2.0 起也不能把它收紧成只含新证书。为了 Android 7/8 仍能安装/运行，带 v3 轮换的 APK
+     * 在 API<28 上会验证到旧证书的 v2 签名；若删除 legacy，7/8 后续应用内更新会被误拒。
+     * Android 9+ 的安全由轮换规则保证：安装者已是新证书时，旧证书候选会因“签名者不同且候选不是
+     * 新证书”返回 NEEDS_REINSTALL，保留 legacy 在集合中不会让旧证书覆盖新安装。
      */
     internal val ALLOWED_SIGNER_SHA256: Set<String> =
         setOf(LEGACY_DEBUG_CERT_SHA256, NEW_RELEASE_CERT_SHA256)

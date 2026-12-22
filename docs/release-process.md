@@ -5,13 +5,14 @@
 | 版本 | versionCode | 签名 | 作用 |
 | --- | --- | --- | --- |
 | `2.1.3` | 9 | 旧 debug 密钥（过渡） | 收齐全部修复；支持验签清单、识别新发布证书；旧 2.1.2 可覆盖安装 |
-| `2.2.0` 起 | 10+ | 新 release 密钥（APK v3 密钥轮换） | 正式发布身份；2.1.3 应用内可升级，Android 7/8 需卸载重装 |
+| `2.2.0` 起 | 10+ | 新 release 密钥（APK v3 密钥轮换 + v2 旧证书兼容） | Android 9+ 切换新发布身份；Android 7/8 无 v3，仍使用 v2 旧证书身份 |
 
 - `2.1.3` 的 APK 资产名**必须**保留 `saki-PocketKit-2.1.3-debug.apk`，因为 ≤2.1.2 的客户端仍按 `<versionName>-debug.apk` 拼文件名；它内部已是 release 变体（`isDebuggable=false`、R8/资源压缩生效），只是签名沿用旧测试密钥。
 - `2.2.0` 的资产名改为 `saki-PocketKit-2.2.0.apk`；2.1.3 客户端从签名清单的 `assetName` 取文件名，不再拼 `-debug`。OSS 源由客户端把 `.apk` 映射为 `.zip`。
 - 旧 debug 证书（`b26ca3d5…`）不可信；它不能覆盖安装 2.2.0。新 release 证书 SHA-256 为 `2d8cb50f…e137`，其证书链包含旧证书的 v3 轮换证明（由 `apksigner rotate` 生成）。
-- 2.1.3 是唯一允许旧密钥签名的对外版本，发布后尽快切到 2.2.0；不要长期让 2.1.3 作为 Latest。
+- 2.1.3 是唯一允许旧密钥签名的对外过渡版本，发布后尽快切到 2.2.0；不要长期让 2.1.3 作为 Latest。
 - **2.1.3 不是可信的更新身份**：拿到 2.1.3 后，其自带的验签清单才会保护后续更新。旧用户应先从官方 Release 手动下载并核对 2.1.3 的 SHA-256；只信任 GitHub Releases 页面与官方公布的校验值。
+- **Android 7/8 的平台限制（实施中发现，与初始评估的“卸载重装”说法不同）**：Android 9+ 才支持 APK Signing v3 密钥轮换；为了 2.2.0 仍能在 Android 7/8 安装/运行，`apksigner --lineage` 要求同时提供 lineage 最旧 signer，产物在 API 24–27 上验证到的是旧 debug 证书的 v2 签名。卸载重装同一 APK 不会改变这一点；旧证书在这些系统上仍是系统信任身份。2.1.3 起真正保护更新链路的是清单签名 + APK SHA-256；Android 9+ 才会在系统层切换到新证书。除非另行发布“仅新密钥签名”的 7/8 专用 APK，否则不能声称 7/8 已移除了旧密钥风险。
 
 ## 密钥保管
 
@@ -43,7 +44,7 @@
    - `aapt2 dump badging` 中无 `application-debuggable`，包名 `com.saki.pocketkit`、versionCode/versionName 正确；
    - `apksigner verify --print-certs` 当前签名者：2.1.3 为旧指纹，2.2.0+ 为新指纹；2.2.0+ 带 v3 轮换 lineage；
    - R8 mapping 存在，`tools/check_r8_mapping.py` / `tools/check_kernel_abi.py` 通过；包体/ dex 相比 2.1.2（debug 包）明显缩小。
-4. 真机（优先非主力数据或先备份）验证：2.1.2→2.1.3 应用内升级；2.1.3→2.2.0 应用内升级；Android 7/8 明确提示卸载重装；`run-as com.saki.pocketkit` 在 release 包失败；下载/HLS/播放/WebView 回归。
+4. 真机（优先非主力数据或先备份）验证：2.1.2→2.1.3 应用内升级；2.1.3→2.2.0 应用内升级（Android 9+）；`run-as com.saki.pocketkit` 在 release 包失败；下载/HLS/播放/WebView 回归。Android 7/8 无真机，按 `apksigner verify --max-sdk-version 27` 验证 v2 旧证书兼容行为并在文档说明，不能声称其系统身份已切新钥。
 
 ## 发布步骤
 
@@ -51,7 +52,7 @@
 2. 在受信机器上运行 `tools/sign_release_apk.py`（旧 debug 密钥模式）得到 `dist-release/saki-PocketKit-2.1.3-debug.apk`，核对脚本打印的 SHA-256 与证书指纹。
 3. 用离线清单私钥运行 `tools/publish_github.py` 上传 APK + 签名 `version.json`（或按脚本提示网页上传）；再用 `tools/publish_oss.py` 发布 OSS 备用源。两处清单内容应一致（除各源顶层 `apkUrl`）；OSS 对象为 `.zip`。
 4. 确认该 Release 为 Latest；等待/验证 2.1.2 用户可应用内升级并安装成功。
-5. 准备 2.2.0：版本号设为 `2.2.0` / code 10，信任集合收紧为只接受新指纹（见 `UpdateManager` 说明），推送 `v2.2.0`；下载并离线签名（新密钥 + v3 lineage），核对脚本输出；运行 2.1.3→2.2.0 流程后，再把 `v2.2.0` 设为 Latest。旧版 ≤2.1.2 如未经过 2.1.3，会因旧文件名/签名校验在应用内升级失败，需按 Release 说明手动先装 2.1.3 或卸载重装；Android 7/8 无法保留应用数据。
+5. 准备 2.2.0：版本号设为 `2.2.0` / code 10（签名信任集合保留 legacy+new：API 28+ 上安装者已是新证书，旧证书候选会被轮换规则拒绝；API<28 需要 legacy 以保留 7/8 兼容，见上），推送 `v2.2.0`；下载并离线签名（新密钥 + v3 lineage），核对脚本输出；运行 2.1.3→2.2.0 流程后，再把 `v2.2.0` 设为 Latest。旧版 ≤2.1.2 如未经过 2.1.3，可能因旧文件名/签名校验在应用内升级失败，需按 Release 说明手动先装 2.1.3。Android 7/8 仍按旧证书 v2 兼容运行，升级不会自动清空数据。
 6. 发布公告：写明 2.1.2 及更早签名密钥公开、只从官方 Release 下载、2.1.3 的 SHA-256、2.2.0 迁移步骤；公告与 README 不写利用方法。
 7. 观测资源：GitHub 镜像/OSS 的 `version.json`、APK `Range` 与 head 状态；确认签名/轮换后，再清理旧 `ci-logs` / `ci-artifacts` 远端分支。
 
