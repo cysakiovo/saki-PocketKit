@@ -104,7 +104,7 @@ def main():
         print("")
         print("未设置 GITHUB_TOKEN：没有调用 GitHub 接口，请按下面步骤手动发布")
         print("  1. 打开 https://github.com/%s/%s/releases/new" % (OWNER, REPO))
-        print("  2. Tag 填 %s（必须以 v 开头），标题填 saki-PocketKit %s" % (tag, vn))
+        print("  2. Tag 填 %s（必须以 v 开头），标题填 saki-PocketKit v%s" % (tag, vn))
         print("  3. 说明粘贴本次更新说明")
         print("  4. 上传两个资产：%s 与 version.json（都在 %s）" % (name, os.path.dirname(local)))
         print("  5. 不要勾 Pre-release，发布后确认它被标为 Latest")
@@ -120,7 +120,7 @@ def main():
     else:
         code, body = api("POST", "/repos/%s/%s/releases" % (OWNER, REPO), {
             "tag_name": tag,
-            "name": "saki-PocketKit " + vn,
+            "name": "saki-PocketKit v" + vn,
             "body": notes or ("saki-PocketKit " + vn),
             "draft": False,
             "prerelease": False,

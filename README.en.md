@@ -66,13 +66,26 @@ The order is fixed: Video → Files → Live → Images. Switching modes does no
 Editing, interpolation and upscaling always export to a new file; the original video is never modified or deleted.
 
 ## Screenshots
-The screenshots below cover the video mode and the settings pages; FileGet / Livehub / PicLab screenshots are still to be added (placeholders):
 
-| Mode | Screenshot |
+The 2.1.2 screenshots below were taken on an OPPO K12 (Android 16). They use the light theme with a solid background for the public docs; the user's custom background is not shown, and test history was cleared.
+
+### 2.1.2 real-device screenshots
+
+| Splash: wordmark rising → complete | App icon (system app info) |
 | --- | --- |
-| Files FileGet (Extract / Downloads / History) | To be added |
-| Live Livehub (Discover / Favorites / History) | To be added |
-| Images PicLab (Gallery / Retouch / Batch) | To be added |
+| ![Splash](docs/screenshots/2.1.2/splash-strip.jpg) | ![App icon](docs/screenshots/2.1.2/icon.jpg) |
+| VideoCut | FileGet |
+| ![VideoCut home](docs/screenshots/2.1.2/video.jpg) | ![FileGet home](docs/screenshots/2.1.2/fileget.jpg) |
+| Livehub | PicLab |
+| ![Livehub](docs/screenshots/2.1.2/livehub.jpg) | ![PicLab](docs/screenshots/2.1.2/piclab.jpg) |
+| In-app update (2.1.1 → 2.1.2, OSS source) | Up to date |
+| ![Update dialog](docs/screenshots/2.1.2/update-dialog.jpg) | ![Up to date](docs/screenshots/2.1.2/update-checked.jpg) |
+
+See [docs/screenshots/2.1.2/README.md](docs/screenshots/2.1.2/README.md) for the verification notes and [parse.jpg](docs/screenshots/2.1.2/parse.jpg) for a real Bilibili parse.
+
+### Older screenshots (1.5.0, archived)
+
+These show the older video mode and settings pages and are kept for reference only; the old branding, version numbers and some settings no longer match the current release.
 
 | Home | Platform picker |
 | --- | --- |

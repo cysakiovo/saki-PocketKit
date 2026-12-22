@@ -31,13 +31,13 @@
 
 > v1.8.0 是四模式合版的第一版：视频模式能力完整；图片模式可裁剪 / 旋转 / 翻转 / 调尺寸 / 转格式 / 清 EXIF / 批量处理；文件模式可提取直链、队列下载与断点续传；直播模式可解析哔哩哔哩、虎牙、斗鱼与 m3u8、flv 直链并全屏播放（斗鱼受平台签名限制，当前只能查看房间信息）。各模式能做什么、不能做什么，见 [docs/user-guide.md](docs/user-guide.md)。
 
-> 当前预览版 **v1.9.0-preview**（versionCode 21）：完整开屏动画（2.8 秒，四工具落袋 + Saki 手写）、设置页重排并新增统一账号管理、叠在页面背景上的文字加底衬、直播播放页信息区与可切换直播源、图片模式选图直进编辑器与编辑器顶栏去重。正式版尚未发布，预览包见 [Releases](https://github.com/cysakiovo/saki-PocketKit/releases)。
+> 当前版本 **v2.1.2**（versionCode 8）：下载解析内核可独立更新、新品牌开屏与桌面图标、开屏整体放慢约 30%。完整变更见 [CHANGELOG](CHANGELOG.md)；真机开屏、四模式与升级截图见 [截图展示](#截图展示)。
 
 ## 目录
 
 - [四个模式](#四个模式)
 - [亮点速览（视频模式）](#亮点速览视频模式)
-- [截图展示（视频模式）](#截图展示视频模式)
+- [截图展示](#截图展示)
 - [支持平台（视频模式）](#支持平台视频模式)
 - [安装方法](#安装方法)
 - [使用教程（四模式）](#使用教程四模式)
@@ -70,15 +70,27 @@
 
 剪辑、补帧、增强的导出结果一律另存为新文件，原视频不会被修改或删除。
 
-## 截图展示（视频模式）
+## 截图展示
 
-以下截图为视频模式与设置页；文件、直播、图片三个模式的截图待补，占位如下：
+以下 2.1.2 真机截图来自 OPPO K12（Android 16）。为保护个人设置，截图使用浅色主题 + 纯色背景，未展示用户自定义背景；截图期间产生的测试解析记录已清空。
 
-| 模式 | 截图 |
+### 2.1.2 真机截图
+
+| 开屏：字标上浮 → 完整内容 | 桌面图标（系统应用详情） |
 | --- | --- |
-| 文件 FileGet（提取 / 下载 / 历史） | 待补 |
-| 直播 Livehub（发现 / 收藏 / 历史） | 待补 |
-| 图片 PicLab（图库 / 修图 / 批量） | 待补 |
+| ![开屏](docs/screenshots/2.1.2/splash-strip.jpg) | ![桌面图标](docs/screenshots/2.1.2/icon.jpg) |
+| 视频 VideoCut | 文件 FileGet |
+| ![VideoCut 首页](docs/screenshots/2.1.2/video.jpg) | ![FileGet 首页](docs/screenshots/2.1.2/fileget.jpg) |
+| 直播 Livehub | 图片 PicLab |
+| ![Livehub](docs/screenshots/2.1.2/livehub.jpg) | ![PicLab](docs/screenshots/2.1.2/piclab.jpg) |
+| 应用内更新（2.1.1 → 2.1.2，OSS 源） | 已是最新版本 |
+| ![更新提示](docs/screenshots/2.1.2/update-dialog.jpg) | ![已是最新版本](docs/screenshots/2.1.2/update-checked.jpg) |
+
+更多实机验证说明见 [docs/screenshots/2.1.2/README.md](docs/screenshots/2.1.2/README.md)；B 站解析实测见 [parse.jpg](docs/screenshots/2.1.2/parse.jpg)。
+
+### 旧版界面截图（1.5.0，仅存档）
+
+以下是旧版视频模式与设置页截图，仅作界面存档；其中的旧品牌、旧版本号和已调整的设置项不再对应当前版本。
 
 | 首页 | 平台选择 |
 | --- | --- |
