@@ -13,44 +13,45 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 冲突确认弹窗的按钮语义：确认才取消下载，取消保留；文案取自字符串资源（跟随当前语言） */
+/** 冲突确认弹窗的按钮语义：确认才取消下载，取消保留；文案取自字符串资源（跟随当前语言）。 */
 @RunWith(AndroidJUnit4::class)
 class TaskConflictDialogTest {
 
     @get:Rule
     val rule = createComposeRule()
 
-    @Test
-    fun confirmAndDismissCallbacksAreDistinct() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        var confirmed = 0
-        var dismissed = 0
+    private fun show(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         rule.setContent {
             MaterialTheme {
                 TaskConflictDialog(
                     conflict = TaskConflict("当前下载", "新任务"),
-                    onConfirm = { confirmed++ },
-                    onDismiss = { dismissed++ }
+                    onConfirm = onConfirm,
+                    onDismiss = onDismiss
                 )
             }
         }
+    }
+
+    @Test
+    fun confirmButtonInvokesConfirmOnly() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var confirmed = 0
+        var dismissed = 0
+        show(onConfirm = { confirmed++ }, onDismiss = { dismissed++ })
         rule.onNodeWithText(context.getString(R.string.task_conflict_title)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.task_conflict_continue)).performClick()
         assertEquals(1, confirmed)
         assertEquals(0, dismissed)
+    }
 
-        // 重新创建一次，点击保留按钮
-        var dismissed2 = 0
-        rule.setContent {
-            MaterialTheme {
-                TaskConflictDialog(
-                    conflict = TaskConflict("当前下载", "新任务"),
-                    onConfirm = {},
-                    onDismiss = { dismissed2++ }
-                )
-            }
-        }
+    @Test
+    fun dismissButtonInvokesDismissOnly() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var confirmed = 0
+        var dismissed = 0
+        show(onConfirm = { confirmed++ }, onDismiss = { dismissed++ })
         rule.onNodeWithText(context.getString(R.string.task_conflict_keep_download)).performClick()
-        assertEquals(1, dismissed2)
+        assertEquals(0, confirmed)
+        assertEquals(1, dismissed)
     }
 }
