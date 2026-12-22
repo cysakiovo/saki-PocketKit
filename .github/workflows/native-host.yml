@@ -39,7 +39,7 @@ jobs:
           echo "cmake=$CMAKE_VER / cxx=$CXX_VER"
 
       - name: 缓存主机版 ncnn
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/native-host/ncnn-install
           # key 里带 ncnn 版本、CMake 版本与编译器版本：任一项变了就重新构建，不吃旧库
