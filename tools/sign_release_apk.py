@@ -134,8 +134,13 @@ def main():
                  "--ks-key-alias", "androiddebugkey", "--key-pass", "pass:android",
                  "--new-signer", "--ks", str(ks), "--ks-pass", "env:KS_PASS",
                  "--ks-key-alias", alias, "--key-pass", "env:KEY_PASS"], env=env)
+            # 提供完整 lineage 上的 signer：新证书给 Android 9+，旧证书给 v1/v2（Android 7/8）
+            # 注意顺序：先新 signer，--next-signer 后旧 signer（已用 apksigner 0.9 实测，v2/v3 通过）。
             run([apksigner, "sign", "--ks", str(ks), "--ks-pass", "env:KS_PASS",
-                 "--ks-key-alias", alias, "--key-pass", "env:KEY_PASS", "--lineage", str(lineage),
+                 "--ks-key-alias", alias, "--key-pass", "env:KEY_PASS",
+                 "--next-signer", "--ks", str(legacy), "--ks-pass", "pass:android",
+                 "--ks-key-alias", "androiddebugkey", "--key-pass", "pass:android",
+                 "--lineage", str(lineage),
                  "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
                  "--min-sdk-version", "24", "--out", str(out), str(aligned)], env=env)
             expect = os.environ.get("RELEASE_EXPECT_CERT_SHA256", NEW_CERT).lower()

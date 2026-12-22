@@ -1,34 +1,39 @@
 #!/usr/bin/env python3
-"""发布到阿里云 OSS（对象存储）：上传 APK、生成并上传 version.json，再从公网校验。
+"""发布到阿里云 OSS（对象存储）：上传 APK、生成并签名 version.json，再从公网校验。
 
 用法：
-  OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.aliyuncs.com \
+  UPDATE_MANIFEST_SIGNING_KEY=/仓库外/清单私钥.pem \\
+  OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.aliyuncs.com \\
       python3 tools/publish_oss.py <apk路径> [更新说明]
 
 可选环境变量：
+  UPDATE_MANIFEST_SIGNING_KEY            必填；仓库外的清单签名私钥（P-256）
+  UPDATE_MANIFEST_SIGNING_KEY_PASSPHRASE 可选；私钥口令
   OSS_PREFIX=update            对象键前缀（默认 update）
-  OSS_PUBLIC_BASE=https://...  version.json 里 apkUrl 的前缀
+  OSS_PUBLIC_BASE=https://...  version.json 里旧顶层 apkUrl 的前缀
                                （默认 https://<bucket>.<endpoint>/<prefix>）
-  AAPT2=...                    aapt2 路径（默认 /opt/android-sdk/build-tools/35.0.0/aapt2）
+  OSS_APK_SUFFIX=.zip          上传对象后缀（默认 .zip）
+  AAPT2=...                    aapt2 路径（缺省按 SDK 默认路径 / PATH 查找）
 
+version.json 由 tools/update_manifest.py 统一生成并签名（schema 2）：上传 APK 的
+对象名仍是 .zip，payload.assetName 与顶层 apkUrl 已按 OSS 规则处理。
 要求：Bucket 读写权限为「公共读」（App 只做匿名 GET）。
-AccessKey 只从环境变量读，不写进任何文件。
+AccessKey / 私钥只从环境变量读，不写进任何文件。
 只用标准库；签名是 OSS V4（OSS4-HMAC-SHA256，payload 固定 UNSIGNED-PAYLOAD）。
 注意：新建 Bucket 已禁止 V1 签名（报错 V1 signature is forbidden），必须用 V4。
 """
 import base64
 import hashlib
 import hmac
-import json
 import os
-import re
-import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from email.utils import formatdate
+
+import update_manifest
 
 APK_CTYPE = "application/vnd.android.package-archive"
 JSON_CTYPE = "application/json; charset=utf-8"
@@ -100,19 +105,6 @@ def oss_put(endpoint, bucket, key, data, ctype, ak_id, ak_secret):
         fail("PUT %s 网络失败：%s" % (key, e.reason))
 
 
-def read_version(apk, aapt2):
-    try:
-        out = subprocess.run([aapt2, "dump", "badging", apk],
-                             capture_output=True, text=True, check=True).stdout
-    except Exception as e:  # noqa: BLE001
-        fail("aapt2 dump badging 失败：%s" % e)
-    vc = re.search(r"versionCode='(\d+)'", out)
-    vn = re.search(r"versionName='([^']+)'", out)
-    if not vc or not vn:
-        fail("无法从 APK 读取版本号")
-    return int(vc.group(1)), vn.group(1)
-
-
 def http_get(url, headers=None, timeout=600):
     req = urllib.request.Request(url, headers=headers or {"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -156,29 +148,30 @@ def main():
     prefix = os.environ.get("OSS_PREFIX", "update").strip("/")
     public_base = os.environ.get(
         "OSS_PUBLIC_BASE", "https://%s.%s/%s" % (bucket, endpoint, prefix)).rstrip("/")
-    aapt2 = os.environ.get("AAPT2", "/opt/android-sdk/build-tools/35.0.0/aapt2")
+    aapt2 = os.environ.get("AAPT2")
 
     with open(apk, "rb") as f:
         data = f.read()
-    sha = hashlib.sha256(data).hexdigest()
-    size = len(data)
-    vc, vn = read_version(apk, aapt2)
     name = os.path.basename(apk)
     # 默认 .zip：阿里云 OSS 禁止用默认公网域名分发 .apk（实测 400 ApkDownloadForbidden），见 DECISIONS.md D-16
     suffix = (os.environ.get("OSS_APK_SUFFIX", ".zip").strip() or ".zip")
     remote = name[:-4] + suffix if name.lower().endswith(".apk") else name
     ctype = "application/zip" if remote.lower().endswith(".zip") else APK_CTYPE
 
-    version = {
-        "versionCode": vc,
-        "versionName": vn,
-        "apkUrl": "%s/%s" % (public_base, remote),
-        "sha256": sha,
-        "size": size,
-        "changelog": changelog,
-        "force": False,
-    }
-    vjson = json.dumps(version, ensure_ascii=False, indent=2).encode("utf-8")
+    try:
+        # 旧顶层 apkUrl 指向 OSS 上实际可下载的 .zip 对象；payload.assetName 仍是 APK 的 .apk 文件名。
+        vjson, manifest = update_manifest.build_manifest(
+            apk=apk,
+            apk_url="%s/%s" % (public_base, remote),
+            changelog=changelog,
+            force=False,
+            asset_name=name,
+            aapt2=aapt2,
+        )
+    except update_manifest.ManifestError as e:
+        fail(str(e))
+    sha = manifest["sha256"]
+    size = manifest["size"]
 
     apk_key = "%s/%s" % (prefix, remote)
     ver_key = "%s/version.json" % prefix

@@ -3,47 +3,36 @@
 """把 APK 与 version.json 发布到 GitHub Release（saki-PocketKit 更新通道主力，OSS 作备用）。
 
 用法:
-    GITHUB_TOKEN=ghp_xxx python3 tools/publish_github.py <apk> [更新说明]
+    UPDATE_MANIFEST_SIGNING_KEY=/仓库外/清单私钥.pem GITHUB_TOKEN=ghp_xxx \\
+        python3 tools/publish_github.py <apk> [更新说明]
 
 环境变量:
-    GITHUB_TOKEN            可选；缺省时只生成本地 version.json 并打印网页手动发布步骤
+    UPDATE_MANIFEST_SIGNING_KEY 必填；仓库外的清单签名私钥（P-256，openssl 可读）
+    UPDATE_MANIFEST_SIGNING_KEY_PASSPHRASE 可选；私钥口令
+    GITHUB_TOKEN            可选；缺省时只生成本地已签名 version.json 并打印手动发布步骤
     GITHUB_OWNER/GITHUB_REPO 可选，默认 cysakiovo / saki-PocketKit
-    AAPT2                   可选，默认 /opt/android-sdk/build-tools/35.0.0/aapt2
+    AAPT2                   可选；aapt2 路径（缺省按 SDK 默认路径 / PATH 查找）
 
-Token 只从环境变量读取，不写入任何文件。
+version.json 由 tools/update_manifest.py 统一生成并签名（schema 2）；顶层旧字段
+仍保留给 <= 2.1.2 客户端。Token / 私钥只从环境变量读取，不写入任何文件。
+
 App 侧读取地址（UpdateConfig）:
     版本信息  https://github.com/<owner>/<repo>/releases/latest/download/version.json
     安装包    https://github.com/<owner>/<repo>/releases/latest/download/<资产文件名>
 """
-import hashlib
 import json
 import os
-import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+import update_manifest
+
 OWNER = os.environ.get("GITHUB_OWNER", "cysakiovo")
 REPO = os.environ.get("GITHUB_REPO", "saki-PocketKit")
-AAPT2 = os.environ.get("AAPT2", "/opt/android-sdk/build-tools/35.0.0/aapt2")
 API = "https://api.github.com"
-
-
-def badging(apk):
-    out = subprocess.run([AAPT2, "dump", "badging", apk], capture_output=True, text=True).stdout
-    vc = int(out.split("versionCode='")[1].split("'")[0])
-    vn = out.split("versionName='")[1].split("'")[0]
-    return vc, vn
-
-
-def sha256_of(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def api(method, path, data=None, raw=None, ctype="application/json", url=None):
@@ -78,22 +67,29 @@ def main():
         sys.exit(2)
     apk = sys.argv[1]
     notes = sys.argv[2] if len(sys.argv) > 2 else ""
-    vc, vn = badging(apk)
+    try:
+        vc, vn = update_manifest.read_badging(apk, os.environ.get("AAPT2"))
+    except update_manifest.ManifestError as e:
+        print("错误：" + str(e), file=sys.stderr)
+        sys.exit(2)
     name = os.path.basename(apk)
     tag = "v" + vn
-    digest = sha256_of(apk)
-    size = os.path.getsize(apk)
     apk_url = "https://github.com/%s/%s/releases/download/%s/%s" % (OWNER, REPO, tag, name)
-    version = {
-        "versionCode": vc,
-        "versionName": vn,
-        "apkUrl": apk_url,
-        "sha256": digest,
-        "size": size,
-        "changelog": notes,
-        "force": False,
-    }
-    vjson = json.dumps(version, ensure_ascii=False, indent=2).encode()
+    try:
+        vjson, manifest = update_manifest.build_manifest(
+            apk=apk,
+            apk_url=apk_url,
+            changelog=notes,
+            force=False,
+            version_code=vc,
+            version_name=vn,
+            aapt2=os.environ.get("AAPT2"),
+        )
+    except update_manifest.ManifestError as e:
+        print("错误：" + str(e), file=sys.stderr)
+        sys.exit(2)
+    digest = manifest["sha256"]
+    size = manifest["size"]
 
     local = os.path.join(os.path.dirname(os.path.abspath(apk)), "version.json")
     with open(local, "wb") as f:

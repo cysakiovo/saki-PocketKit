@@ -3,33 +3,15 @@ package com.saki.videocut.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
-/** 纯 JVM 单测：sha256Hex / isNewer / parseVersionJson */
+/** 更新模块通用纯 JVM 单测：sha256Hex / isNewer / 签名 payload 的字段解析 */
 class UpdateTest {
 
-    private val validJson = """
-        {
-          "versionCode": 12,
-          "versionName": "1.2.0",
-          "apkUrl": "https://update.example.invalid/apk/saki-VideoCut-1.2.0.apk",
-          "sha256": "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
-          "size": 10485760,
-          "changelog": "1. 修复若干问题",
-          "force": true
-        }
-    """.trimIndent()
+    private val support = UpdateTestSupport
+    private val signer = UpdateTestSupport.shared
 
-    private fun expectUpdateException(block: () -> Unit): UpdateException {
-        try {
-            block()
-        } catch (e: UpdateException) {
-            return e
-        }
-        fail("应当抛出 UpdateException")
-        throw AssertionError("unreachable")
-    }
+    private fun signed(payload: String): String = support.envelope(payload, signer = signer)
 
     // ---------- sha256Hex ----------
 
@@ -68,151 +50,137 @@ class UpdateTest {
         assertFalse(UpdateManager.isNewer(Int.MIN_VALUE, Int.MAX_VALUE))
     }
 
-    // ---------- parseVersionJson：正常 ----------
+    // ---------- 签名 payload 字段解析 ----------
 
     @Test
-    fun parseFullJson() {
-        val info = UpdateManager.parseVersionJson(validJson)
-        assertEquals(12, info.versionCode)
-        assertEquals("1.2.0", info.versionName)
-        assertEquals("https://update.example.invalid/apk/saki-VideoCut-1.2.0.apk", info.apkUrl)
+    fun parseFullPayload() {
+        val info = support.parse(signed(support.payload()))
+        assertEquals(9, info.versionCode)
+        assertEquals("2.1.3", info.versionName)
+        assertEquals("saki-PocketKit-2.1.3-debug.apk", info.assetName)
         assertEquals(
-            "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
+            "03123a93faa3f3339f56363069d21dd5c6fea7d162ddfa4bccb549392df8598c",
             info.sha256
         )
-        assertEquals(10485760L, info.size)
-        assertEquals("1. 修复若干问题", info.changelog)
-        assertTrue(info.force)
+        assertEquals(33L, info.size)
+        assertEquals("过渡版签名测试", info.changelog)
+        assertFalse(info.force)
     }
 
     @Test
     fun parseOptionalFieldsDefault() {
-        val json = """
-            {"versionCode":1,"versionName":"1.0","apkUrl":"http://h/a.apk","sha256":"ab"}
-        """.trimIndent()
-        val info = UpdateManager.parseVersionJson(json)
+        val payload = """{"versionCode":1,"versionName":"1.0","assetName":"saki-PocketKit-1.0.apk","sha256":"${UpdateTestSupport.VALID_SHA256}","size":1}"""
+        val info = support.parse(signed(payload))
         assertEquals(1, info.versionCode)
-        assertEquals(0L, info.size)
+        assertEquals("1.0", info.versionName)
+        assertEquals(1L, info.size)
         assertEquals("", info.changelog)
         assertFalse(info.force)
     }
 
     @Test
     fun parseNullOptionalFieldsFallBackToDefault() {
-        val json = """
-            {"versionCode":3,"versionName":"1.3","apkUrl":"http://h/a.apk","sha256":"ab",
-             "size":null,"changelog":null,"force":null}
-        """.trimIndent()
-        val info = UpdateManager.parseVersionJson(json)
-        assertEquals(0L, info.size)
+        val payload = """{"versionCode":3,"versionName":"1.3","assetName":"saki-PocketKit-1.3.apk","sha256":"${UpdateTestSupport.VALID_SHA256}","size":3,"changelog":null,"force":null}"""
+        val info = support.parse(signed(payload))
+        assertEquals(3L, info.size)
         assertEquals("", info.changelog)
         assertFalse(info.force)
     }
 
     @Test
     fun parseAcceptsNumericStringAndIntegralDouble() {
-        val json = """
-            {"versionCode":"7","versionName":"1.7","apkUrl":"HTTPS://h/a.apk","sha256":"ab","size":"2048"}
-        """.trimIndent()
-        val info = UpdateManager.parseVersionJson(json)
+        val info = support.parse(
+            signed(support.payload(versionCode = "\"7\"", size = "\"2048\""))
+        )
         assertEquals(7, info.versionCode)
         assertEquals(2048L, info.size)
-        assertEquals("HTTPS://h/a.apk", info.apkUrl)
 
-        val doubled = """
-            {"versionCode":8.0,"versionName":"1.8","apkUrl":"http://h/a.apk","sha256":"ab"}
-        """.trimIndent()
-        assertEquals(8, UpdateManager.parseVersionJson(doubled).versionCode)
+        val doubled = support.parse(
+            signed(support.payload(versionCode = "8.0", size = "2048.0"))
+        )
+        assertEquals(8, doubled.versionCode)
+        assertEquals(2048L, doubled.size)
     }
 
     @Test
     fun parseAcceptsForceAsString() {
-        val json = """
-            {"versionCode":2,"versionName":"1.1","apkUrl":"http://h/a.apk","sha256":"ab","force":"TRUE"}
-        """.trimIndent()
-        assertTrue(UpdateManager.parseVersionJson(json).force)
+        assertTrue(support.parse(signed(support.payload(force = "\"TRUE\""))).force)
     }
 
     @Test
     fun parseTrimsStrings() {
-        val json = """
-            {"versionCode":2,"versionName":"  1.1  ","apkUrl":"  http://h/a.apk  ","sha256":"  ab  "}
-        """.trimIndent()
-        val info = UpdateManager.parseVersionJson(json)
+        val info = support.parse(
+            signed(
+                support.payload(
+                    versionName = "\"  1.1  \"",
+                    assetName = "\"  saki-PocketKit-1.1.apk  \"",
+                    sha256 = "\"  ${UpdateTestSupport.VALID_SHA256}  \"",
+                    changelog = "\"  log  \""
+                )
+            )
+        )
         assertEquals("1.1", info.versionName)
-        assertEquals("http://h/a.apk", info.apkUrl)
-        assertEquals("ab", info.sha256)
+        assertEquals("saki-PocketKit-1.1.apk", info.assetName)
+        assertEquals(UpdateTestSupport.VALID_SHA256, info.sha256)
+        // changelog 只去类型校验、不裁剪（保留更新说明原有空白）
+        assertEquals("  log  ", info.changelog)
     }
-
-    // ---------- parseVersionJson：异常 ----------
 
     @Test
     fun parseRejectsMissingRequiredFields() {
-        val base = mapOf(
+        val fields = linkedMapOf(
             "versionCode" to "2",
             "versionName" to "\"1.1\"",
-            "apkUrl" to "\"http://h/a.apk\"",
-            "sha256" to "\"ab\""
+            "assetName" to "\"saki-PocketKit-1.1.apk\"",
+            "sha256" to "\"${UpdateTestSupport.VALID_SHA256}\"",
+            "size" to "2"
         )
-        for (missing in base.keys) {
-            val body = base.filterKeys { it != missing }
+        for (missing in fields.keys) {
+            val payload = fields.filterKeys { it != missing }
                 .entries
-                .joinToString(",") { "\"" + it.key + "\":" + it.value }
-            expectUpdateException { UpdateManager.parseVersionJson("{" + body + "}") }
+                .joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
+            support.expectUpdateError {
+                support.parse(signed(payload))
+            }
         }
     }
 
     @Test
-    fun parseRejectsIllegalVersionCode() {
+    fun parseRejectsIllegalVersionCodeAndFields() {
         for (code in listOf("0", "-1", "\"abc\"", "1.5", "null", "\"\"")) {
-            val json = """
-                {"versionCode":$code,"versionName":"1.1","apkUrl":"http://h/a.apk","sha256":"ab"}
-            """.trimIndent()
-            expectUpdateException { UpdateManager.parseVersionJson(json) }
+            support.expectUpdateError(UpdateErrorCode.MANIFEST_FIELD) {
+                support.parse(signed(support.payload(versionCode = code)))
+            }
         }
-    }
-
-    @Test
-    fun parseRejectsIllegalApkUrl() {
-        for (url in listOf("", "   ", "ftp://h/a.apk", "file:///sdcard/a.apk", "/a.apk")) {
-            val json = """
-                {"versionCode":2,"versionName":"1.1","apkUrl":"$url","sha256":"ab"}
-            """.trimIndent()
-            expectUpdateException { UpdateManager.parseVersionJson(json) }
+        support.expectUpdateError(UpdateErrorCode.MANIFEST_FIELD) {
+            support.parse(signed(support.payload(versionName = "{\"a\":1}")))
         }
-    }
-
-    @Test
-    fun parseRejectsWrongFieldTypes() {
-        val badSize = """
-            {"versionCode":2,"versionName":"1.1","apkUrl":"http://h/a.apk","sha256":"ab","size":"abc"}
-        """.trimIndent()
-        expectUpdateException { UpdateManager.parseVersionJson(badSize) }
-
-        val badForce = """
-            {"versionCode":2,"versionName":"1.1","apkUrl":"http://h/a.apk","sha256":"ab","force":"yes"}
-        """.trimIndent()
-        expectUpdateException { UpdateManager.parseVersionJson(badForce) }
-
-        val objectField = """
-            {"versionCode":2,"versionName":{"a":1},"apkUrl":"http://h/a.apk","sha256":"ab"}
-        """.trimIndent()
-        expectUpdateException { UpdateManager.parseVersionJson(objectField) }
+        support.expectUpdateError(UpdateErrorCode.MANIFEST_FIELD) {
+            support.parse(signed(support.payload(size = "-1")))
+        }
+        support.expectUpdateError(UpdateErrorCode.MANIFEST_FIELD) {
+            support.parse(signed(support.payload(force = "\"yes\"")))
+        }
     }
 
     @Test
     fun parseRejectsBrokenJson() {
         for (json in listOf("", "   ", "not json", "[1,2,3]", "{\"versionCode\":", "null", "12")) {
-            expectUpdateException { UpdateManager.parseVersionJson(json) }
+            support.expectUpdateError {
+                UpdateManager.parseVersionJsonWithKeys(json, signer.trustedKeys)
+            }
         }
     }
 
     @Test
-    fun parseRejectsNegativeSize() {
-        val json = """
-            {"versionCode":2,"versionName":"1.1","apkUrl":"http://h/a.apk","sha256":"ab","size":-1}
-        """.trimIndent()
-        expectUpdateException { UpdateManager.parseVersionJson(json) }
+    fun downloadOnlyAcceptsNewerVersions() {
+        // 下载门槛：9 > 8 允许；同版本 / 回滚 / 非法值拒绝
+        UpdateManager.requireDownloadableVersion(9, 8)
+        for (bad in listOf(8, 7, 0, -1, Int.MIN_VALUE)) {
+            support.expectUpdateError(UpdateErrorCode.VERSION_NOT_NEWER) {
+                UpdateManager.requireDownloadableVersion(bad, 8)
+            }
+        }
     }
 
     // ---------- UpdateException ----------

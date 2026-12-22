@@ -44,15 +44,18 @@ object UpdateConfig {
     /** 实测可用的国内镜像前缀（2026-12-06 curl 200，字节数与直连一致） */
     const val MIRROR_PREFIX = "https://ghfast.top/"
 
-    /** 资产文件名前缀 / 构建后缀：与 tools/publish_oss.py 保持一致 */
-    private const val ASSET_PREFIX = "saki-PocketKit-"
-    private const val ASSET_BUILD = "-debug"
-
-    /** 仓库（镜像 / 直连）资产后缀 */
+    /**
+     * 资产文件名约定（schema 2 起由已签名 payload.assetName 给出）：
+     * 仓库（镜像 / 直连）实际资产是 saki-PocketKit-<...>.apk；
+     * 阿里云 OSS 上传时把 .apk 换成 .zip（默认公网域名禁止分发 .apk，400
+     * ApkDownloadForbidden，见 DECISIONS.md D-16），下载地址按实际源重拼。
+     */
     private const val ASSET_SUFFIX_APK = ".apk"
-
-    /** 阿里云 OSS 资产后缀：默认公网域名禁止分发 .apk（400 ApkDownloadForbidden，见 DECISIONS.md D-16） */
     private const val ASSET_SUFFIX_OSS = ".zip"
+
+    /** 资产名只允许 saki-PocketKit-<ASCII 安全字符>.apk；禁止路径分隔符、..、空白和控制字符。 */
+    private val ASSET_NAME_RE = Regex("^saki-PocketKit-[A-Za-z0-9][A-Za-z0-9._-]*\\.apk$")
+    private const val ASSET_NAME_MAX = 128
 
     /** 更新主机：<bucket>.<region>.aliyuncs.com（对象存储） */
     val host: String get() = BuildConfig.UPDATE_HOST
@@ -81,26 +84,43 @@ object UpdateConfig {
     fun versionUrlOf(source: UpdateSource): String = baseOf(source) + "version.json"
 
     /**
-     * 指定源的资产文件名：仓库（镜像 / 直连）是 saki-VideoCut-<versionName>-debug.apk，
-     * 阿里云 OSS 是 saki-VideoCut-<versionName>-debug.zip —— OSS 默认公网域名禁止分发 .apk
-     * （实测 400 ApkDownloadForbidden，见 DECISIONS.md D-16），所以对象键换成 .zip。
-     * [versionName] 若已经带 .apk / .zip 后缀（或是完整 URL），直接取末段，避免重复拼前缀。
+     * 校验并返回安全的 APK 资产名（payload.assetName）。
+     * 仅允许 `saki-PocketKit-<ASCII>.apk`，禁止路径分隔符、`..`、空白、控制字符；
+     * 非法抛 [UpdateException]（[UpdateErrorCode.MANIFEST_ASSET_NAME]）。
      */
-    fun fileNameOf(source: UpdateSource, versionName: String): String {
-        val raw = versionName.trim().substringBefore('?').substringBefore('#').substringAfterLast('/')
-        if (raw.isEmpty()) throw UpdateException(UpdateManager.str(R.string.vm_update_err_bad_version_name, versionName))
-        if (raw.endsWith(ASSET_SUFFIX_APK, ignoreCase = true) ||
-            raw.endsWith(ASSET_SUFFIX_OSS, ignoreCase = true)
-        ) {
-            return raw
+    fun requireAssetName(raw: String): String {
+        val name = raw.trim()
+        val valid = name.length in 1..ASSET_NAME_MAX &&
+            !name.contains("..") &&
+            ASSET_NAME_RE.matches(name)
+        if (!valid) {
+            throw UpdateException(
+                UpdateManager.str(R.string.vm_update_err_field_invalid, "assetName", name.take(64)),
+                UpdateErrorCode.MANIFEST_ASSET_NAME
+            )
         }
-        val suffix = if (source == UpdateSource.OSS) ASSET_SUFFIX_OSS else ASSET_SUFFIX_APK
-        return ASSET_PREFIX + raw + ASSET_BUILD + suffix
+        return name
     }
 
-    /** 指定源的安装包地址：base + [fileNameOf]（按源决定 .apk / .zip，换源必须重拼） */
-    fun apkUrlOf(source: UpdateSource, versionName: String): String =
-        baseOf(source) + fileNameOf(source, versionName)
+    /**
+     * 指定源实际下载的文件名：
+     * - 仓库（镜像 / 直连）：payload.assetName 原样（.apk）；
+     * - OSS：把 .apk 换成 .zip（对象键/URL 用 .zip，payload.assetName 仍保持 .apk）。
+     *
+     * 不再按 versionName 拼 `-debug` 文件名，也不使用清单顶层 apkUrl。
+     */
+    fun fileNameFor(source: UpdateSource, assetName: String): String {
+        val safe = requireAssetName(assetName)
+        return if (source == UpdateSource.OSS) {
+            safe.removeSuffix(ASSET_SUFFIX_APK) + ASSET_SUFFIX_OSS
+        } else {
+            safe
+        }
+    }
+
+    /** 指定源的安装包地址：base + [fileNameFor]（换源必须重拼，不读取顶层 apkUrl） */
+    fun apkUrlOf(source: UpdateSource, assetName: String): String =
+        baseOf(source) + fileNameFor(source, assetName)
 
     /**
      * 回落链：首选源排第一，其余按「仓库优先、OSS 垫底」补齐。
@@ -113,13 +133,5 @@ object UpdateConfig {
             UpdateSource.OSS -> listOf(UpdateSource.OSS, UpdateSource.MIRROR, UpdateSource.DIRECT)
         }
         return if (ossConfigured) order else order.filter { it != UpdateSource.OSS }
-    }
-
-    /** 取 URL path 末段（去掉 query / fragment）；取不到就抛 [UpdateException] */
-    fun fileNameOf(apkUrl: String): String {
-        val path = apkUrl.trim().substringBefore('?').substringBefore('#')
-        val name = path.substringAfterLast('/')
-        if (name.isEmpty()) throw UpdateException(UpdateManager.str(R.string.vm_update_err_package_url, apkUrl))
-        return name
     }
 }

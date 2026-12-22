@@ -123,4 +123,11 @@
     <string name="vm_unreadable">Unreadable</string>
     <string name="vm_update_err_bad_version_name">Invalid version name: %1$s</string>
     <string name="vm_update_err_package_url">Invalid package URL: %1$s</string>
+    <string name="vm_update_err_manifest_schema">Invalid version info: unsupported manifest schema</string>
+    <string name="vm_update_err_manifest_key_id">Invalid version info: unknown signing key</string>
+    <string name="vm_update_err_manifest_unsigned">Version info is not signed</string>
+    <string name="vm_update_err_manifest_signature">Version info signature verification failed</string>
+    <string name="vm_update_err_manifest_payload">Invalid version info: malformed payload</string>
+    <string name="vm_update_err_not_newer">Invalid version info: not newer than the installed version</string>
+    <string name="vm_update_err_signature_rotation">This update changes the signing key: Android 9+ can update from the prompt; Android 7/8 must uninstall and reinstall (app data will be lost)</string>
 </resources>

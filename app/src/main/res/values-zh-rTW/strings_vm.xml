@@ -123,4 +123,11 @@
     <string name="vm_unreadable">無法讀取</string>
     <string name="vm_update_err_bad_version_name">版本名稱非法：%1$s</string>
     <string name="vm_update_err_package_url">更新包位址非法：%1$s</string>
+    <string name="vm_update_err_manifest_schema">版本資訊格式錯誤：不支援的清單 schema</string>
+    <string name="vm_update_err_manifest_key_id">版本資訊格式錯誤：未知的簽章金鑰</string>
+    <string name="vm_update_err_manifest_unsigned">版本資訊未簽章</string>
+    <string name="vm_update_err_manifest_signature">版本資訊簽章驗證失敗</string>
+    <string name="vm_update_err_manifest_payload">版本資訊格式錯誤：payload 非法</string>
+    <string name="vm_update_err_not_newer">版本資訊非法：不是比目前版本更新的版本</string>
+    <string name="vm_update_err_signature_rotation">新版本更換了簽章金鑰：Android 9 以上可依提示升級；Android 7/8 需解除安裝後重新安裝（應用程式資料會清空）</string>
 </resources>

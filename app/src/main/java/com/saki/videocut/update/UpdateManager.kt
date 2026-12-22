@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -33,24 +32,25 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 /**
- * 应用内更新：拉版本信息 -> 下载 APK -> 校验 SHA-256 -> 校验签名一致性 -> 生成安装 Intent。
+ * 应用内更新：拉取签名清单 -> 验签并解析 payload -> 下载 APK -> 校验 SHA-256 ->
+ * 当前签名者一致性 / v3 轮换校验 -> 生成安装 Intent。
  * 只做数据与文件层，不做任何 UI、不弹 Toast、不读 BuildConfig 以外的项目配置。
  *
- * 如实说明：SHA-256 摘要与安装包来自同一个更新源，只能防传输损坏与下载截断，
- * 挡不住「更新源本身被替换」的篡改；真正的防篡改依赖安装前的签名一致性自检
- * （[signatureVerdict]）与系统安装时的签名校验。
+ * schema 2 清单（见 [UpdateManifest]）的签名对象是 payload 原始字节；验签通过后
+ * 只信任 payload，顶层旧字段只给 <= 2.1.2 客户端。SHA-256 与安装包来自同一更新源，
+ * 只能防传输损坏；来源真实性由清单签名保证，安装前仍做当前签名者 / 轮换校验，
+ * 最终由系统安装器做签名校验。
  */
 object UpdateManager {
 
     private const val UPDATE_DIR = "update"
-    private const val APK_PREFIX = "saki-PocketKit-"
     private const val APK_SUFFIX = ".apk"
     private const val PART_SUFFIX = ".part"
     private const val APK_MIME = "application/vnd.android.package-archive"
     private const val BUFFER_SIZE = 64 * 1024
 
     private val HEX_CHARS = "0123456789abcdef".toCharArray()
-    private val UNSAFE_NAME_CHARS = Regex("[^A-Za-z0-9._-]")
+    private val SHA256_RE = Regex("^[0-9a-fA-F]{64}$")
 
     /** 由 AppViewModel 初始化时注入；单测等拿不到 Context 的场景保持 null，文案退化为空串。 */
     private var appContext: Context? = null
@@ -97,8 +97,11 @@ object UpdateManager {
     // ---------- 版本信息 ----------
 
     /**
-     * GET 指定源的 version.json 并解析；
-     * HTTP 非 2xx / JSON 缺字段 / 字段非法都抛 [UpdateException]。
+     * GET 指定源的 version.json 并验签解析（schema 2）；
+     * HTTP 非 2xx / 缺信封 / 坏签名 / 未知 keyId / schema 非 2 / payload 字段非法都抛 [UpdateException]
+     * （由 [fetchVersionAuto] 捕获后按 [UpdateConfig.chainFor] 回落下一个源）。
+     * 只接受 versionCode > 当前 BuildConfig.VERSION_CODE 的版本这一检查在 UI（isNewer）与
+     * [download] 入口做；这里返回已验证的 payload 信息供 UI 展示「已是最新」。
      * OSS 未配置时直接抛「更新服务未配置」。
      */
     suspend fun fetchVersionFrom(source: UpdateSource): UpdateInfo = withContext(Dispatchers.IO) {
@@ -159,37 +162,129 @@ object UpdateManager {
     suspend fun fetchVersion(context: Context): UpdateInfo =
         fetchVersionAuto(preferredSource(context)).first
 
-    /** 解析 version.json；缺字段、类型不对、versionCode <= 0、apkUrl 不以 http 开头都抛 [UpdateException] */
-    internal fun parseVersionJson(json: String): UpdateInfo {
-        if (json.isBlank()) throw UpdateException(str(R.string.vm_update_err_version_empty))
+    /**
+     * 解析并验签 schema 2 的 version.json（格式见 [UpdateManifest]）。
+     * 先校验信封（schema=2 / keyId 在信任列表 / payload 与 sig 存在）并用固定公钥验签，
+     * 验签通过后只解析 payload 字段；顶层 versionCode/apkUrl/sha256 等旧字段一律忽略。
+     * 缺信封、坏签名、未知 keyId、schema 非 2、payload 字段非法都抛 [UpdateException]。
+     */
+    internal fun parseVersionJson(json: String): UpdateInfo =
+        parseVersionJsonWithKeys(json, UpdateManifest.TRUSTED_KEYS)
+
+    /**
+     * 单测注入临时信任密钥用（keyId -> PEM 公钥）；生产只应走 [parseVersionJson]。
+     * 未知 keyId 不参与验签，直接拒绝。
+     */
+    internal fun parseVersionJsonWithKeys(json: String, trustedKeys: Map<String, String>): UpdateInfo {
+        if (json.isBlank()) {
+            throw UpdateException(str(R.string.vm_update_err_version_empty), UpdateErrorCode.MANIFEST_EMPTY)
+        }
         val root = try {
             JsonParser.parseString(json)
         } catch (e: Exception) {
-            throw UpdateException(str(R.string.vm_update_err_version_parse, e.message ?: e.javaClass.simpleName))
+            throw UpdateException(
+                str(R.string.vm_update_err_version_parse, e.message ?: e.javaClass.simpleName),
+                UpdateErrorCode.MANIFEST_PARSE
+            )
         }
         if (root == null || !root.isJsonObject) {
-            throw UpdateException(str(R.string.vm_update_err_version_not_object))
+            throw UpdateException(
+                str(R.string.vm_update_err_version_not_object),
+                UpdateErrorCode.MANIFEST_SCHEMA
+            )
         }
         val obj = root.asJsonObject
 
-        val versionCode = requireInt(obj, "versionCode")
-        if (versionCode <= 0) throw UpdateException(str(R.string.vm_update_err_bad_version_code, versionCode))
-
-        val versionName = requireString(obj, "versionName")
-        val apkUrl = requireString(obj, "apkUrl")
-        if (!apkUrl.startsWith("http", ignoreCase = true)) {
-            throw UpdateException(str(R.string.vm_update_err_bad_apk_url))
+        val schemaPrim = primitive(obj, "schema", UpdateErrorCode.MANIFEST_SCHEMA)
+        if (schemaPrim == null || !schemaPrim.isNumber ||
+            schemaPrim.asString.trim().toIntOrNull() != UpdateManifest.SCHEMA
+        ) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_schema), UpdateErrorCode.MANIFEST_SCHEMA)
         }
-        val sha256 = requireString(obj, "sha256")
-        val size = optionalLong(obj, "size", 0L)
-        if (size < 0L) throw UpdateException(str(R.string.vm_update_err_bad_size, size))
-        val changelog = optionalString(obj, "changelog", "")
-        val force = optionalBoolean(obj, "force", false)
+
+        val keyIdPrim = primitive(obj, "keyId", UpdateErrorCode.MANIFEST_KEY_ID)
+        val keyId = if (keyIdPrim != null && keyIdPrim.isString) keyIdPrim.asString.trim() else ""
+        val publicKeyPem = trustedKeys[keyId]
+        if (keyId.isEmpty() || publicKeyPem == null) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_key_id), UpdateErrorCode.MANIFEST_KEY_ID)
+        }
+
+        val payloadPrim = primitive(obj, "payload", UpdateErrorCode.MANIFEST_PAYLOAD)
+        if (payloadPrim == null || !payloadPrim.isString) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_payload), UpdateErrorCode.MANIFEST_PAYLOAD)
+        }
+        val payload = payloadPrim.asString
+        if (payload.isBlank()) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_payload), UpdateErrorCode.MANIFEST_PAYLOAD)
+        }
+
+        val sigPrim = primitive(obj, "sig", UpdateErrorCode.MANIFEST_UNSIGNED)
+        val sig = if (sigPrim != null && sigPrim.isString) sigPrim.asString.trim() else ""
+        if (sig.isEmpty()) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_unsigned), UpdateErrorCode.MANIFEST_UNSIGNED)
+        }
+        if (!UpdateManifest.verifySha256Ecdsa(payload, sig, publicKeyPem)) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_signature), UpdateErrorCode.MANIFEST_SIGNATURE)
+        }
+        return parsePayloadJson(payload)
+    }
+
+    /** 解析已验签的 payload；字段缺失 / 非法抛 [UpdateException]。 */
+    private fun parsePayloadJson(payload: String): UpdateInfo {
+        val root = try {
+            JsonParser.parseString(payload)
+        } catch (e: Exception) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_payload), UpdateErrorCode.MANIFEST_PAYLOAD)
+        }
+        if (root == null || !root.isJsonObject) {
+            throw UpdateException(str(R.string.vm_update_err_manifest_payload), UpdateErrorCode.MANIFEST_PAYLOAD)
+        }
+        val obj = root.asJsonObject
+
+        val versionCode = requireInt(obj, "versionCode", UpdateErrorCode.MANIFEST_FIELD)
+        if (versionCode <= 0) {
+            throw UpdateException(
+                str(R.string.vm_update_err_bad_version_code, versionCode),
+                UpdateErrorCode.MANIFEST_FIELD
+            )
+        }
+
+        val versionName = requireString(obj, "versionName", UpdateErrorCode.MANIFEST_FIELD)
+        if (versionName.length > 64 || versionName.any { it.isISOControl() || it.isWhitespace() }) {
+            throw UpdateException(
+                str(R.string.vm_update_err_field_invalid, "versionName", versionName.take(64)),
+                UpdateErrorCode.MANIFEST_FIELD
+            )
+        }
+
+        // assetName 只允许安全文件名；非法即拒绝（解析和下载路径都会校验）。
+        val assetName = UpdateConfig.requireAssetName(
+            requireString(obj, "assetName", UpdateErrorCode.MANIFEST_ASSET_NAME)
+        )
+
+        val shaRaw = requireString(obj, "sha256", UpdateErrorCode.MANIFEST_FIELD)
+        if (!SHA256_RE.matches(shaRaw)) {
+            throw UpdateException(
+                str(R.string.vm_update_err_field_invalid, "sha256", shaRaw.take(64)),
+                UpdateErrorCode.MANIFEST_FIELD
+            )
+        }
+        val sha256 = shaRaw.lowercase()
+
+        val size = requireLong(obj, "size", UpdateErrorCode.MANIFEST_FIELD)
+        if (size <= 0L) {
+            throw UpdateException(
+                str(R.string.vm_update_err_bad_size, size),
+                UpdateErrorCode.MANIFEST_FIELD
+            )
+        }
+        val changelog = optionalString(obj, "changelog", "", UpdateErrorCode.MANIFEST_FIELD)
+        val force = optionalBoolean(obj, "force", false, UpdateErrorCode.MANIFEST_FIELD)
 
         return UpdateInfo(
             versionCode = versionCode,
             versionName = versionName,
-            apkUrl = apkUrl,
+            assetName = assetName,
             sha256 = sha256,
             size = size,
             changelog = changelog,
@@ -238,10 +333,12 @@ object UpdateManager {
     }
 
     /**
-     * 下载安装包到 cacheDir/update/saki-VideoCut-<versionName>.apk（先写 .part，校验通过再改名）。
+     * 下载安装包到 cacheDir/update/<payload.assetName>（先写 .part，校验通过再改名）。
      *
-     * 地址按源拼：每个源都用 [UpdateConfig.apkUrlOf]（仓库是 .apk，OSS 是 .zip，见 DECISIONS.md D-16），
-     * 不沿用 version.json 里那条 apkUrl。
+     * 地址按源拼：每个源都用 [UpdateConfig.apkUrlOf]（base + payload.assetName；仓库是 .apk，
+     * OSS 把 .apk 换成 .zip，见 DECISIONS.md D-16）；不使用清单顶层 apkUrl，也不按
+     * versionName 拼旧式 `-debug` 文件名。
+     * 只接受 versionCode 比当前 BuildConfig.VERSION_CODE 新的包（[UpdateErrorCode.VERSION_NOT_NEWER]）。
      *
      * 断点续传：.part 已有内容时带 `Range: bytes=<len>-`；206 追加、200 截断重写、
      * 416 判定是否已下完；某个源失败（IOException / 超时 / 4xx / 5xx）自动换 [UpdateConfig.chainFor]
@@ -262,11 +359,15 @@ object UpdateManager {
         onSource: (UpdateSource) -> Unit = {}
     ): File = withContext(Dispatchers.IO) {
         val scope = this
+        // AppViewModel 的 isNewer 是 UI 展示条件；下载入口再强制一次，拒绝旧包 / 同版本包。
+        requireDownloadableVersion(info.versionCode)
+        // 来自已验签 payload；下载前再校验一次，并且只拿它拼目标文件名与各源地址。
+        val assetName = UpdateConfig.requireAssetName(info.assetName)
         val dir = File(context.cacheDir, UPDATE_DIR)
         if (!dir.isDirectory && !dir.mkdirs()) {
             throw UpdateException(str(R.string.vm_update_err_mkdir, dir.absolutePath))
         }
-        val target = File(dir, APK_PREFIX + safeVersionName(info.versionName) + APK_SUFFIX)
+        val target = File(dir, assetName)
         val part = File(dir, target.name + PART_SUFFIX)
         if (target.exists()) target.delete()
 
@@ -274,9 +375,9 @@ object UpdateManager {
         if (chain.isEmpty()) throw UpdateException(str(R.string.vm_update_err_download_no_source))
 
         val expected = info.sha256.trim()
-        if (expected.isEmpty()) {
+        if (expected.isEmpty() || !SHA256_RE.matches(expected)) {
             part.delete()
-            throw UpdateException(str(R.string.vm_update_err_missing_sha256))
+            throw UpdateException(str(R.string.vm_update_err_missing_sha256), UpdateErrorCode.MANIFEST_FIELD)
         }
 
         var resumedAny = false
@@ -287,7 +388,7 @@ object UpdateManager {
             for (source in chain) {
                 if (done) break
                 // 每个源用自己的地址重拼：仓库 .apk / OSS .zip
-                val url = UpdateConfig.apkUrlOf(source, info.versionName)
+                val url = UpdateConfig.apkUrlOf(source, assetName)
                 onSource(source)
                 var allowRange = true
                 var attempt = 0
@@ -335,19 +436,44 @@ object UpdateManager {
             throw UpdateException(str(R.string.vm_update_err_sha_mismatch, expected, actual))
         }
 
-        // 安装前签名一致性自检：SHA-256 与安装包同源，只能防传输损坏；
-        // 新包签名与已安装应用不一致（或读不到签名）时一律拒绝安装，不给系统安装器弹窗的机会。
-        when (signatureVerdict(installedSignatureDigests(context), archiveSignatureDigests(context, part))) {
+        // 已签名 payload.size 与落盘长度核对（SHA-256 已通过时通常必然一致，作为显式防御）。
+        val downloadedSize = part.length()
+        if (info.size > 0L && downloadedSize != info.size) {
+            part.delete()
+            target.delete()
+            throw UpdateException(
+                str(R.string.vm_update_err_sha_mismatch, info.size.toString(), downloadedSize.toString()),
+                UpdateErrorCode.DOWNLOAD_SIZE_MISMATCH
+            )
+        }
+
+        // 安装前签名校验：SHA-256 只能防传输损坏；签名者不一致 / 轮换不合法 / 读不到签名
+        // 一律拒绝安装，不给系统安装器弹窗的机会。轮换规则见 [signatureVerdict]。
+        when (signatureVerdict(installedSigningState(context), archiveSigningState(context, part))) {
             SignatureVerdict.MATCH -> Unit
+            SignatureVerdict.NEEDS_REINSTALL -> {
+                part.delete()
+                target.delete()
+                throw UpdateException(
+                    str(R.string.vm_update_err_signature_rotation),
+                    UpdateErrorCode.SIGNATURE_ROTATION
+                )
+            }
             SignatureVerdict.MISMATCH -> {
                 part.delete()
                 target.delete()
-                throw UpdateException(str(R.string.vm_update_err_signature_diff))
+                throw UpdateException(
+                    str(R.string.vm_update_err_signature_diff),
+                    UpdateErrorCode.SIGNATURE_MISMATCH
+                )
             }
             SignatureVerdict.UNKNOWN -> {
                 part.delete()
                 target.delete()
-                throw UpdateException(str(R.string.vm_update_err_signature_unreadable))
+                throw UpdateException(
+                    str(R.string.vm_update_err_signature_unreadable),
+                    UpdateErrorCode.SIGNATURE_UNREADABLE
+                )
             }
         }
 
@@ -495,24 +621,106 @@ object UpdateManager {
 
     fun isNewer(remoteCode: Int, localCode: Int): Boolean = remoteCode > localCode
 
-    // ---------- 安装前签名一致性自检 ----------
-
-    /** 签名比对结论：一致 / 不一致（拒绝安装） / 读不到签名（保守起见同样拒绝） */
-    internal enum class SignatureVerdict { MATCH, MISMATCH, UNKNOWN }
-
     /**
-     * 纯函数：把「已安装应用」与「下载到的新包」的签名证书摘要（SHA-256 十六进制）比一遍。
-     * 大小写、顺序、重复项都不影响结论；任一侧为空表示读不到签名，返回 [SignatureVerdict.UNKNOWN]。
+     * 纯函数：下载入口的版本门槛，只接受 versionCode 比当前版本新的清单。
+     * 默认取 [BuildConfig.VERSION_CODE]；单测可注入 currentVersionCode 覆盖回滚 / 同版本场景。
      */
-    internal fun signatureVerdict(installed: List<String>, candidate: List<String>): SignatureVerdict {
-        if (installed.isEmpty() || candidate.isEmpty()) return SignatureVerdict.UNKNOWN
-        val a = installed.map { it.lowercase() }.distinct().sorted()
-        val b = candidate.map { it.lowercase() }.distinct().sorted()
-        return if (a == b) SignatureVerdict.MATCH else SignatureVerdict.MISMATCH
+    internal fun requireDownloadableVersion(
+        versionCode: Int,
+        currentVersionCode: Int = BuildConfig.VERSION_CODE
+    ) {
+        if (!isNewer(versionCode, currentVersionCode)) {
+            throw UpdateException(str(R.string.vm_update_err_not_newer), UpdateErrorCode.VERSION_NOT_NEWER)
+        }
     }
 
-    /** 下载到的新包的签名证书摘要；读不到（包解析失败 / 无权限）返回空列表 */
-    private fun archiveSignatureDigests(context: Context, apk: File): List<String> = try {
+    // ---------- 安装前签名校验 / 证书轮换 ----------
+
+    /** 旧 debug 证书（ci/debug.keystore）SHA-256；线上 <= 2.1.2 使用。 */
+    const val LEGACY_DEBUG_CERT_SHA256 =
+        "b26ca3d5817c4515891eaaede89b622cb1cd8e3f4555b4462320b7a60a94e295"
+
+    /** 新 release 证书 SHA-256；2.1.3 过渡起使用。 */
+    const val NEW_RELEASE_CERT_SHA256 =
+        "2d8cb50f72baf4e4de0092c79f9132c4a430a2b19ec664272cd57d99c303e137"
+
+    /**
+     * 2.1.3 过渡期允许的“候选当前签名者”集合：旧 debug 证书 或 新 release 证书。
+     *
+     * 2.2.0 收紧为仅 [NEW_RELEASE_CERT_SHA256] 的切换由负责人在发布时处理：
+     * 届时把这里改成 setOf(NEW_RELEASE_CERT_SHA256)，并安排旧证书安装者的卸载重装路径。
+     * 本分支保留 legacy 到过渡期结束，但轮换失败会明确返回 NEEDS_REINSTALL。
+     */
+    internal val ALLOWED_SIGNER_SHA256: Set<String> =
+        setOf(LEGACY_DEBUG_CERT_SHA256, NEW_RELEASE_CERT_SHA256)
+
+    /**
+     * 签名比对结论：
+     * - MATCH：当前签名者一致，或合法的旧→新 v3 轮换；
+     * - MISMATCH：候选当前签名者不在允许集合（未知证书等）；
+     * - NEEDS_REINSTALL：当前签名者不同但轮换不合法（API<28 / 缺 lineage / 候选不是新证书 /
+     *   多签名者变化），需卸载重装（[UpdateErrorCode.SIGNATURE_ROTATION]）；
+     * - UNKNOWN：任一侧读不到当前签名者（保守拒绝）。
+     */
+    internal enum class SignatureVerdict { MATCH, MISMATCH, NEEDS_REINSTALL, UNKNOWN }
+
+    /**
+     * 纯函数：校验「已安装应用」与「下载到的新包」的当前签名者，以及候选包的 v3 轮换历史。
+     *
+     * 规则（2.1.3 过渡版）：
+     * 1. [SignerState.current] 必须是当前签名者（API 28+ 取 apkContentsSigners，低版本取
+     *    signatures）；**不能**拿 signingCertificateHistory 当成“当前签名集合”。大小写、
+     *    顺序、重复项不影响当前集合比较。
+     * 2. 候选当前签名者必须全部属于 [allowedSigners]（过渡期为 {legacy, new}）。
+     * 3. 两侧当前签名者集合相同 -> MATCH（旧证书直接签 / 新证书直接签都走这里）。
+     * 4. 集合不同 -> 只允许单签名者旧→新轮换，且必须同时满足：
+     *    - sdkInt >= 28（Build.VERSION_CODES.P，APK Signature Scheme v3 才可用）；
+     *    - 候选当前签名者是 [NEW_RELEASE_CERT_SHA256]；
+     *    - 候选 v3 轮换历史（lineage，旧→新）最后一项是当前新证书，且包含安装者当前证书。
+     *    任一不满足返回 NEEDS_REINSTALL（API<28 或缺少合法 lineage 一律拒绝）。
+     * 5. 多签名者之间发生变化不做轮换，返回 NEEDS_REINSTALL。
+     *
+     * [sdkInt] 可注入，方便纯 JVM 单测覆盖 API 27 / 28 分支。
+     */
+    internal fun signatureVerdict(
+        installed: SignerState,
+        candidate: SignerState,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+        allowedSigners: Set<String> = ALLOWED_SIGNER_SHA256
+    ): SignatureVerdict {
+        val inst = normalizeSignerSet(installed.current)
+        val cand = normalizeSignerSet(candidate.current)
+        if (inst.isEmpty() || cand.isEmpty()) return SignatureVerdict.UNKNOWN
+
+        val allowed = allowedSigners.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        if (cand.any { it !in allowed }) return SignatureVerdict.MISMATCH
+
+        // 当前签名者集合相同：不需要轮换（旧证书直接签、新证书直接签都允许）。
+        if (inst == cand) return SignatureVerdict.MATCH
+
+        // 当前签名者不同：只支持单签名者 -> 新 release 证书的 v3 轮换。
+        if (inst.size != 1 || cand.size != 1) return SignatureVerdict.NEEDS_REINSTALL
+        if (sdkInt < Build.VERSION_CODES.P) return SignatureVerdict.NEEDS_REINSTALL
+
+        val installedSigner = inst.single()
+        val candidateSigner = cand.single()
+        if (candidateSigner != NEW_RELEASE_CERT_SHA256) return SignatureVerdict.NEEDS_REINSTALL
+
+        val lineage = candidate.lineage
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+        // 合法 v3 轮换：历史必须包含安装者当前证书，且当前（最后一项）是候选新证书。
+        if (lineage.isEmpty() || lineage.last() != candidateSigner || installedSigner !in lineage) {
+            return SignatureVerdict.NEEDS_REINSTALL
+        }
+        return SignatureVerdict.MATCH
+    }
+
+    private fun normalizeSignerSet(raw: List<String>): List<String> =
+        raw.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct().sorted()
+
+    /** 下载到的新包的当前签名者 + v3 轮换历史；读不到（包解析失败 / 无权限）返回空状态 */
+    private fun archiveSigningState(context: Context, apk: File): SignerState = try {
         val pm = context.packageManager
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
@@ -520,13 +728,13 @@ object UpdateManager {
             @Suppress("DEPRECATION")
             pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNATURES)
         }
-        if (info == null) emptyList() else digestsOf(info)
+        signingStateOf(info)
     } catch (t: Throwable) {
-        emptyList()
+        SignerState(emptyList())
     }
 
-    /** 当前已安装应用的签名证书摘要；读不到返回空列表 */
-    private fun installedSignatureDigests(context: Context): List<String> = try {
+    /** 当前已安装应用的当前签名者（轮换历史不参与当前集合比较）；读不到返回空状态 */
+    private fun installedSigningState(context: Context): SignerState = try {
         val pm = context.packageManager
         val pkg = context.packageName
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -535,24 +743,36 @@ object UpdateManager {
             @Suppress("DEPRECATION")
             pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES)
         }
-        digestsOf(info)
+        signingStateOf(info)
     } catch (t: Throwable) {
-        emptyList()
+        SignerState(emptyList())
     }
 
-    private fun digestsOf(info: PackageInfo): List<String> {
-        val signatures: Array<Signature>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = info.signingInfo
-            when {
-                signingInfo == null -> null
-                signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners
-                else -> signingInfo.signingCertificateHistory
+    /**
+     * 提取当前签名者与轮换历史：
+     * - API 28+：当前签名者只看 apkContentsSigners（多签名者即全部当前签名者），
+     *   signingCertificateHistory 仅作为 lineage，不参与“当前签名集合”比较；
+     * - API < 28：没有 v3 轮换，当前签名者取 signatures，lineage 为空（轮换直接拒绝）。
+     */
+    @Suppress("DEPRECATION")
+    private fun signingStateOf(info: PackageInfo?): SignerState {
+        if (info == null) return SignerState(emptyList())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signingInfo = info.signingInfo ?: return SignerState(emptyList())
+            val current = signingInfo.apkContentsSigners
+                ?.map { sha256Hex(it.toByteArray()) }
+                ?: emptyList()
+            val lineage = if (signingInfo.hasMultipleSigners()) {
+                emptyList()
+            } else {
+                signingInfo.signingCertificateHistory
+                    ?.map { sha256Hex(it.toByteArray()) }
+                    ?: emptyList()
             }
-        } else {
-            @Suppress("DEPRECATION")
-            info.signatures
+            return SignerState(current, lineage)
         }
-        return signatures?.map { sha256Hex(it.toByteArray()) } ?: emptyList()
+        val signatures = info.signatures?.map { sha256Hex(it.toByteArray()) } ?: emptyList()
+        return SignerState(signatures)
     }
 
     // ---------- 内部实现 ----------
@@ -593,33 +813,36 @@ object UpdateManager {
         return out.toString()
     }
 
-    /** 远端 versionName 会拼进文件名，先洗掉路径分隔符等危险字符 */
-    private fun safeVersionName(raw: String): String {
-        val cleaned = UNSAFE_NAME_CHARS.replace(raw.trim(), "_").trim('.')
-        return if (cleaned.isEmpty()) "unknown" else cleaned.take(40)
-    }
-
-    private fun primitive(obj: JsonObject, name: String): JsonPrimitive? {
+    private fun primitive(obj: JsonObject, name: String, code: Int = -1): JsonPrimitive? {
         val element = obj.get(name) ?: return null
         if (element.isJsonNull) return null
-        if (!element.isJsonPrimitive) throw UpdateException(str(R.string.vm_update_err_field_type, name))
+        if (!element.isJsonPrimitive) {
+            throw UpdateException(str(R.string.vm_update_err_field_type, name), code)
+        }
         return element.asJsonPrimitive
     }
 
-    private fun requireString(obj: JsonObject, name: String): String {
-        val prim = primitive(obj, name) ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name))
+    private fun requireString(obj: JsonObject, name: String, code: Int = -1): String {
+        val prim = primitive(obj, name, code)
+            ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name), code)
         val value = prim.asString.trim()
-        if (value.isEmpty()) throw UpdateException(str(R.string.vm_update_err_field_empty, name))
+        if (value.isEmpty()) {
+            throw UpdateException(str(R.string.vm_update_err_field_empty, name), code)
+        }
         return value
     }
 
-    private fun optionalString(obj: JsonObject, name: String, defaultValue: String): String {
-        val prim = primitive(obj, name) ?: return defaultValue
+    private fun optionalString(obj: JsonObject, name: String, defaultValue: String, code: Int = -1): String {
+        val prim = primitive(obj, name, code) ?: return defaultValue
+        if (!prim.isString) {
+            throw UpdateException(str(R.string.vm_update_err_field_type, name), code)
+        }
         return prim.asString
     }
 
-    private fun requireInt(obj: JsonObject, name: String): Int {
-        val prim = primitive(obj, name) ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name))
+    private fun requireInt(obj: JsonObject, name: String, code: Int = -1): Int {
+        val prim = primitive(obj, name, code)
+            ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name), code)
         val text = prim.asString.trim()
         return text.toIntOrNull()
             ?: text.toDoubleOrNull()?.let { d ->
@@ -629,11 +852,12 @@ object UpdateManager {
                     null
                 }
             }
-            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text))
+            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text), code)
     }
 
-    private fun optionalLong(obj: JsonObject, name: String, defaultValue: Long): Long {
-        val prim = primitive(obj, name) ?: return defaultValue
+    private fun requireLong(obj: JsonObject, name: String, code: Int = -1): Long {
+        val prim = primitive(obj, name, code)
+            ?: throw UpdateException(str(R.string.vm_update_err_field_missing, name), code)
         val text = prim.asString.trim()
         return text.toLongOrNull()
             ?: text.toDoubleOrNull()?.let { d ->
@@ -643,20 +867,23 @@ object UpdateManager {
                     null
                 }
             }
-            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text))
+            ?: throw UpdateException(str(R.string.vm_update_err_field_invalid, name, text), code)
     }
 
-    private fun optionalBoolean(obj: JsonObject, name: String, defaultValue: Boolean): Boolean {
-        val prim = primitive(obj, name) ?: return defaultValue
+    private fun optionalBoolean(obj: JsonObject, name: String, defaultValue: Boolean, code: Int = -1): Boolean {
+        val prim = primitive(obj, name, code) ?: return defaultValue
         if (prim.isBoolean) return prim.asBoolean
         if (prim.isString) {
             return when (prim.asString.trim().lowercase()) {
                 "true" -> true
                 "false" -> false
-                else -> throw UpdateException(str(R.string.vm_update_err_field_invalid, name, prim.asString))
+                else -> throw UpdateException(
+                    str(R.string.vm_update_err_field_invalid, name, prim.asString),
+                    code
+                )
             }
         }
-        throw UpdateException(str(R.string.vm_update_err_field_invalid, name, prim.asString))
+        throw UpdateException(str(R.string.vm_update_err_field_invalid, name, prim.asString), code)
     }
 }
 

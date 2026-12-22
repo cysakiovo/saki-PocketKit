@@ -123,4 +123,11 @@
     <string name="vm_unreadable">読み取り不可</string>
     <string name="vm_update_err_bad_version_name">バージョン名が不正です：%1$s</string>
     <string name="vm_update_err_package_url">更新パッケージの URL が不正です：%1$s</string>
+    <string name="vm_update_err_manifest_schema">バージョン情報の形式エラー：未対応のマニフェスト schema</string>
+    <string name="vm_update_err_manifest_key_id">バージョン情報の形式エラー：不明な署名キー</string>
+    <string name="vm_update_err_manifest_unsigned">バージョン情報に署名がありません</string>
+    <string name="vm_update_err_manifest_signature">バージョン情報の署名検証に失敗しました</string>
+    <string name="vm_update_err_manifest_payload">バージョン情報の形式エラー：payload が不正です</string>
+    <string name="vm_update_err_not_newer">バージョン情報が不正です：現在のバージョンより新しいものではありません</string>
+    <string name="vm_update_err_signature_rotation">新しいバージョンは署名キーが変更されました：Android 9 以上は画面の案内で更新できます。Android 7/8 はアンインストールして再インストールが必要です（アプリデータは消去されます）</string>
 </resources>

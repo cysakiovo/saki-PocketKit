@@ -7,10 +7,14 @@ import org.junit.Test
 
 /**
  * 更新源与多源地址的纯逻辑单测（不联网）。
+ * schema 2 起下载文件名只来自 payload.assetName：仓库原样 .apk，OSS 换成 .zip；
+ * 不再按 versionName 拼旧式 `-debug` 文件名，也不使用顶层 apkUrl。
  */
 class UpdateSourceTest {
 
     private val githubBase = "https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/"
+    private val asset = "saki-PocketKit-2.1.3-debug.apk"
+    private val ossAsset = "saki-PocketKit-2.1.3-debug.zip"
 
     @Test
     fun baseOfMirror() {
@@ -42,72 +46,95 @@ class UpdateSourceTest {
         assertEquals("https://ghfast.top/" + githubBase + "version.json", UpdateConfig.versionUrlOf(UpdateSource.MIRROR))
     }
 
-    /** 仓库（镜像 / 直连）资产是 .apk */
+    /** 仓库（镜像 / 直连）资产名原样使用 payload.assetName */
     @Test
-    fun fileNameOfRepoSourcesUsesApk() {
-        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "1.2.3"))
-        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.DIRECT, "1.2.3"))
-        assertEquals("saki-PocketKit-1.2.3-debug.apk", UpdateConfig.fileNameOf(UpdateSource.MIRROR, "  1.2.3  "))
-    }
-
-    /** OSS 资产是 .zip：默认公网域名禁止分发 .apk（DECISIONS.md D-16） */
-    @Test
-    fun fileNameOfOssUsesZip() {
-        assertEquals("saki-PocketKit-1.2.3-debug.zip", UpdateConfig.fileNameOf(UpdateSource.OSS, "1.2.3"))
-    }
-
-    /** 传进来的已经是完整文件名 / URL 时不重复拼前缀 */
-    @Test
-    fun fileNameOfKeepsReadyFileName() {
+    fun fileNameForRepoSourcesKeepsAssetName() {
+        assertEquals(asset, UpdateConfig.fileNameFor(UpdateSource.MIRROR, asset))
+        assertEquals(asset, UpdateConfig.fileNameFor(UpdateSource.DIRECT, asset))
+        assertEquals(asset, UpdateConfig.fileNameFor(UpdateSource.MIRROR, "  $asset  "))
         assertEquals(
-            "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf(UpdateSource.MIRROR, "saki-PocketKit-1.2.3-debug.apk")
-        )
-        assertEquals(
-            "saki-PocketKit-1.2.3-debug.zip",
-            UpdateConfig.fileNameOf(UpdateSource.OSS, "saki-PocketKit-1.2.3-debug.zip")
-        )
-        assertEquals(
-            "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf(UpdateSource.DIRECT, "https://h/a/saki-PocketKit-1.2.3-debug.apk?x=1")
+            "saki-PocketKit-2.1.3.apk",
+            UpdateConfig.fileNameFor(UpdateSource.DIRECT, "saki-PocketKit-2.1.3.apk")
         )
     }
 
+    /** OSS 资产是 .zip：把 payload.assetName 的 .apk 换成 .zip（D-16） */
     @Test
-    fun fileNameOfRejectsBlankVersionName() {
-        for (bad in listOf("", "   ", "https://h/a/")) {
-            var thrown = false
-            try {
-                UpdateConfig.fileNameOf(UpdateSource.MIRROR, bad)
-            } catch (e: UpdateException) {
-                thrown = true
-            }
-            assertTrue("应当抛 UpdateException：" + bad, thrown)
-        }
+    fun fileNameForOssConvertsApkToZip() {
+        assertEquals(ossAsset, UpdateConfig.fileNameFor(UpdateSource.OSS, asset))
+        assertEquals(
+            "saki-PocketKit-2.1.3.zip",
+            UpdateConfig.fileNameFor(UpdateSource.OSS, "saki-PocketKit-2.1.3.apk")
+        )
     }
 
     /** 换源必须重拼地址：镜像 / 直连 .apk，OSS .zip */
     @Test
     fun apkUrlOfPerSource() {
         assertEquals(
-            "https://ghfast.top/" + githubBase + "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.apkUrlOf(UpdateSource.MIRROR, "1.2.3")
+            "https://ghfast.top/" + githubBase + asset,
+            UpdateConfig.apkUrlOf(UpdateSource.MIRROR, asset)
         )
         assertEquals(
-            githubBase + "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.apkUrlOf(UpdateSource.DIRECT, "1.2.3")
+            githubBase + asset,
+            UpdateConfig.apkUrlOf(UpdateSource.DIRECT, asset)
         )
         assertEquals(
-            UpdateConfig.ossBase + "saki-PocketKit-1.2.3-debug.zip",
-            UpdateConfig.apkUrlOf(UpdateSource.OSS, "1.2.3")
+            UpdateConfig.ossBase + ossAsset,
+            UpdateConfig.apkUrlOf(UpdateSource.OSS, asset)
         )
         for (source in UpdateSource.entries) {
-            val url = UpdateConfig.apkUrlOf(source, "1.2.3")
-            assertEquals(UpdateConfig.baseOf(source) + UpdateConfig.fileNameOf(source, "1.2.3"), url)
+            val url = UpdateConfig.apkUrlOf(source, asset)
+            assertEquals(UpdateConfig.baseOf(source) + UpdateConfig.fileNameFor(source, asset), url)
             if (source == UpdateSource.OSS) {
                 assertTrue(url.endsWith("-debug.zip"))
             } else {
                 assertTrue(url.endsWith("-debug.apk"))
+            }
+        }
+    }
+
+    /** 不能把 versionName 或其它非资产名当 assetName（防止旧式按版本拼名复活） */
+    @Test
+    fun fileNameForRejectsNonAssetNames() {
+        for (source in UpdateSource.entries) {
+            for (bad in listOf("2.1.3", "1.2.3", "saki-PocketKit-2.1.3-debug.zip", "evil.apk", "../$asset")) {
+                UpdateTestSupport.expectUpdateError(UpdateErrorCode.MANIFEST_ASSET_NAME) {
+                    UpdateConfig.fileNameFor(source, bad)
+                }
+            }
+        }
+        UpdateTestSupport.expectUpdateError(UpdateErrorCode.MANIFEST_ASSET_NAME) {
+            UpdateConfig.apkUrlOf(UpdateSource.OSS, asset.replace(".apk", ".zip"))
+        }
+    }
+
+    @Test
+    fun assetNameValidation() {
+        val valid = listOf(
+            "saki-PocketKit-2.1.3.apk",
+            "saki-PocketKit-2.1.3-debug.apk",
+            "saki-PocketKit-2.1.3-beta_1.apk"
+        )
+        for (name in valid) {
+            assertEquals(name, UpdateConfig.requireAssetName("  $name  "))
+        }
+        val invalid = listOf(
+            "",
+            "   ",
+            "../saki-PocketKit-2.1.3.apk",
+            "saki-PocketKit-2.1.3.apk/../x",
+            "saki-PocketKit-2.1.3.apk\\..\\x",
+            "saki-PocketKit-..apk",
+            "saki-PocketKit-2.1.3.zip",
+            "saki-PocketKit-2.1.3-debug.APK",
+            "saki-PocketKit-2.1.3 debug.apk",
+            "evil.apk",
+            "saki-PocketKit-" + "a".repeat(150) + ".apk"
+        )
+        for (name in invalid) {
+            UpdateTestSupport.expectUpdateError(UpdateErrorCode.MANIFEST_ASSET_NAME) {
+                UpdateConfig.requireAssetName(name)
             }
         }
     }
@@ -154,37 +181,6 @@ class UpdateSourceTest {
         )
         for (source in UpdateSource.entries) {
             assertFalse(UpdateConfig.chainFor(source, ossConfigured = false).contains(UpdateSource.OSS))
-        }
-    }
-
-    /** 从 version.json 的 apkUrl 里取末段文件名（去 query / fragment） */
-    @Test
-    fun fileNameOfUrlStripsQueryAndFragment() {
-        assertEquals(
-            "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf("https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/saki-PocketKit-1.2.3-debug.apk")
-        )
-        assertEquals(
-            "saki-PocketKit-1.2.3-debug.apk",
-            UpdateConfig.fileNameOf("https://h/a/saki-PocketKit-1.2.3-debug.apk?token=abc&x=1")
-        )
-        assertEquals(
-            "saki-PocketKit-1.2.3-debug.zip",
-            UpdateConfig.fileNameOf("  https://h/a/saki-PocketKit-1.2.3-debug.zip#frag  ")
-        )
-    }
-
-    @Test
-    fun fileNameOfUrlRejectsEmpty() {
-        // 只有 path 末段取不到时才抛；带 query 但有末段的（如 https://h/a.apk?x=1）应正常返回 a.apk
-        for (bad in listOf("", "   ", "https://h/update/", "https://h/?x=1")) {
-            var thrown = false
-            try {
-                UpdateConfig.fileNameOf(bad)
-            } catch (e: UpdateException) {
-                thrown = true
-            }
-            assertTrue("应当抛 UpdateException：" + bad, thrown)
         }
     }
 
