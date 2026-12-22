@@ -52,7 +52,7 @@ jobs:
           echo "minapp=$MINAPP" >> "$GITHUB_OUTPUT"
 
       - name: 安装 JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
