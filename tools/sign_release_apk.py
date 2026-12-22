@@ -63,12 +63,23 @@ def badging(aapt2, apk):
     return m.group(1), int(m.group(2)), m.group(3), out
 
 
-def certs(apksigner, apk):
-    out = run([apksigner, "verify", "--verbose", "--print-certs", str(apk)], capture=True)
-    m = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", out)
+def cert_in_range(apksigner, apk, min_sdk, max_sdk=None):
+    """读取指定 Android API 区间实际用于验签的证书 SHA-256。
+
+    旧版 apksigner 输出 'Signer #1 certificate ...'，build-tools 35 的 v3.1 输出按 minSdk 分段
+    （例如 Signer (minSdkVersion=33, maxSdkVersion=...) ...）；因此按接口区间单独 verify，
+    并取该区间实际的 certificate SHA-256 digest。
+    """
+    cmd = [apksigner, "verify", "--verbose", "--print-certs",
+           "--min-sdk-version", str(min_sdk)]
+    if max_sdk is not None:
+        cmd += ["--max-sdk-version", str(max_sdk)]
+    cmd.append(str(apk))
+    out = run(cmd, capture=True)
+    m = re.search(r"certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", out)
     if not m:
-        die("无法读取签名证书指纹")
-    return m.group(1).lower(), out
+        die("无法读取签名证书指纹（API %s-%s）" % (min_sdk, max_sdk or "latest"))
+    return m.group(1).lower()
 
 
 def main():
@@ -136,18 +147,31 @@ def main():
                  "--ks-key-alias", alias, "--key-pass", "env:KEY_PASS"], env=env)
             # 提供完整 lineage 上的 signer：新证书给 Android 9+，旧证书给 v1/v2（Android 7/8）
             # 注意顺序：先新 signer，--next-signer 后旧 signer（已用 apksigner 0.9 实测，v2/v3 通过）。
+            # build-tools 35 默认把 v3.1 轮换的起点设为 API 33（Android 13），
+            # 会把 Android 9–12 留在旧 debug 证书上。显式指定 28，让 Android 9+ 都验证到新证书；
+            # API 24–27 继续用旧证书签的 v2，以保留 Android 7/8 的可安装性（平台只能验 v2）。
             run([apksigner, "sign", "--ks", str(ks), "--ks-pass", "env:KS_PASS",
                  "--ks-key-alias", alias, "--key-pass", "env:KEY_PASS",
                  "--next-signer", "--ks", str(legacy), "--ks-pass", "pass:android",
                  "--ks-key-alias", "androiddebugkey", "--key-pass", "pass:android",
-                 "--lineage", str(lineage),
+                 "--lineage", str(lineage), "--rotation-min-sdk-version", "28",
                  "--v1-signing-enabled", "true", "--v2-signing-enabled", "true", "--v3-signing-enabled", "true",
                  "--min-sdk-version", "24", "--out", str(out), str(aligned)], env=env)
             expect = os.environ.get("RELEASE_EXPECT_CERT_SHA256", NEW_CERT).lower()
             name = "saki-PocketKit-%s.apk" % version
-        actual, verify_out = certs(apksigner, out)
-        if actual != expect:
-            die("签名证书指纹不符：期望 %s，实际 %s" % (expect, actual))
+        if version == "2.1.3":
+            actual = cert_in_range(apksigner, out, 24)
+            if actual != expect:
+                die("签名证书指纹不符：期望 %s，实际 %s" % (expect, actual))
+            legacy_actual = actual
+        else:
+            # Android 9+（API 28+）必须是新证书；Android 7/8 的 v2 必须是旧证书
+            actual = cert_in_range(apksigner, out, 28)
+            if actual != expect:
+                die("Android 9+ 签名证书指纹不符：期望 %s，实际 %s" % (expect, actual))
+            legacy_actual = cert_in_range(apksigner, out, 24, 27)
+            if legacy_actual != LEGACY_CERT:
+                die("Android 7/8 v2 证书不是旧 debug 证书：期望 %s，实际 %s" % (LEGACY_CERT, legacy_actual))
         _, vc, vn, bad = badging(aapt2, out)
         if vc != code or vn != version:
             die("签名前后版本不一致")
@@ -162,7 +186,8 @@ def main():
         print("package: %s versionCode=%d versionName=%s" % (pkg, vc, vn))
         print("signer  :", actual)
         if version != "2.1.3":
-            print("rotation: legacy -> new (APK Signature Scheme v3)")
+            print("legacy v2 (Android 7/8):", legacy_actual)
+            print("rotation: legacy -> new (APK Signature Scheme v3.0/v3.1, Android 9+)")
         print("output  : %s (%d bytes)" % (target, target.stat().st_size))
         print("sha256  :", digest)
     finally:

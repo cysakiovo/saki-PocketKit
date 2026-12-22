@@ -12,6 +12,7 @@
 - 旧 debug 证书（`b26ca3d5…`）不可信；它不能覆盖安装 2.2.0。新 release 证书 SHA-256 为 `2d8cb50f…e137`，其证书链包含旧证书的 v3 轮换证明（由 `apksigner rotate` 生成）。
 - 2.1.3 是唯一允许旧密钥签名的对外过渡版本，发布后尽快切到 2.2.0；不要长期让 2.1.3 作为 Latest。
 - **2.1.3 不是可信的更新身份**：拿到 2.1.3 后，其自带的验签清单才会保护后续更新。旧用户应先从官方 Release 手动下载并核对 2.1.3 的 SHA-256；只信任 GitHub Releases 页面与官方公布的校验值。
+- **签名工具注意**：build-tools 35 的 apksigner 默认把 v3.1 轮换起点设为 API 33，会把 Android 9–12 留在旧证书上；`tools/sign_release_apk.py` 显式使用 `--rotation-min-sdk-version 28`，并分别用 `apksigner verify --min-sdk-version 28` / `--max-sdk-version 27` 校验新/旧 signer。
 - **Android 7/8 的平台限制（实施中发现，与初始评估的“卸载重装”说法不同）**：Android 9+ 才支持 APK Signing v3 密钥轮换；为了 2.2.0 仍能在 Android 7/8 安装/运行，`apksigner --lineage` 要求同时提供 lineage 最旧 signer，产物在 API 24–27 上验证到的是旧 debug 证书的 v2 签名。卸载重装同一 APK 不会改变这一点；旧证书在这些系统上仍是系统信任身份。2.1.3 起真正保护更新链路的是清单签名 + APK SHA-256；Android 9+ 才会在系统层切换到新证书。除非另行发布“仅新密钥签名”的 7/8 专用 APK，否则不能声称 7/8 已移除了旧密钥风险。
 
 ## 密钥保管
