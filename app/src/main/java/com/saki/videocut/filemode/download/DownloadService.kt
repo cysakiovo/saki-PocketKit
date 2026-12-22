@@ -58,9 +58,11 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
-    /** Android 15 起前台服务跑满系统时限会回调，这里把通知摘下来再停，不静默消失 */
+    /** Android 15 起前台服务跑满系统时限会回调：先把所有 active 任务持久化为 PAUSED，再摘通知停服务 */
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(TAG, "front service timed out, fgsType=" + fgsType)
+        // 前台服务超时后进程随时可能被回收：同步取消目标任务、写 PAUSED 快照（.part 保留），再退出服务
+        DownloadQueue.pauseAll()
         try {
             stopForeground(STOP_FOREGROUND_DETACH)
         } catch (ignored: Throwable) {

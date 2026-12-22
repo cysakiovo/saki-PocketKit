@@ -10,6 +10,7 @@ import com.saki.videocut.bili.BiliHttp
 import com.saki.videocut.bili.FileDownloader
 import com.saki.videocut.bili.SubtitleApi
 import com.saki.videocut.bili.SubtitleTrack
+import com.saki.videocut.filemode.download.ResumePolicy
 import com.saki.videocut.model.MediaStream
 import com.saki.videocut.model.Platform
 import com.saki.videocut.model.PlayResult
@@ -706,7 +707,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 publishTempFile(merged, out)
             } finally {
                 tmpV.delete()
+                ResumePolicy.metaFileFor(tmpV).delete()
                 tmpA.delete()
+                ResumePolicy.metaFileFor(tmpA).delete()
                 merged.delete()
             }
         } else {
@@ -746,6 +749,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         publishTempFile(remuxed, out)
                     } finally {
                         tmp.delete()
+                        ResumePolicy.metaFileFor(tmp).delete()
                         remuxed.delete()
                     }
                 } else {
@@ -758,6 +762,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         publishTempFile(tmp, out)
                     } finally {
                         tmp.delete()
+                        ResumePolicy.metaFileFor(tmp).delete()
                     }
                 }
             }

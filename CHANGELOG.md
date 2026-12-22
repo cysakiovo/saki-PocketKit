@@ -2,6 +2,44 @@
 
 本文件记录 saki-PocketKit（原 VideoCut / saki-VideoCut）的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
 
+## 2.1.3（2026-12-22）
+
+版本号 2.1.3 / versionCode 9。**签名迁移过渡版**：收齐代码审计修复；签名清单与新证书信任为后续版本提供服务；对外包仍沿用旧 debug 签名以便覆盖 2.1.2。
+
+### 更新安全
+
+- `version.json` 改为 schema 2 自包含签名信封：`payload` + 离线 ECDSA P-256 签名；客户端只信任已签名 payload，缺签/坏签/未知 keyId/非法字段拒绝并按源回落。
+- 更新下载改用已签名 `assetName` 按源拼地址（OSS `.zip`）；下载入口拒绝非更新版本；安装前校验当前签名者与 Android 9+ v3 密钥轮换，Android 7/8 提示卸载重装。
+- 发布改为 CI 构建 release 变体（`isDebuggable=false`、R8 生效）+ 可信机器离线签名；CI 改为只读、产物走 Actions artifacts，移除 `ci-logs`/`ci-artifacts` 分支强推；修复重试步骤日志。
+- 新增 `tools/update_manifest.py`、`tools/sign_release_apk.py`、`tools/ci_artifacts.py`；三个发布脚本统一调用签名清单工具。
+- 明文白名单生成器支持 `*.域名` 子域；直播域名并入 `cleartext-hosts.txt`，删除手写 `network_security_config.xml`；WebView 嗅探禁用混合内容与第三方 Cookie。
+
+### 下载与文件
+
+- 下载队列改用显式调度器（待跑队列 + 任务 Job + 并发上限）：暂停/取消只取消目标任务，修复多次暂停后 worker 归零；并发 1–5 切换不再抛信号量异常；排队暂停不再执行。
+- 保存改为可取消 staging + 不可中断提交、完成后才 DONE/写历史；提交期间取消撤回成品并移除历史；前台服务超时 `pauseAll`；清理孤儿 `.part`/staging/元数据与过期 HLS 工作目录。
+- HTTP 与 B 站下载器改用严格续传（强 ETag/Last-Modified、If-Range、Content-Range 偏移/总长/校验器校验）；无校验器不续传；校验器落旁路 JSON，不存请求头。
+- 文件模式与视频直链/DASH/FLV 先写临时文件再提交；批量下载固定开始时的视频/分P/清晰度；封面下载移出主线程并检查状态码；新任务与进行中的下载冲突时先确认。
+- 2026-12-22 报告的下载、落盘、续传 P0/P1/P2 项全部处理。
+
+### HLS、播放与增强
+
+- HLS AES-128 改 PKCS5/PKCS#7 去填充；支持 master `EXT-X-MEDIA:TYPE=AUDIO` 独立音轨并合并；转封装/合并失败明确报错，不再复制裸 TS 当 MP4。
+- HLS 支持分片级续传（按目标文件稳定 key + 播放列表指纹）；成功自动清理，取消/失败保留供续传。
+- 三个播放器统一音频焦点/耳机拔出自动暂停与前后台生命周期暂停/恢复（`PlayerLifecycleGate`）；直播页播放状态同步。
+- 增强上限按长边 ≤3840、短边 ≤2160 判断；竖屏 1080×1920 的 1.5x/2x 输出放行；错误提示更新。
+
+### 文档与测试
+
+- README 精简并修正包名/安装/平台/安全表述；新增支持矩阵、FAQ、更新清单签名文档、发布流程文档；删除内部备注与过期声明。
+- 新增下载调度/续传/保存/清理、更新清单与证书轮换、HLS 解析/AES/续传、播放器生命周期、竖屏增强等单测；新增启动冒烟与冲突弹窗仪器测试。
+- 平台宣传分档：14 个已验证国内平台 + 6 个实验性境外平台；YouTube n 参数/PO token 未实现。
+
+### 已知限制
+
+- 2.1.3 自身仍由旧公开 debug 密钥签名，仅用于迁移；2.2.0 起切换新 release 密钥（APK v3 轮换，Android 9+ 可覆盖，7/8 需卸载重装）。
+- 未在 Android 7/8 真机验证签名迁移；境外平台与真实 HLS 独立音轨 CDN 未全量实测。
+
 ## 2.1.2（2026-12-22）
 
 版本号 2.1.2 / versionCode 8。

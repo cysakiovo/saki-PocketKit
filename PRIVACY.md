@@ -32,7 +32,7 @@ https://github.com/cysakiovo/saki-PocketKit 。本政策说明这个应用会碰
 - 直播模式分两档。**可直接播放**（bilibili / 斗鱼 / 虎牙）：发现页（直播广场）向 bilibili.com（api.live.bilibili.com）、douyu.com（www.douyu.com）、huya.com（www.huya.com）的公开直播列表接口拉取当前在播房间；取流与房间信息涉及 bilibili.com（api.live.bilibili.com、live.bilibili.com）、douyu.com（www.douyu.com、apic.douyucdn.cn、hls3a.douyucdn.cn）、huya.com（www.huya.com、mp.huya.com）。
 - **仅列表**（其余平台）：只请求该平台自己的公开列表页或公开接口，拿到房间标题与封面后交给你点开；点开时由你自己的浏览器访问该平台网站，应用不取流、不注入脚本、不携带任何凭证。当前登记的平台域名包括 17.live、bigo.tv、chzzk.naver.com、cc.163.com、fanxing.kugou.com、fm.missevan.com、kick.com、live.acfun.cn、live.baidu.com、live.douyin.com、live.fc2.com、live.jd.com、live.kuaishou.com、live.nicovideo.jp、look.163.com、picarto.tv、play.sooplive.co.kr、search.bilibili.com、steamcommunity.com、twitcasting.tv、v.6.cn、weibo.com、www.inke.cn、www.kilakila.com、www.liveme.com、www.pandalive.co.kr、www.showroom-live.com、www.tiktok.com、www.twitch.tv、www.xiaohongshu.com、www.youtube.com、www.yy.com。**切换到这一档时应用不会发出任何列表请求**，除非你点「在浏览器打开」。
 - 直播广场里的房间封面与主播头像由平台列表接口返回地址后直接下载，实际图片域名由平台决定（常见为平台自有 CDN）。你粘贴的通用 m3u8 / flv 链接只向它自身的域名发请求。应用不向我们自己的服务器上报链接，不记录、不统计你看了什么。
-- 检查更新：向更新服务器读取 version.json 与安装包，只下载不上传；更新源可选国内镜像、GitHub 直连或阿里云 OSS。安装包的 SHA-256 校验值与安装包来自同一个更新源，只能防止传输损坏或下载截断，挡不住更新源本身被替换；真正防篡改依靠安装前的签名一致性自检：新包签名与已安装应用签名不一致时拒绝安装，并提示「签名不同，需卸载后重装」。
+- 检查更新：向更新服务器读取 version.json 与安装包，只下载不上传；更新源可选国内镜像、GitHub 直连或阿里云 OSS。2.1.3 起，version.json 带离线私钥签名，应用内置公钥验签，且只信任已签名 payload 中的版本、文件名与 SHA-256；镜像或更新源被替换时，缺签、签名不符或 payload 被改都会被拒绝。下载后仍核对 APK 的 SHA-256 与大小，并在安装前校验签名证书与 Android 9+ 的 v3 密钥轮换（Android 7/8 更换证书时需卸载重装）。2.1.2 及更早版本没有清单签名，不应作为可信更新身份。
 - 图片模式不发任何网络请求（除非你主动检查更新）。
 - 解析境外平台需要你自己准备网络环境，应用本身不提供代理。
 

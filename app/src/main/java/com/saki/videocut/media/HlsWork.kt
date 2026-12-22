@@ -27,8 +27,8 @@ object HlsWork {
     const val TRACK_MAIN = "main"
     const val TRACK_AUDIO = "audio"
     private const val MAGIC = "hls-work-v1"
-    private const val MANIFEST = "manifest.txt"
-    private const val INIT = "init.bin"
+    internal const val MANIFEST = "manifest.txt"
+    internal const val INIT = "init.bin"
 
     /** 目标文件对应的工作目录：<dest>.hls-work */
     fun rootFor(dest: File): File = File(dest.parentFile, dest.name + WORK_SUFFIX)

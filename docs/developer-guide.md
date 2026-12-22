@@ -89,7 +89,7 @@
 | `app/src/main/assets/enhance/` | 随包模型（rife-v4.6 约 11 MB、realesr-general-x4v3 约 2.4 MB） |
 | `app/src/main/cpp/` | 原生推理层：`enhance_jni.cpp`（JNI 桥）、`enhance_core.*`、`realesrgan.*`、`enhance_host_test.cpp` / `enhance_golden_test.cpp`（主机测试）、`testdata/`、`CMakeLists.txt`、`gen_shader_header.cmake`、`third_party/ncnn/`（预编译静态库） |
 | `app/src/test/` | JVM 单测（`extract` / `media` / `bili` / `data` / `util` / `filemode/download` / `update`）与离线样本 `resources/<平台>/` |
-| `app/src/androidTest/` | 真机仪器测试（启动冒烟、冲突弹窗、共享设置校验），产物由 CI 构建后经 ADB 在 OPPO K12 执行 |
+| `app/src/androidTest/` | 真机仪器测试（启动冒烟与下载冲突弹窗），产物由 CI 构建后经 ADB 在 OPPO K12 执行 |
 
 ### tools/ 与 .github/
 
@@ -125,8 +125,13 @@ bash tools/build.sh release  # 需 keystore，见「应用内更新与签名」
 ## 测试
 
 ```bash
-source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliParser 17 + GenericDuration 9 + Update 单测
+# JVM 单测 + lint + 构建（CI 同款；本手机环境禁止本地 Gradle）
+./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
 ```
+
+- 单测覆盖：下载调度/保存事务/续传策略/临时清理（`filemode/download`、`bili`）、更新清单验签/证书轮换（`update`）、HLS 解析/AES/续传与播放器生命周期（`media`）、增强上限（`enhance`）等；`UpdateManifestTest` 含 Python ↔ Java 跨语言验签向量。
+- 仪器测试（`app/src/androidTest`）：`MainActivityLaunchTest`（冷启动冒烟）、`TaskConflictDialogTest`（下载冲突弹窗）。CI 在 `ci.yml` 里构建 `app-debug-androidTest.apk` 并随 artifact 上传；在已连接真机上安装 debug APK 与 test APK 后执行 `adb shell am instrument -w com.saki.pocketkit.test/androidx.test.runner.AndroidJUnitRunner`，不依赖本地 Gradle。详细命令见仓库提交/与本机 CI 取证记录。
+- 真机手测清单（系统适配/需真实网络的路径）见 [release-process.md](release-process.md) 的发布前检查。
 
 辅助：`bash tools/typecheck.sh [输出目录]` 只编译 `model/` + `extract/` + `bili/` + `media/HlsDownloader.kt`（这些不碰 Android API），不动 gradle build 目录，多个代理可同时跑。脚本按脚本所在位置推导仓库根目录，依赖缓存目录与 Gradle 安装目录可用 `KTLIBS` / `GRADLE_HOME` / `ANDROID_JAR` 环境变量覆盖（未设置时用作者构建机上的默认值），换机器需自行调整。
 
@@ -150,7 +155,7 @@ source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliPar
 - 补帧：RIFE v4.6，任意 t 插帧（t≈0 输出帧 a、t≈1 输出帧 b，w/h 必须为偶数），镜头切换自动复制帧，目标帧率须高于源帧率且在 24–120 之间（自定义默认 60）。
 - 超分：Real-ESRGAN `realesr-general-x4v3`，模型内部固定 4x 再缩放到目标倍率，倍率 1.5x / 2.0x，可关闭；超分时可开「去噪」（相邻帧融合）。
 - 管线：MediaCodec 解码 → 纯 Kotlin YUV/RGB 转换 → ncnn 推理 → MediaCodec H.264 编码，音轨原样拷贝；旋转 90/270 时输出宽高交换。
-- 输出上限：宽 ≤ 3840、高 ≤ 2160（`EnhancePipelineImpl.MAX_OUT_WIDTH` / `MAX_OUT_HEIGHT`）。
+- 输出上限：长边 ≤ 3840、短边 ≤ 2160（`EnhancePipelineImpl.fitsOutputFrameLimit`）；横屏 3840×2160 与竖屏 2160×3840 都放行，超长边或超短边拒绝并提示。
 - 内存预算：`enhance/EnhanceGuard.kt` 是纯 Kotlin 守卫（无 Android 依赖，可 JVM 单测），默认预算 `ENHANCE_DEFAULT_BUDGET_BYTES = 384 MB`，按像素估算原生与 Kotlin 侧占用，超预算直接抛中文异常拒绝执行。阈值是按代码推的上界，真机 OOM 只能真机验证。
 - 发热保护：`THERMAL_STATUS_SEVERE` 时每帧降速，`CRITICAL` 时每 5 秒复查，最多等 60 秒。
 - 模型：随包放在 `app/src/main/assets/enhance/`，首次使用拷到应用私有目录（合计约 13 MB）。
@@ -174,53 +179,30 @@ source tools/build_env.sh && ./gradlew --no-daemon testDebugUnitTest   # BiliPar
 
 ## 应用内更新与签名
 
-### 更新机制（1.0.0 起）
+### 更新机制
 
-- 三源（`update/UpdateConfig.kt` 的 `UpdateSource`）：`MIRROR`「国内镜像」（`https://ghfast.top/` 前缀）、`DIRECT`「GitHub 直连」、`OSS`「阿里云 OSS」；未识别的源 id 回落 `MIRROR`。
-- 默认从镜像起步，失败按链换源（`UpdateManager.fetchVersionAuto` 收集各源错误）；「我的 → 应用版本」里可手动选源并持久化。
-- App 读取 `https://github.com/<owner>/<repo>/releases/latest/download/version.json` 与同目录下的资产文件；OSS 源资产后缀为 `.zip`。
-- `version.json` 必须带 `sha256` 字段：
+- 三源（`update/UpdateConfig.kt` 的 `UpdateSource`）：`MIRROR`「国内镜像」（`https://ghfast.top/` 前缀）、`DIRECT`「GitHub 直连」、`OSS`「阿里云 OSS 兜底」；未识别的源 id 回落 `MIRROR`。默认从镜像起步，验签或网络失败按链换源；`OSS` 有 24 小时冷却，仓库路线不冷却。
+- 清单是签名 schema 2 `version.json`（格式见 [update-manifest.md](update-manifest.md)）：外层 `schema`/`keyId`/`payload`/`sig`，`sig` 为离线 ECDSA P-256 / SHA-256 对 `payload` 原始 UTF-8 字节的签名。客户端只信任验签后的 `payload`（`versionCode`、`versionName`、`assetName`、`sha256`、`size`、`changelog`、`force`）；顶层 `apkUrl` 等旧字段仅为 ≤2.1.2 客户端保留。
+- 下载地址不用清单里的任意 URL，而按**实际源**用 `base + payload.assetName` 重拼；OSS 源把 `.apk` 映射为 `.zip`（阿里云默认域名禁止分发 `.apk`）。`assetName` 只允许 `saki-PocketKit-*.apk` 安全文件名。
+- 下载落到 `cacheDir/update/<assetName>` 的 `.part`，断点续传（206 追加、200 重写、416 按长度判定/重来），全部完成后校验 SHA-256 与已签名 `size`；跨源续传哈希不符时从头重下一次。`download` 入口再次拒绝 `versionCode <= 当前版本`，首页/设置页用已验签版本展示「已是最新」。
+- 安装前校验 APK 的**当前签名者**（API 28+ `apkContentsSigners`，低版本 `signatures`）与 v3 lineage：
+  - 2.1.3 过渡期允许 `{旧 debug 证书, 新 release 证书}`（见 `UpdateManager.ALLOWED_SIGNER_SHA256`）；当前签名者相同直接通过；
+  - 当前签名者不同时，仅 Android 9+（API 28）、单签名者、候选为新的 release 证书且其 `signingCertificateHistory` 含安装者当前证书时通过；否则返回 `NEEDS_REINSTALL`，提示卸载重装；
+  - 2.2.0 发布时把允许集合收紧为只含新 release 证书，见 [release-process.md](release-process.md)。证书指纹：旧 debug `b26ca3d5…e295`，新 release `2d8cb50f…e137`。
+- 旧 `update.host` 自建通道已退役，当前构建不再通过 `BuildConfig.UPDATE_HOST` 形成主更新链路；三源仍以 GitHub Releases 为主、OSS 为兜底。
+- 明文白名单由 `app/build.gradle.kts` 的 `GenerateNetworkSecurityConfig` 统一读 `app/cleartext-hosts.txt`（`*.domain` 表示含子域），不再保留手写 `res/xml/network_security_config.xml`；基础配置默认禁明文，只放行解析器与直播所需域名。
 
-```json
-{
-  "versionCode": 10,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/cysakiovo/saki-PocketKit/releases/latest/download/saki-VideoCut-1.0.0-release.apk",
-  "sha256": "<apk 的 sha256>",
-  "size": 57158984,
-  "changelog": "更新说明",
-  "force": false
-}
-```
+### 测试与发布
 
-- 下载：落到 `cacheDir/update/saki-PocketKit-<versionName>.apk`，先写 `.part`，SHA-256 校验通过再改名；启动时清理旧版本 APK。
-- 断点续传：206 追加、200 截断重写、416 长度对不上则删 `.part` 重来。
-- 冷却（1.0.1 起按源区分）：`COOLDOWN_PREFS = "saki_update"` 记 `checked_version_code` / `checked_at` / `checked_source`（上次实际用到的源）；`UpdateCooldown.REPO_COOLDOWN_MS = 0`（国内镜像 / GitHub 直连不设冷却）、`OSS_COOLDOWN_MS = 24 小时`；升级到新版本自动重置，请求成功才记录，失败可立刻重试。只有首选源是 OSS 且上次真的打了 OSS 时才会被拦住，手动检查会提示还需等待多久。
-
-### 发布命令
-
-```bash
-# GitHub Release（主力源）
-GITHUB_TOKEN=ghp_xxx python3 tools/publish_github.py <apk> [更新说明]
-
-# 阿里云 OSS（兜底源）
-OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=<bucket> OSS_ENDPOINT=oss-cn-chengdu.aliyuncs.com \
-  python3 tools/publish_oss.py <apk路径> [更新说明]
-```
-
-- `publish_github.py`：缺 `GITHUB_TOKEN` 时只生成本地 `version.json` 并打印网页手动发布步骤；默认 `GITHUB_OWNER=cysakiovo`、`GITHUB_REPO=saki-PocketKit`。
-- `publish_oss.py`：可选 `OSS_PREFIX=update`、`OSS_PUBLIC_BASE`、`AAPT2`（默认 `/opt/android-sdk/build-tools/35.0.0/aapt2`）；Bucket 需公共读，AccessKey 只从环境变量读，签名用 OSS V4（新建 Bucket 禁用 V1）。
-
-### 签名与版本号
-
-- release 签名：`local.properties` 里填 `release.storeFile` / `release.storePassword` / `release.keyAlias` / `release.keyPassword`，或用环境变量 `SAKI_KEYSTORE_PATH` / `SAKI_KEYSTORE_PASSWORD` / `SAKI_KEY_ALIAS` / `SAKI_KEY_PASSWORD`。keystore 与密码文件已在 `.gitignore` 里，不会进仓库。
-- 版本号：`app/build.gradle.kts` 的 `versionName`（当前 `"2.1.3"` / versionCode `9`；正式切换见 [release-process.md](release-process.md)）同步递增。
-
-### 旧更新通道（1.0.0 起退役，仅作历史参考）
-
-- 旧地址来自 `update/UpdateConfig.kt` 的 `host`，由 `BuildConfig.UPDATE_HOST` 注入（`gradle.properties` 的 `update.host` / `update.scheme`，也可用 `-Pupdate.host=你的域名或IP`）；保持占位值 `update.example.invalid` 时更新功能不启用（静默检查直接返回，不打扰）。当前值指向 `saki-videocut-app.oss-cn-chengdu.aliyuncs.com`（https）。
-- 只对更新主机放开明文 HTTP：`app/build.gradle.kts` 的 `GenerateNetworkSecurityConfig` 任务生成 `res/xml/network_security_config.xml`，基础配置沿用现状（解析器里腾讯/搜狐/爱奇艺/优酷仍有 http 接口），更新主机单独追加 `domain-config`。
-- 旧服务器形态：`GET http://<host>/update/version.json` + `/update/saki-VideoCut-<版本>-release.apk`。0.0.8 曾发布到阿里云 OSS（https，`update/saki-VideoCut-0.0.8-debug.zip` + `update/version.json`）。
+- 单测：`UpdateManifestTest`（验签、篡改、字段/assetName 校验、跨语言测试向量）、`UpdateSourceTest`（各源 URL、OSS `.zip`、回落链）、`UpdateSignatureTest`（API 27/28、lineage、多签名者、轮换拒绝）、`UpdateTest`（解析、版本门槛）。CI 运行 `testDebugUnitTest`。
+- 发布前：在可信机器导出仓库外的密钥环境变量，运行 `tools/update_manifest.py self-test` 与 `verify`；不要将清单私钥放进仓库或 CI。
+- APK 签名不在 CI 进行：tag 触发 `.github/workflows/release.yml` 只构建 unsigned release APK，下载后用可信机器上的 `tools/sign_release_apk.py` 加离线密钥签名并验证证书/非 debuggable；完整步骤见 [release-process.md](release-process.md)。
+- 发布脚本：
+  - `GITHUB_TOKEN=... UPDATE_MANIFEST_SIGNING_KEY=/outside/key.pem python3 tools/publish_github.py <signed-apk> [说明]`；
+  - `OSS_AK_ID=... OSS_AK_SECRET=... OSS_BUCKET=... OSS_ENDPOINT=... UPDATE_MANIFEST_SIGNING_KEY=... python3 tools/publish_oss.py <signed-apk> [说明]`；
+  - `tools/publish_update_server.sh` 仅历史自建服务器用，同样调用统一签名工具。
+- 两个脚本生成的清单顶层 `apkUrl` 不同（OSS `.zip`），`payload` 字段相同并各自签名；都只接受离线清单私钥，不内置口令。
+- 版本号：`app/build.gradle.kts` 的 `versionName` / `versionCode` 同步递增；当前过渡版 `2.1.3` / `9`。
 
 ## 第三方许可
 
