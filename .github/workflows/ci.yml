@@ -222,4 +222,16 @@ jobs:
           fi
           TREE=$(git write-tree)
           COMMIT=$(git commit-tree "$TREE" -m "ci apk $SHORT")
-          git push --force origin "$COMMIT:refs/heads/ci-artifacts"
+          # 多分支/多提交并发构建时，两次运行可能同时 force-push 同一个 ci-artifacts 分支；
+          # 远端 ref 锁会让其中一次失败（错误：cannot lock ref ... is at ... but expected ...）。
+          # 这里重试几次，避免构建本身成功却把整个 CI 判红。
+          for attempt in 1 2 3 4 5; do
+            if git push --force origin "$COMMIT:refs/heads/ci-artifacts"; then
+              exit 0
+            fi
+            echo "push ci-artifacts failed (attempt $attempt), retrying..."
+            sleep 3
+            git fetch origin ci-artifacts:refs/remotes/origin/ci-artifacts || true
+          done
+          echo "failed to push ci-artifacts after retries"
+          exit 1
