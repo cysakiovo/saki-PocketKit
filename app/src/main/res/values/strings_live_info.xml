@@ -4,6 +4,7 @@
     <string name="live_info_value_missing">--</string>
     <string name="live_info_online_value">人气 %1$s</string>
     <string name="live_info_area_value">分区 %1$s</string>
+    <string name="live_info_quality_label">清晰度</string>
     <string name="live_info_quality_value">清晰度 %1$s</string>
     <string name="live_info_status_value">状态 %1$s</string>
     <string name="live_info_action_history">加入历史</string>

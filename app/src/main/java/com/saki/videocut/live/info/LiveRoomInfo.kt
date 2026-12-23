@@ -67,10 +67,11 @@ fun platformLabelRes(platform: String): Int = LiveSourceRegistry.byKey(platform)
     else -> R.string.live_platform_unknown
 }
 
-/** 头像这类远程图片按平台带 Referer，否则部分 CDN 会 403；直链房间不带。 */
+/** 头像 / 封面这类远程图片按平台带 Referer，否则部分 CDN 会 403；直链房间不带。 */
 fun platformReferer(platform: String): String? = when (platform) {
     LiveHttp.PLATFORM_BILIBILI -> LiveHttp.BILI_REFERER
     LiveHttp.PLATFORM_DOUYU -> LiveHttp.DOUYU_REFERER
     LiveHttp.PLATFORM_HUYA -> LiveHttp.HUYA_REFERER
-    else -> null
+    // 其余平台用注册表里的平台首页做 Referer（微博图片、酷狗图片等都依赖它）
+    else -> LiveSourceRegistry.byKey(platform)?.homeUrl?.takeIf { it.isNotBlank() }
 }

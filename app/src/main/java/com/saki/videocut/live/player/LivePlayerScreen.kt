@@ -18,7 +18,6 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,12 +29,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +77,7 @@ import androidx.media3.ui.PlayerView
 import com.saki.videocut.R
 import com.saki.videocut.live.LiveException
 import com.saki.videocut.live.LiveHttp
+import com.saki.videocut.live.LiveQualityMenu
 import com.saki.videocut.live.LiveRoom
 import com.saki.videocut.live.LiveSession
 import com.saki.videocut.live.LiveStream
@@ -132,8 +130,12 @@ fun LivePlayerScreen(
     var windowRecoveries by remember { mutableIntStateOf(0) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var buffering by remember { mutableStateOf(true) }
+    // 个别平台的 CDN 只给 http 地址；首次失败时用同一路径的 https 再试一次，仍失败才换线路
+    var httpsFallbackTried by remember { mutableStateOf(false) }
     // 播放按钮状态提升到这里：生命周期自动暂停 / 恢复时也要同步图标（旧实现藏在子 Composable 里无法同步）
     var playing by remember { mutableStateOf(true) }
+
+    LaunchedEffect(index) { httpsFallbackTried = false }
 
     // 竖屏才显示下半部信息区；横屏 / 全屏时保持原来的整屏播放器
     val configuration = LocalConfiguration.current
@@ -197,6 +199,7 @@ fun LivePlayerScreen(
                         currentRoom = loaded.room
                         currentStreams = loaded.streams
                         currentNoteRes = loaded.noteRes
+                        httpsFallbackTried = false
                         if (loaded.streams.isEmpty()) {
                             errorRes = loaded.noteRes ?: R.string.live_error_empty
                             buffering = false
@@ -230,6 +233,7 @@ fun LivePlayerScreen(
     val manualReload: () -> Unit = {
         autoReloaded = false
         windowRecoveries = 0
+        httpsFallbackTried = false
         reload()
     }
 
@@ -263,6 +267,13 @@ fun LivePlayerScreen(
                     exoPlayer.seekToDefaultPosition()
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = true
+                    return
+                }
+                val failed = currentStreams.getOrNull(index)
+                if (failed != null && failed.url.startsWith("http://", ignoreCase = true) && !httpsFallbackTried) {
+                    httpsFallbackTried = true
+                    val upgraded = failed.copy(url = "https://" + failed.url.substringAfter("://"))
+                    currentStreams = currentStreams.toMutableList().also { it[index] = upgraded }
                     return
                 }
                 val next = index + 1
@@ -486,9 +497,9 @@ private fun LivePlayerSurface(
         }
 
         if (streams.size > 1 && showQualityOverlay && showChrome) {
-            QualitySwitcher(
+            LiveQualityMenu(
                 streams = streams,
-                selected = selectedIndex,
+                selectedIndex = selectedIndex,
                 onSelect = onSelect,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -586,37 +597,6 @@ private fun PlayerControlBar(
     }
 }
 
-@Composable
-private fun QualitySwitcher(
-    streams: List<LiveStream>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val autoLabel = stringResource(R.string.live_quality_auto)
-        streams.forEachIndexed { i, stream ->
-            FilterChip(
-                selected = i == selected,
-                onClick = { onSelect(i) },
-                label = {
-                    Text(
-                        text = if (stream.quality.isBlank()) autoLabel else stream.quality,
-                        maxLines = 1
-                    )
-                }
-            )
-        }
-    }
-}
 
 @Composable
 private fun PlaybackErrorOverlay(

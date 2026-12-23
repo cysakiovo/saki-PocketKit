@@ -36,15 +36,15 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,20 +58,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.saki.videocut.R
+import com.saki.videocut.live.info.platformReferer
 import com.saki.videocut.live.m3u.LiveM3uScreen
 import com.saki.videocut.live.search.LiveAreaDialog
 import com.saki.videocut.live.search.LiveSearchApi
@@ -505,110 +502,130 @@ private fun SourceSelector(
     onPick: (LiveSource) -> Unit,
     onManage: () -> Unit
 ) {
-    // 右对齐不靠 padding 猜：量出触发按钮和菜单的实际宽度，把菜单左边缘往左推
-    // 「菜单宽 - 按钮宽」，菜单右边缘就和按钮右边缘重合。
-    // Material3 的 DropdownMenu 在 RTL 下本来就贴着锚点右边缘对齐，所以只在 LTR 下加偏移。
-    var anchorWidthPx by remember { mutableIntStateOf(0) }
-    var menuWidthPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
+    var showAll by remember { mutableStateOf(false) }
 
-    // 用 onGloballyPositioned 而不是 onSizeChanged 量宽度：前者是纯监听节点、不参与测量，
-    // 不会干扰 DropdownMenu 内部 Column(IntrinsicSize.Max) 的宽度计算。
-    Box(
-        modifier = Modifier.onGloballyPositioned { coordinates ->
-            val width = coordinates.size.width
-            if (width != anchorWidthPx) anchorWidthPx = width
-        }
+    Surface(
+        onClick = { onExpandedChange(true) },
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer
     ) {
-        Surface(
-            onClick = { onExpandedChange(true) },
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.secondaryContainer
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.live_plaza_source_label, stringResource(current.nameRes)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    maxLines = 1
-                )
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = stringResource(R.string.live_plaza_source_menu),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-        val menuOffset = with(density) {
-            // 菜单宽度还没量到时先按默认位置，量到后立刻纠正（正好在进场动画里，看不出跳）
-            val dxPx = if (menuWidthPx > 0 && layoutDirection == LayoutDirection.Ltr) {
-                anchorWidthPx - menuWidthPx
-            } else {
-                0
-            }
-            DpOffset(x = dxPx.toDp(), y = 0.dp)
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            offset = menuOffset,
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                val width = coordinates.size.width
-                if (width != menuWidthPx) menuWidthPx = width
-            }
-        ) {
-            sources.forEach { item ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            // B 档没有站内播放链路，菜单里先标出来，免得用户选了才发现只能跳转
-                            text = if (item.playable) {
-                                stringResource(item.nameRes)
-                            } else {
-                                stringResource(item.nameRes) + " · " + stringResource(R.string.live_source_tier_b_tag)
-                            },
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    },
-                    leadingIcon = { SourceCover(item) },
-                    trailingIcon = {
-                        if (item.key == current.key) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = stringResource(R.string.live_source_selected),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    },
-                    onClick = { onPick(item) }
-                )
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
+            Text(
+                text = stringResource(R.string.live_plaza_source_label, stringResource(current.nameRes)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1
             )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.live_source_menu_manage),
-                        style = MaterialTheme.typography.bodySmall
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = stringResource(R.string.live_plaza_source_menu),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+
+    if (!expanded) return
+
+    // 与链接提取页的平台选择保持一致：底部弹窗 + 可滚动列表，不再用会占大半屏的下拉菜单。
+    // 默认只列常用平台；当前源即使不在常用列表里也保留，避免打开面板看不到自己在用什么。
+    val visible = if (showAll) {
+        sources
+    } else {
+        sources.filter { it.key == current.key || LiveSourceRegistry.isFeatured(it.key) }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = { onExpandedChange(false) },
+        sheetState = rememberModalBottomSheetState()
+    ) {
+        Text(
+            text = stringResource(R.string.live_source_picker_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+            items(count = visible.size, key = { index -> visible[index].key }) { index ->
+                val item = visible[index]
+                SourcePickerRow(
+                    source = item,
+                    selected = item.key == current.key,
+                    onClick = {
+                        onPick(item)
+                        onExpandedChange(false)
+                    }
+                )
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = { showAll = !showAll }) {
+                Text(
+                    text = stringResource(
+                        if (showAll) R.string.live_source_show_featured else R.string.live_source_show_all
                     )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                onClick = onManage
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = {
+                    onExpandedChange(false)
+                    onManage()
+                }
+            ) {
+                Text(text = stringResource(R.string.live_source_menu_manage))
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun SourcePickerRow(
+    source: LiveSource,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SourceCover(source)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = if (source.playable) {
+                stringResource(source.nameRes)
+            } else {
+                stringResource(source.nameRes) + " · " + stringResource(R.string.live_source_tier_b_tag)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = stringResource(R.string.live_source_selected),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -822,7 +839,8 @@ internal fun LivePlazaCard(card: LiveCard, onClick: () -> Unit) {
                         card.anchor.ifBlank { card.title }
                     ),
                     modifier = Modifier.fillMaxSize(),
-                    targetPx = 480
+                    targetPx = 480,
+                    referer = platformReferer(card.platform)
                 )
                 val online = card.online
                 if (online != null && online > 0) {
@@ -852,7 +870,8 @@ internal fun LivePlazaCard(card: LiveCard, onClick: () -> Unit) {
                         .size(26.dp)
                         .clip(CircleShape),
                     targetPx = 96,
-                    lowMemory = false
+                    lowMemory = false,
+                    referer = platformReferer(card.platform)
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

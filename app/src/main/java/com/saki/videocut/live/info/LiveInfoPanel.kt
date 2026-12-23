@@ -3,7 +3,6 @@ package com.saki.videocut.live.info
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
 import com.saki.videocut.live.LiveRoom
+import com.saki.videocut.live.LiveQualityMenu
 import com.saki.videocut.live.LiveStore
 import com.saki.videocut.live.LiveStream
 import com.saki.videocut.live.RemoteImage
@@ -163,7 +162,8 @@ fun LiveInfoPanel(
                 }
             }
 
-            // 3. 数据行：四格均分，单行显示完，不横向滚动
+            // 3. 数据行：有多个清晰度时把「清晰度」挪到下一行的下拉选择器，避免四格挤在一起；
+            //    只有一个清晰度时仍按四格展示，不额外占一行。
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -177,33 +177,35 @@ fun LiveInfoPanel(
                     text = stringResource(R.string.live_info_area_value, valueOrMissing(info.area)),
                     modifier = Modifier.weight(1f)
                 )
-                MetaText(
-                    text = stringResource(R.string.live_info_quality_value, valueOrMissing(info.quality)),
-                    modifier = Modifier.weight(1f)
-                )
+                if (streams.size <= 1) {
+                    MetaText(
+                        text = stringResource(R.string.live_info_quality_value, valueOrMissing(info.quality)),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 MetaText(
                     text = stringResource(R.string.live_info_status_value, statusText(info.isLiving)),
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            // 4. 线路 / 清晰度：单行 chip，选中高亮（原先盖在播放器画面上）
+            // 4. 清晰度选择：点开下拉列表，不再横向滚动 chip；同一清晰度的多条线路自动去重
             if (streams.size > 1) {
-                val autoLabel = stringResource(R.string.live_quality_auto)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    streams.forEachIndexed { i, stream ->
-                        QualityPill(
-                            text = if (stream.quality.isBlank()) autoLabel else stream.quality,
-                            selected = i == selectedIndex,
-                            onClick = { onSelectStream(i) }
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.live_info_quality_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LiveQualityMenu(
+                        streams = streams,
+                        selectedIndex = selectedIndex,
+                        onSelect = onSelectStream
+                    )
                 }
             }
 
@@ -257,32 +259,6 @@ fun LiveInfoPanel(
             }
         }
     }
-}
-
-/** 线路 / 清晰度胶囊：单行、可点，选中态用主色。 */
-@Composable
-private fun QualityPill(text: String, selected: Boolean, onClick: () -> Unit) {
-    val background = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
-    }
-    val foreground = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = foreground,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-    )
 }
 
 /** 动作行单项：图标 + 文字，等分宽度，文字超长省略。 */

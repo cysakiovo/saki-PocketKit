@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 直播源清单（可配置多源）文案；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
 <resources>
+    <string name="live_source_picker_title">选择直播源</string>
+    <string name="live_source_show_all">显示全部平台</string>
+    <string name="live_source_show_featured">只看常用平台</string>
     <string name="live_source_menu_manage">管理直播源</string>
     <string name="live_source_manage_title">按需开启直播源</string>
-    <string name="live_source_manage_hint">只有启用的源会出现在切换菜单里，至少保留一个。</string>
+    <string name="live_source_manage_hint">只有启用的源会出现在切换菜单里，至少保留一个。切换菜单默认只列常用平台，其余平台可在菜单里点「显示全部平台」查看。</string>
     <string name="live_source_selected">当前使用</string>
     <string name="live_source_keep_one">至少保留一个启用的直播源</string>
     <string name="live_source_manage_close">完成</string>

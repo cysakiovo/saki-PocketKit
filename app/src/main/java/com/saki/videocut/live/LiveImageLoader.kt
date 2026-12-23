@@ -47,17 +47,54 @@ object LiveImageLoader {
         lowMemory: Boolean = true,
         referer: String? = null
     ): Bitmap? = withContext(Dispatchers.IO) {
-        val key = cacheKey(url, targetPx, lowMemory)
+        val key = cacheKey(url, targetPx, lowMemory, referer)
         cache.get(key)?.let { return@withContext it }
         val bitmap = fetch(url, targetPx, lowMemory, referer) ?: return@withContext null
         cache.put(key, bitmap)
         bitmap
     }
 
-    private fun cacheKey(url: String, targetPx: Int, lowMemory: Boolean): String =
-        url + "|" + targetPx + "|" + (if (lowMemory) "565" else "888")
+    private fun cacheKey(url: String, targetPx: Int, lowMemory: Boolean, referer: String?): String =
+        url + "|" + targetPx + "|" + (if (lowMemory) "565" else "888") + "|" + (referer ?: "")
 
     private fun fetch(url: String, targetPx: Int, lowMemory: Boolean, referer: String?): Bitmap? {
+        for ((candidate, ref) in imageCandidates(url, referer)) {
+            decode(candidate, targetPx, lowMemory, ref)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * 图片候选地址：
+     * 1. 先按 https + 平台 Referer 取（微博等 CDN 不带 Referer 会 403）；
+     * 2. 再试去掉 Referer（部分图床拒绝外站 Referer）；
+     * 3. 最后退回 http（酷狗 p3.fx.kgimg.com 等老 CDN 的 https 证书不匹配）。
+     * 每个候选都失败就返回 null，UI 显示占位底色，不抛异常。
+     */
+    internal fun imageCandidates(url: String, referer: String?): List<Pair<String, String?>> {
+        val raw = url.trim()
+        if (raw.isEmpty()) return emptyList()
+        val withScheme = if (raw.startsWith("//")) "https:$raw" else raw
+        val https = if (withScheme.startsWith("http://", ignoreCase = true)) {
+            "https://" + withScheme.substring("http://".length)
+        } else {
+            withScheme
+        }
+        val out = LinkedHashSet<Pair<String, String?>>()
+        if (https.startsWith("https://", ignoreCase = true)) {
+            if (!referer.isNullOrBlank()) out.add(https to referer)
+            out.add(https to null)
+            val http = "http://" + https.substring("https://".length)
+            if (!referer.isNullOrBlank()) out.add(http to referer)
+            out.add(http to null)
+        } else {
+            if (!referer.isNullOrBlank()) out.add(withScheme to referer)
+            out.add(withScheme to null)
+        }
+        return out.toList()
+    }
+
+    private fun decode(url: String, targetPx: Int, lowMemory: Boolean, referer: String?): Bitmap? {
         val builder = Request.Builder()
             .url(url)
             .header("User-Agent", ExtractHttp.BROWSER_UA)

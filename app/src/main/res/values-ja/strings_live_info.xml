@@ -4,6 +4,7 @@
     <string name="live_info_value_missing">--</string>
     <string name="live_info_online_value">人気 %1$s</string>
     <string name="live_info_area_value">カテゴリ %1$s</string>
+    <string name="live_info_quality_label">画質</string>
     <string name="live_info_quality_value">画質 %1$s</string>
     <string name="live_info_status_value">状態 %1$s</string>
     <string name="live_info_action_history">履歴に追加</string>

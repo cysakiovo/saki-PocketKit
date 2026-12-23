@@ -413,6 +413,30 @@ object LiveSourceRegistry {
         ),
     )
 
+    /**
+     * 切换菜单默认只展示「常用平台」：国内主流 + 海外在国内有热度的平台。
+     * 其余平台仍在「管理直播源」里可开关；打开「显示全部平台」也能在切换菜单里看到。
+     */
+    private val FEATURED_KEYS: Set<String> = setOf(
+        LiveHttp.PLATFORM_BILIBILI,
+        LiveHttp.PLATFORM_DOUYU,
+        LiveHttp.PLATFORM_HUYA,
+        LiveHttp.PLATFORM_DOUYIN,
+        LiveHttp.PLATFORM_KUAISHOU,
+        LiveHttp.PLATFORM_YY,
+        LiveHttp.PLATFORM_NETEASECC,
+        LiveHttp.PLATFORM_ACFUN,
+        LiveHttp.PLATFORM_TWITCH,
+        LiveHttp.PLATFORM_YOUTUBE,
+        LiveHttp.PLATFORM_TIKTOK,
+        LiveHttp.PLATFORM_KICK,
+        LiveHttp.PLATFORM_SOOP,
+        LiveHttp.PLATFORM_CHZZK
+    )
+
+    /** 是否是切换菜单默认展示的常用平台。 */
+    fun isFeatured(key: String): Boolean = key in FEATURED_KEYS
+
     /** 全部内置源（含已停用的），直播源管理面板用 */
     fun all(): List<LiveSource> = BUILT_IN
 

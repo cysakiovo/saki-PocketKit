@@ -4,6 +4,7 @@
     <string name="live_info_value_missing">--</string>
     <string name="live_info_online_value">Views %1$s</string>
     <string name="live_info_area_value">Category %1$s</string>
+    <string name="live_info_quality_label">Quality</string>
     <string name="live_info_quality_value">Quality %1$s</string>
     <string name="live_info_status_value">Status %1$s</string>
     <string name="live_info_action_history">Add to history</string>

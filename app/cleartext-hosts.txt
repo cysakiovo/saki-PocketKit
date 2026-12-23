@@ -21,3 +21,26 @@ vali-ugc.cp31.ott.cibntv.net
 *.hdslb.com
 *.bilivideo.com
 *.bilivideo.cn
+
+# 直播扩展（阶段 1–4）：部分平台/老 CDN 只提供 http，或封面图片只在 http 下可用
+# 网易 CC 的跳转与 CDN、酷狗封面、百度直播 FLV、抖音 CDN 兜底
+*.cc.163.com
+*.netease.com
+*.kgimg.com
+*.kugou.com
+*.bdstatic.com
+*.douyinliving.com
+# 快手 / AcFun / YY / 映客 / 京东 / 六间房 / LOOK / 微博
+*.kuaishou.com
+*.yximgs.com
+*.acfun.cn
+*.acfuncdn.com
+*.yy.com
+*.yystatic.com
+*.inke.cn
+*.inkeimg.com
+*.jdcloud.com
+*.6.cn
+*.6rooms.com
+*.look.163.com
+*.sinaimg.cn

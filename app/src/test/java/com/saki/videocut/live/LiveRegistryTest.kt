@@ -79,6 +79,21 @@ class LiveRegistryTest {
     }
 
     @Test
+    fun featuredSources_areCuratedCommonPlatforms() {
+        val featured = LiveSourceRegistry.all().filter { LiveSourceRegistry.isFeatured(it.key) }.map { it.key }
+        assertEquals(
+            listOf(
+                LiveHttp.PLATFORM_BILIBILI, LiveHttp.PLATFORM_DOUYU, LiveHttp.PLATFORM_HUYA,
+                LiveHttp.PLATFORM_DOUYIN, LiveHttp.PLATFORM_KUAISHOU, LiveHttp.PLATFORM_YY,
+                LiveHttp.PLATFORM_NETEASECC, LiveHttp.PLATFORM_ACFUN, LiveHttp.PLATFORM_TWITCH,
+                LiveHttp.PLATFORM_SOOP, LiveHttp.PLATFORM_YOUTUBE, LiveHttp.PLATFORM_TIKTOK,
+                LiveHttp.PLATFORM_KICK, LiveHttp.PLATFORM_CHZZK
+            ),
+            featured
+        )
+    }
+
+    @Test
     fun platformCapabilities_drivePlazaEntries() {
         // 32 个 A 档中 TikTok / YouTube Live / 小红书只支持 PLAY，不应显示列表或搜索入口
         assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_TIKTOK))
