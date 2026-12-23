@@ -20,7 +20,7 @@ object LiveHttp {
     const val PLATFORM_HUYA = "huya"
     const val PLATFORM_DIRECT = "direct"
 
-    /* ---- B 档平台 key（只做入口与跳转，没有站内解析器） ---- */
+    /* ---- 其余平台 key（32 个 A 档站内解析；Bigo / niconico 仅入口与浏览器跳转） ---- */
 
     // 国内 15 站
     const val PLATFORM_DOUYIN = "douyin"

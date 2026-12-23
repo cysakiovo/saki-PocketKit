@@ -78,6 +78,8 @@ data class LiveSource(
  *
  * 清单对齐开源的 Pure Live（github.com/liuchuancong/pure_live）的 34 个直播站点：
  * 国内 18 站 + 海外 16 站，顺序也是它的房间顺序，方便两边对照。
+ * 其中 32 个 A 档平台由 kernel 的 LivePlatform 站内解析；Bigo、niconico 为 B 档，只提供
+ * 平台入口与浏览器跳转（BigO 的 HLS 分段有自定义保护、niconico 播放依赖 WSS 会话）。
  *
  * ## 新增一个源怎么做
  * 1. `LiveHttp` 里加一个 `PLATFORM_xxx` 常量（复用已有平台的 key 就不用加）；
@@ -123,7 +125,7 @@ object LiveSourceRegistry {
             homeUrl = "https://www.huya.com",
         ),
 
-        /* -------------------------------- B 档：国内 15 站（仅入口 + 跳转） */
+        /* -------------------------------- 国内其余 15 站（A 档：站内可播） */
         LiveSource(
             key = LiveHttp.PLATFORM_DOUYIN,
             nameRes = R.string.live_platform_douyin,
@@ -184,7 +186,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_inke,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.inke.cn/liveroom/index.html?uid={roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.inke.cn",
         ),
         LiveSource(
@@ -193,7 +195,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_kilakila,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.kilakila.com",
         ),
         LiveSource(
@@ -220,7 +222,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_jd,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.jd.com",
         ),
         LiveSource(
@@ -239,7 +241,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_baidu,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.baidu.com",
         ),
         LiveSource(
@@ -248,7 +250,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_liujianfang,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://v.6.cn/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://v.6.cn",
         ),
         LiveSource(
@@ -261,7 +263,7 @@ object LiveSourceRegistry {
             homeUrl = "https://look.163.com",
         ),
 
-        /* -------------------- B 档：海外 16 站（默认关闭，管理面板里手动开启） */
+        /* -------------------- 海外 16 站（14 个 A 档；Bigo / niconico 为 B 档，仅入口 + 跳转） */
         LiveSource(
             key = LiveHttp.PLATFORM_TWITCH,
             nameRes = R.string.live_platform_twitch,
@@ -341,8 +343,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_liveme,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.liveme.com",
         ),
         LiveSource(
@@ -371,8 +372,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_picarto,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://picarto.tv/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://picarto.tv",
         ),
         LiveSource(
@@ -390,8 +390,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_fc2,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://live.fc2.com/{roomId}/",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.fc2.com",
         ),
         LiveSource(
@@ -409,8 +408,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_pandatv,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.pandalive.co.kr/live/play/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.pandalive.co.kr",
         ),
     )

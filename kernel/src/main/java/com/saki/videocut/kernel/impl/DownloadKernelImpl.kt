@@ -26,8 +26,17 @@ import com.saki.videocut.kernel.impl.extract.YoukuExtractor
 import com.saki.videocut.kernel.impl.extract.YoutubeExtractor
 import com.saki.videocut.kernel.impl.extract.ZhihuExtractor
 import com.saki.videocut.kernel.impl.live.AcfunLivePlatform
+import com.saki.videocut.kernel.impl.live.BaiduLivePlatform
 import com.saki.videocut.kernel.impl.live.BiliLivePlatform
 import com.saki.videocut.kernel.impl.live.DirectLivePlatform
+import com.saki.videocut.kernel.impl.live.Fc2LivePlatform
+import com.saki.videocut.kernel.impl.live.InkeLivePlatform
+import com.saki.videocut.kernel.impl.live.JdLivePlatform
+import com.saki.videocut.kernel.impl.live.KilakilaLivePlatform
+import com.saki.videocut.kernel.impl.live.LiujianfangLivePlatform
+import com.saki.videocut.kernel.impl.live.LivemeLivePlatform
+import com.saki.videocut.kernel.impl.live.PandaTvLivePlatform
+import com.saki.videocut.kernel.impl.live.PicartoLivePlatform
 import com.saki.videocut.kernel.impl.live.DouyinLivePlatform
 import com.saki.videocut.kernel.impl.live.DouyuLivePlatform
 import com.saki.videocut.kernel.impl.live.HuyaLivePlatform
@@ -115,6 +124,15 @@ class DownloadKernelImpl : ExtractorKernel {
         ShowroomLivePlatform,
         TwitcastingLivePlatform,
         SteamLivePlatform,
+        InkeLivePlatform,
+        KilakilaLivePlatform,
+        JdLivePlatform,
+        BaiduLivePlatform,
+        LiujianfangLivePlatform,
+        LivemeLivePlatform,
+        PicartoLivePlatform,
+        Fc2LivePlatform,
+        PandaTvLivePlatform,
         DirectLivePlatform
     )
 }

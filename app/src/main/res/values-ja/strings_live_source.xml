@@ -39,7 +39,7 @@
     <string name="live_platform_steam">Steamライブ</string>
     <string name="live_platform_pandatv">PandaTV</string>
     <string name="live_source_tier_b_title">%1$s はアプリ内で再生できません</string>
-    <string name="live_source_tier_b_notice">このサイトのライブ API はログインまたは独自の署名が必要なため、アプリ側では中継しません。ブラウザで公式プレイヤーを開いてご覧ください。</string>
+    <string name="live_source_tier_b_notice">この配信元は現在アプリ内で再生できません（ログイン、独自の署名、または特殊な再生保護が必要です）。回避は行わず、ブラウザで公式プレーヤーを開いてご覧ください。</string>
     <string name="live_source_open_browser">ブラウザで開く</string>
     <string name="live_source_tier_b_tag">ブラウザのみ</string>
     <string name="live_source_show_unplayable">リストのみのソースを表示</string>

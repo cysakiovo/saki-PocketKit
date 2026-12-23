@@ -1,6 +1,8 @@
 package com.saki.videocut.live
 
 import com.saki.videocut.R
+import com.saki.videocut.live.search.LiveSearchApi
+import com.saki.videocut.live.source.LiveSourceRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -52,6 +54,46 @@ class LiveRegistryTest {
         assertTrue(fromText!!.startsWith("https://live.bilibili.com/5440"))
         assertNull(LiveHttp.normalize("hello world"))
         assertNull(LiveHttp.normalize("   "))
+    }
+
+    @Test
+    fun playableSources_allHaveKernelImplementationsWithPlay() {
+        val sources = LiveSourceRegistry.all()
+        assertEquals(34, sources.size)
+        val playable = sources.filter { it.playable }
+        assertEquals(32, playable.size)
+        playable.forEach { source ->
+            val impl = LiveRegistry.platformFor(source.key)
+            assertNotNull("A 档 ${source.key} 缺少 kernel 实现", impl)
+            assertTrue("A 档 ${source.key} 必须声明 PLAY", LiveCapability.PLAY in impl!!.capabilities)
+        }
+        val browserOnly = sources.filter { !it.playable }
+        assertEquals(
+            setOf(LiveHttp.PLATFORM_BIGO, LiveHttp.PLATFORM_NICONICO),
+            browserOnly.map { it.key }.toSet()
+        )
+        browserOnly.forEach { source ->
+            assertNull("B 档 ${source.key} 不应注册播放实现", LiveRegistry.platformFor(source.key))
+            assertTrue("B 档 ${source.key} 必须保留浏览器入口", source.homeUrl.isNotBlank() || source.roomUrlTemplate.isNotBlank())
+        }
+    }
+
+    @Test
+    fun platformCapabilities_drivePlazaEntries() {
+        // 32 个 A 档中 TikTok / YouTube Live / 小红书只支持 PLAY，不应显示列表或搜索入口
+        assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_TIKTOK))
+        assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_YOUTUBE))
+        assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_XIAOHONGSHU))
+        assertFalse(LiveSearchApi.supports(LiveHttp.PLATFORM_TIKTOK))
+        assertFalse(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_TIKTOK))
+        assertFalse(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_YY))
+
+        assertTrue(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_BILIBILI))
+        assertTrue(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_DOUYIN))
+        assertTrue(LiveSearchApi.supports(LiveHttp.PLATFORM_DOUYIN))
+        assertTrue(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_DOUYIN))
+        assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_BIGO))
+        assertFalse(LiveSearchApi.supports(LiveHttp.PLATFORM_NICONICO))
     }
 
     @Test

@@ -60,7 +60,7 @@ object LiveSourceStore {
     /**
      * 是否把「站内不能播放、只能跳浏览器」的源也列进直播源菜单。
      *
-     * 默认 false：这些源（tier B，31 个平台）在菜单里等于噪音，主人 m07220 要求默认隐藏；
+     * 默认 false：这些源（tier B，目前 Bigo、niconico 2 个）在菜单里等于噪音，主人 m07220 要求默认隐藏；
      * 想找的时候在「管理直播源」里打开总开关即可，选择会持久化。
      */
     fun showUnplayable(): Boolean = prefs?.getBoolean(KEY_SHOW_UNPLAYABLE, false) ?: false

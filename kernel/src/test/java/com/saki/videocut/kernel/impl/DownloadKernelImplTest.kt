@@ -1,6 +1,9 @@
 package com.saki.videocut.kernel.impl
 
+import com.saki.videocut.live.LiveCapability
+import com.saki.videocut.live.LiveHttp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadKernelImplTest {
@@ -27,6 +30,29 @@ class DownloadKernelImplTest {
     }
 
     @Test
+    fun livePlatformKeysAreUniqueAndKnown() {
+        val keys = kernel.livePlatforms.map { it.key }
+        assertEquals(keys.size, keys.distinct().size)
+        val knownKeys = setOf(
+            LiveHttp.PLATFORM_BILIBILI, LiveHttp.PLATFORM_DOUYU, LiveHttp.PLATFORM_HUYA,
+            LiveHttp.PLATFORM_DIRECT, LiveHttp.PLATFORM_DOUYIN, LiveHttp.PLATFORM_KUAISHOU,
+            LiveHttp.PLATFORM_YY, LiveHttp.PLATFORM_NETEASECC, LiveHttp.PLATFORM_ACFUN,
+            LiveHttp.PLATFORM_MAOYIN, LiveHttp.PLATFORM_INKE, LiveHttp.PLATFORM_KILAKILA,
+            LiveHttp.PLATFORM_XIAOHONGSHU, LiveHttp.PLATFORM_WEIBO, LiveHttp.PLATFORM_JD,
+            LiveHttp.PLATFORM_KUGOU, LiveHttp.PLATFORM_BAIDU, LiveHttp.PLATFORM_LIUJIANFANG,
+            LiveHttp.PLATFORM_LOOK, LiveHttp.PLATFORM_TWITCH, LiveHttp.PLATFORM_SOOP,
+            LiveHttp.PLATFORM_YOUTUBE, LiveHttp.PLATFORM_TIKTOK, LiveHttp.PLATFORM_KICK,
+            LiveHttp.PLATFORM_CHZZK, LiveHttp.PLATFORM_LIVE17, LiveHttp.PLATFORM_LIVEME,
+            LiveHttp.PLATFORM_SHOWROOM, LiveHttp.PLATFORM_PICARTO, LiveHttp.PLATFORM_TWITCASTING,
+            LiveHttp.PLATFORM_FC2, LiveHttp.PLATFORM_STEAM, LiveHttp.PLATFORM_PANDATV
+        )
+        assertTrue(keys.all { it in knownKeys })
+        // 除直链外每个已注册平台都必须声明 PLAY（Bigo / niconico 为 B 档，不注册）
+        assertTrue(kernel.livePlatforms.dropLast(1).all { LiveCapability.PLAY in it.capabilities })
+        assertEquals(32, kernel.livePlatforms.size - 1)
+    }
+
+    @Test
     fun registersLivePlatformsWithDirectLast() {
         assertEquals(
             listOf(
@@ -35,6 +61,8 @@ class DownloadKernelImplTest {
                 "twitch", "soop", "youtube", "kick",
                 "maoyin", "xiaohongshu", "weibo", "kugou", "look",
                 "tiktok", "chzzk", "17live", "showroom", "twitcasting", "steam",
+                "inke", "kilakila", "jd", "baidu", "liujianfang",
+                "liveme", "picarto", "fc2", "pandatv",
                 "direct"
             ),
             kernel.livePlatforms.map { it.key }

@@ -39,7 +39,7 @@
     <string name="live_platform_steam">Steam直播</string>
     <string name="live_platform_pandatv">PandaTV</string>
     <string name="live_source_tier_b_title">%1$s 暂不支持站内播放</string>
-    <string name="live_source_tier_b_notice">该平台的直播接口需要登录或私有签名，我们不做绕行。可以在浏览器里打开平台，用官方网页或客户端观看。</string>
+    <string name="live_source_tier_b_notice">该平台暂不支持站内播放（需要登录、私有签名或特殊播放保护），我们不做绕行。可以在浏览器里打开平台，用官方网页或客户端观看。</string>
     <string name="live_source_open_browser">在浏览器中打开</string>
     <string name="live_source_tier_b_tag">仅跳转</string>
     <string name="live_source_show_unplayable">显示仅列表源</string>
