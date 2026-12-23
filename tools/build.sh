@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 构建 saki-VideoCut APK，产物复制到 dist/（文件名带版本号）
+# 构建 saki-PocketKit APK，产物复制到 dist/（文件名带版本号）
 # 用法：tools/build.sh [debug|release] [额外 gradle 参数...]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

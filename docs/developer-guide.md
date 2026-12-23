@@ -14,7 +14,7 @@
 | NDK | 26.1.10909125 | `app/build.gradle.kts` 的 `ndkVersion` |
 | CMake | 3.22.1 | `externalNativeBuild.cmake.version` |
 
-依赖仓库镜像见 `settings.gradle.kts`（阿里云优先：google / public / gradle-plugin，再回落 `google()` / `mavenCentral()`）。`rootProject.name = "saki-VideoCut"`，模块 `:app`。
+依赖仓库镜像见 `settings.gradle.kts`（阿里云优先：google / public / gradle-plugin，再回落 `google()` / `mavenCentral()`）。`rootProject.name = "saki-PocketKit"`，模块 `:app`。
 
 主要依赖（`app/build.gradle.kts`）：media3-exoplayer / -hls / -ui / -transformer / -effect / -common 均 1.5.1、okhttp 4.12.0、gson 2.11.0。
 

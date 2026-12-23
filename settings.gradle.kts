@@ -17,7 +17,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "saki-VideoCut"
+rootProject.name = "saki-PocketKit"
 include(":app")
 include(":kernel-api")
 include(":kernel")
