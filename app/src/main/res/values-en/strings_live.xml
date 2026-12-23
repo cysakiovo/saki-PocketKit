@@ -29,7 +29,7 @@
     <string name="live_error_region_blocked">This live stream is region-restricted and unavailable on your network</string>
     <string name="live_error_platform_changed">The platform interface changed and cannot be resolved right now</string>
     <string name="live_error_drm">This live stream is DRM-protected and cannot be played directly</string>
-    <string name="live_error_sign">This platform's play URL requires a signature; direct playback is unavailable</string>
+    <string name="live_error_sign">This platform requires a signed play URL; direct playback is unavailable</string>
     <string name="live_history_limit">Keeps up to %1$d entries</string>
     <string name="live_hot_hint">Sample rooms only, for testing the resolver flow</string>
     <string name="live_input_hint">Paste a live room link or a direct .m3u8 / .flv URL</string>
