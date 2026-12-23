@@ -106,3 +106,18 @@
 - Twitch 未移植 Client-Integrity / Android 原生 TLS / Chromium 兜底；YouTube 未移植参考中的全部兜底；触发时按 `SIGN_REQUIRED` 或对应错误码提示，不绕过。
 - 17LIVE、Twitch、YouTube、TikTok、JD 等本机不可达或 403 的平台，以真机/代理环境结果为准。
 - 许可：移植文件为 pure_live（AGPL-3.0）衍生作品，整包分发须遵守 AGPL-3.0；详见 `docs/BORROWED.md` 与 `THIRD_PARTY_LICENSES.md`。
+
+## 2026-12-23 首轮真机反馈后的修复
+
+主人首轮真机测试反馈：部分线路无法播放、个别房间显示未开播、封面不显示但播放正常；直播源菜单占大半屏；清晰度重复且是横向滑动选择；默认直播源列表太长。
+
+本轮已改（commit `f166dc9`，CI run `51361096178` 全部通过）：
+
+- **直播源选择器**：改为与链接提取页一致的 `ModalBottomSheet` + 限高 `LazyColumn`（max 400dp），不再用占大半屏的下拉菜单。默认只列 14 个常用平台（B 站、斗鱼、虎牙、抖音、快手、YY、网易 CC、AcFun、Twitch、SOOP、YouTube、TikTok、Kick、CHZZK）；当前源即使不在常用列表也保留；底部「显示全部平台」可展开全部已启用源，「管理直播源」仍可开关全部 34 个源。
+- **清晰度选择**：去掉横向滚动 chip 行，改为点击后展开 `DropdownMenu`；按清晰度去重，同一清晰度的多条线路只显示一个档位，失败时播放器仍按顺序自动尝试后续线路。播放器横屏覆盖层也换成同一个下拉选择器。
+- **封面加载**：所有平台封面 / 头像都带平台首页 Referer（微博 `wx*.sinaimg.cn` 不带 Referer 会 403）；加载失败会依次尝试「带 Referer → 不带 Referer → http 兜底」，解决酷狗 `p3.fx.kgimg.com` 的 https 证书不匹配（该 CDN 只能走 http）。
+- **明文白名单**：`app/cleartext-hosts.txt` 新增直播平台/老 CDN 的 http 域名（网易 CC `*.cc.163.com` / `*.netease.com`、酷狗 `*.kgimg.com` / `*.kugou.com`、百度 `*.bdstatic.com`、抖音 `*.douyinliving.com`、快手、AcFun、YY、映客、京东、六间房、LOOK、微博图片等），解决网易 CC 等平台线路因明文被系统拦截而全部播放失败的问题。
+- **播放器兜底**：某条线路是 http 且首次失败时，自动用同一路径的 https 重试一次，仍失败再换下一条线路。
+- **测试**：新增清晰度去重测试、常用平台测试、封面候选地址测试；原有注册表/能力测试保留。
+
+未验证 / 待主人复测：上述 UI 改动与封面/CC 线路修复尚未在真机复测；若仍有「主播当前未开播」的房间，请记录平台名与房间链接，便于按平台排查开播状态字段。

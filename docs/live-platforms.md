@@ -18,7 +18,7 @@
 | 直链（direct） | 0 | 待真机验证 | 播 | `.m3u8` / `.flv` 直链透传；注册在最后，避免吞掉平台地址 |
 | 抖音（douyin） | 1 | 实验性（待真机验证） | 列 区 搜 播 | 匿名 `webcast/room/web/enter` + `a_bogus`（`DouyinSign`，参考 pure_live `douyin_*`）；ttwid 匿名 cookie、http→https 归一化；Python 等价逻辑实测 `status_code=0`；搜索走分区兜底（仅按分区名匹配）；`v.douyin.com` 短链缺真实样例未实测；单测见 `DouyinSignTest` / `DouyinLivePlatformTest` |
 | 快手（kuaishou） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考 pure_live 移植；公开房间页 `__INITIAL_STATE__`；未记录本机联网验证 |
-| 网易 CC（neteasecc） | 2 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开接口；未记录本机联网验证 |
+| 网易 CC（neteasecc） | 2 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开接口；流地址多为 `http://cgi.v.cc.163.com` → `http://alipullhls.cc.netease.com`，已加入明文白名单并实测可跟随重定向拿到 m3u8 |
 | YY（yy） | 2 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开 `liveInfoDetail`；部分官方频道被平台拒绝（沿用参考处理）；未记录本机联网验证 |
 | AcFun（acfun） | 2 | 实验性（待真机验证） | 列 区 播 | 参考移植；公开接口；未记录本机联网验证 |
 | Twitch（twitch） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植 GQL persisted query；本机 DNS 不可达未实测；未移植 Client-Integrity/TLS/Chromium 兜底，触发时抛 `SIGN_REQUIRED` |
@@ -27,8 +27,8 @@
 | Kick（kick） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考历史提交 `8435e9e2` 的 `lib/core/site/kick/*`；本机 curl 验证频道/目录/搜索/master/子变体 200；若设备被 Cloudflare 403 会抛 `SIGN_REQUIRED`，真机失败则按 B 档处理并写明 |
 | 猫耳 FM（maoyin） | 3 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植；公开 API；未记录本机联网验证 |
 | 小红书（xiaohongshu） | 3 | 实验性（待真机验证） | 播 | 参考移植；SSR 分享页 `__INITIAL_STATE__`；只有 PLAY，不显示列表/搜索/分区；无稳定站内房间模板 |
-| 微博（weibo） | 3 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开接口快照有限；未记录本机联网验证 |
-| 酷狗（kugou） | 3 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植；公开网页接口；房间模板留空（避免编造路径）；未记录本机联网验证 |
+| 微博（weibo） | 3 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开接口快照有限；封面 `wx*.sinaimg.cn` 需要 Referer，已按平台首页补齐；未记录本机联网验证 |
+| 酷狗（kugou） | 3 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植；公开网页接口；房间模板留空（避免编造路径）；封面 `p3.fx.kgimg.com` 的 https 证书不匹配，已用 http 兜底 + 明文白名单；播放线路为 https |
 | LOOK（look） | 3 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植；公开网页端 AES+RSA 表单；未记录本机联网验证 |
 | TikTok（tiktok） | 3 | 实验性（待真机验证） | 播 | 参考移植；本机 DNS 不可达未实测；只有 PLAY；私有/仅订阅/付费→`NEED_LOGIN` |
 | CHZZK（chzzk） | 3 | 实验性（待真机验证） | 列 搜 播 | 真实 API 验证 channel / live-detail / master 解析；只接受 32 位 hex channelId；地区限制→`REGION_BLOCKED`，成人限制→`NEED_LOGIN` |
