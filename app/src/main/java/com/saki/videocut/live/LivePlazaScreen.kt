@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.saki.videocut.R
+import com.saki.videocut.live.m3u.LiveM3uScreen
 import com.saki.videocut.live.search.LiveAreaDialog
 import com.saki.videocut.live.search.LiveSearchApi
 import com.saki.videocut.live.search.LiveSearchBar
@@ -97,6 +98,20 @@ import java.util.Locale
 fun LivePlazaScreen(
     auth: LiveAuth = LiveAuth.NONE,
     onPlay: (LiveSession, Int) -> Unit
+) {
+    var m3uOpen by rememberSaveable { mutableStateOf(false) }
+    if (m3uOpen) {
+        LiveM3uScreen(auth = auth, onPlay = onPlay, onBack = { m3uOpen = false })
+    } else {
+        LivePlazaContent(auth = auth, onPlay = onPlay, onOpenM3u = { m3uOpen = true })
+    }
+}
+
+@Composable
+private fun LivePlazaContent(
+    auth: LiveAuth,
+    onPlay: (LiveSession, Int) -> Unit,
+    onOpenM3u: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -261,6 +276,16 @@ fun LivePlazaScreen(
                     text = stringResource(R.string.live_plaza_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = onOpenM3u,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.live_m3u_entry),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             SourceSelector(

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M3U 订阅导入；四语言必须齐全（values / values-en / values-ja / values-zh-rTW） -->
+<resources>
+    <string name="live_m3u_entry">订阅</string>
+    <string name="live_m3u_title">M3U 订阅</string>
+    <string name="live_m3u_add">添加</string>
+    <string name="live_m3u_close_form">收起</string>
+    <string name="live_m3u_url_hint">订阅地址（http/https）</string>
+    <string name="live_m3u_name_hint">名称（可选）</string>
+    <string name="live_m3u_ua_hint">User-Agent（可选）</string>
+    <string name="live_m3u_referer_hint">Referer（可选）</string>
+    <string name="live_m3u_import_url">导入网络订阅</string>
+    <string name="live_m3u_import_local">选择本地文件</string>
+    <string name="live_m3u_importing">导入中…</string>
+    <string name="live_m3u_import_failed">导入失败</string>
+    <string name="live_m3u_empty">还没有 M3U 订阅，点右上角「添加」导入</string>
+    <string name="live_m3u_parse_empty">没有解析到可播放频道（HLS 媒体清单请直接用播放页打开）</string>
+    <string name="live_m3u_search_hint">搜索频道 / 分组</string>
+    <string name="live_m3u_group_all">全部</string>
+    <string name="live_m3u_group_unknown">未分组</string>
+    <string name="live_m3u_source_count">%1$d 个订阅源 · %2$d 个频道</string>
+    <string name="live_m3u_local_name">本地文件</string>
+    <string name="live_m3u_no_match">没有匹配的频道</string>
+    <string name="live_m3u_open_failed">无法播放该频道</string>
+</resources>

@@ -28,9 +28,8 @@ import kotlinx.coroutines.CancellationException
  * 斗鱼直播平台。
  *
  * 房间信息走 /betard/<rid>（需 Referer: https://www.douyu.com/<rid>）。
- * 播放地址的现状（阶段 0）：/lapi/live/getH5PlayV1/<rid> 需要平台风控签名
- * （did + tt + auth + enc_data），尚未接入；本阶段保留房间信息，返回空线路 + DOUYU_SIGN 提示。
- * parseH5PlayV1() 已按返回结构写好并有离线样本，阶段 1 接入签名后直接使用。
+ * 播放地址走 /lapi/live/getH5PlayV1/<rid>：签名由 [DouyuSigner] 按纯参考移植的
+ * getEncryption + MD5 迭代实现；按 multirates × cdnsWithName 拉取全部清晰度/线路。
  */
 object DouyuLivePlatform : LivePlatform {
 
@@ -58,7 +57,13 @@ object DouyuLivePlatform : LivePlatform {
 
     override suspend fun loadSession(url: String, auth: LiveAuth): LiveSession {
         val room = loadRoom(url)
-        return LiveSession(room, emptyList(), LiveErrorCode.DOUYU_SIGN)
+        return try {
+            val playData = DouyuSigner.requestPlayData(room.roomId)
+            val streams = DouyuSigner.resolveStreams(room.roomId, playData)
+            LiveSession(room, streams, if (streams.isEmpty()) LiveErrorCode.EMPTY else null)
+        } catch (e: LiveException) {
+            LiveSession(room, emptyList(), e.code)
+        }
     }
 
     private suspend fun loadRoom(url: String): LiveRoom {
@@ -68,11 +73,22 @@ object DouyuLivePlatform : LivePlatform {
         return parseBetard(root, roomId, url)
     }
 
-    override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> =
-        room.nativeQualities.map { LiveQuality(it, it) }
+    override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> {
+        val playData = DouyuSigner.requestPlayData(room.roomId)
+        return DouyuSigner.parseRates(playData).map { LiveQuality(it.rate.toString(), it.label) }
+    }
 
-    override suspend fun streams(room: LiveRoom, quality: LiveQuality, auth: LiveAuth): List<LiveStream> =
-        emptyList()
+    override suspend fun streams(room: LiveRoom, quality: LiveQuality, auth: LiveAuth): List<LiveStream> {
+        val playData = DouyuSigner.requestPlayData(room.roomId)
+        val onlyRate = if (quality.isAll) {
+            null
+        } else {
+            DouyuSigner.parseRates(playData).firstOrNull {
+                it.rate.toString() == quality.id || it.label == quality.label
+            }
+        }
+        return DouyuSigner.resolveStreams(room.roomId, playData, onlyRate)
+    }
 
     /* ------------------------------------------------------------ 广场 / 分区 / 搜索 */
 

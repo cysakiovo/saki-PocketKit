@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_m3u_entry">登録</string>
+    <string name="live_m3u_title">M3U 登録</string>
+    <string name="live_m3u_add">追加</string>
+    <string name="live_m3u_close_form">閉じる</string>
+    <string name="live_m3u_url_hint">登録 URL（http/https）</string>
+    <string name="live_m3u_name_hint">名前（任意）</string>
+    <string name="live_m3u_ua_hint">User-Agent（任意）</string>
+    <string name="live_m3u_referer_hint">Referer（任意）</string>
+    <string name="live_m3u_import_url">URL から登録</string>
+    <string name="live_m3u_import_local">ローカルファイル</string>
+    <string name="live_m3u_importing">登録中…</string>
+    <string name="live_m3u_import_failed">登録に失敗しました</string>
+    <string name="live_m3u_empty">M3U 登録はまだありません。右上の「追加」から登録してください</string>
+    <string name="live_m3u_parse_empty">再生可能なチャンネルが見つかりません（HLS メディアプレイリストはプレーヤーで直接開いてください）</string>
+    <string name="live_m3u_search_hint">チャンネル・グループを検索</string>
+    <string name="live_m3u_group_all">すべて</string>
+    <string name="live_m3u_group_unknown">未分類</string>
+    <string name="live_m3u_source_count">%1$d 件の登録 · %2$d チャンネル</string>
+    <string name="live_m3u_local_name">ローカルファイル</string>
+    <string name="live_m3u_no_match">一致するチャンネルがありません</string>
+    <string name="live_m3u_open_failed">このチャンネルを再生できません</string>
+</resources>

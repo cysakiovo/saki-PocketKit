@@ -64,6 +64,18 @@ TARGETS = [
             "coverUrl", "avatarUrl", "quality", "savedAt",
         ],
     ),
+    (
+        "com.saki.videocut.live.m3u.M3uPlaylist",
+        [
+            "id", "name", "source", "userAgent", "referer", "channels", "createdAt",
+        ],
+    ),
+    (
+        "com.saki.videocut.live.m3u.M3uChannel",
+        [
+            "name", "url", "group", "logo", "userAgent", "referer",
+        ],
+    ),
 ]
 
 CLASS_HEADER = re.compile(r"^(\S+) -> (\S+):$")

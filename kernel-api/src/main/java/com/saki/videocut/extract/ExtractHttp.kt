@@ -38,6 +38,7 @@ object ExtractHttp {
         .build()
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    private val FORM_MEDIA = "application/x-www-form-urlencoded; charset=utf-8".toMediaType()
     private val URL_REGEX = Regex("""https?://[^\s"'<>]+""")
 
     fun headers(
@@ -64,6 +65,10 @@ object ExtractHttp {
 
     suspend fun postJson(url: String, body: String, headers: Map<String, String> = emptyMap()): JsonObject =
         parseObject(execute(client, request(url, headers).post(body.toRequestBody(JSON_MEDIA)).build()).body)
+
+    /** 表单 POST（application/x-www-form-urlencoded）；斗鱼 getH5PlayV1 等平台接口需要。 */
+    suspend fun postForm(url: String, form: String, headers: Map<String, String> = emptyMap()): JsonObject =
+        parseObject(execute(client, request(url, headers).post(form.toRequestBody(FORM_MEDIA)).build()).body)
 
     /** 手动跟随 30x，返回最终地址。 */
     suspend fun expand(url: String, headers: Map<String, String> = emptyMap(), maxHops: Int = 5): String {

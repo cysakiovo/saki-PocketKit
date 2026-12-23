@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_m3u_entry">Subscriptions</string>
+    <string name="live_m3u_title">M3U subscriptions</string>
+    <string name="live_m3u_add">Add</string>
+    <string name="live_m3u_close_form">Close</string>
+    <string name="live_m3u_url_hint">Playlist URL (http/https)</string>
+    <string name="live_m3u_name_hint">Name (optional)</string>
+    <string name="live_m3u_ua_hint">User-Agent (optional)</string>
+    <string name="live_m3u_referer_hint">Referer (optional)</string>
+    <string name="live_m3u_import_url">Import URL</string>
+    <string name="live_m3u_import_local">Pick local file</string>
+    <string name="live_m3u_importing">Importing…</string>
+    <string name="live_m3u_import_failed">Import failed</string>
+    <string name="live_m3u_empty">No M3U subscriptions yet. Tap Add to import one</string>
+    <string name="live_m3u_parse_empty">No playable channels found (open HLS media playlists directly in the player)</string>
+    <string name="live_m3u_search_hint">Search channels or groups</string>
+    <string name="live_m3u_group_all">All</string>
+    <string name="live_m3u_group_unknown">Ungrouped</string>
+    <string name="live_m3u_source_count">%1$d sources · %2$d channels</string>
+    <string name="live_m3u_local_name">Local file</string>
+    <string name="live_m3u_no_match">No matching channels</string>
+    <string name="live_m3u_open_failed">Unable to play this channel</string>
+</resources>

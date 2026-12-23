@@ -85,3 +85,4 @@
 -keep class com.saki.videocut.live.LiveAreaItem { *; }
 -keep class com.saki.videocut.live.LiveAreaGroup { *; }
 -keep class com.saki.videocut.live.LiveStore$LiveEntry { *; }
+-keep class com.saki.videocut.live.m3u.** { *; }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_m3u_entry">訂閱</string>
+    <string name="live_m3u_title">M3U 訂閱</string>
+    <string name="live_m3u_add">新增</string>
+    <string name="live_m3u_close_form">收起</string>
+    <string name="live_m3u_url_hint">訂閱網址（http/https）</string>
+    <string name="live_m3u_name_hint">名稱（選填）</string>
+    <string name="live_m3u_ua_hint">User-Agent（選填）</string>
+    <string name="live_m3u_referer_hint">Referer（選填）</string>
+    <string name="live_m3u_import_url">匯入網路訂閱</string>
+    <string name="live_m3u_import_local">選擇本機檔案</string>
+    <string name="live_m3u_importing">匯入中…</string>
+    <string name="live_m3u_import_failed">匯入失敗</string>
+    <string name="live_m3u_empty">還沒有 M3U 訂閱，點右上角「新增」匯入</string>
+    <string name="live_m3u_parse_empty">沒有解析到可播放頻道（HLS 媒體清單請直接用播放頁開啟）</string>
+    <string name="live_m3u_search_hint">搜尋頻道／分組</string>
+    <string name="live_m3u_group_all">全部</string>
+    <string name="live_m3u_group_unknown">未分組</string>
+    <string name="live_m3u_source_count">%1$d 個訂閱源 · %2$d 個頻道</string>
+    <string name="live_m3u_local_name">本機檔案</string>
+    <string name="live_m3u_no_match">沒有符合的頻道</string>
+    <string name="live_m3u_open_failed">無法播放該頻道</string>
+</resources>
