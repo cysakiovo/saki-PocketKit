@@ -2,7 +2,9 @@
 
 本文件登记 saki-PocketKit（旧名 VideoCut）中非本项目原创、从外部项目复制或移植的代码，以及只参考思路但不复制代码的来源。与 [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md)、README 鸣谢表、应用内「关于 → 鸣谢名单」说的是同一套事实。
 
-本项目自有源码以 GPL-3.0-only 发布（自 1.8.0 起；1.0.1 及更早按 MIT，不追溯）。迁入代码仍适用其原许可，版权归原作者，不并入本项目自有许可：crop / gesture 共 37 个文件源自 ImageToolbox（Apache-2.0），photoeditor 共 15 个文件源自 saki-LinkDeck（GPL-3.0-or-later）。Apache-2.0 与 GPL-3.0 兼容，整包按 GPL-3.0-only 分发，但这 37 个文件保留其 Apache-2.0 头原文（含版权行与许可声明），不被本项目许可覆盖。
+本项目自有源码以 GPL-3.0-only 发布（自 1.8.0 起；1.0.1 及更早按 MIT，不追溯）。迁入代码仍适用其原许可，版权归原作者，不并入本项目自有许可：crop / gesture 共 37 个文件源自 ImageToolbox（Apache-2.0），photoeditor 共 15 个文件源自 saki-LinkDeck（GPL-3.0-or-later）。Apache-2.0 与 GPL-3.0 兼容，但这 37 个文件保留其 Apache-2.0 头原文（含版权行与许可声明），不被本项目许可覆盖。
+
+自直播扩展阶段 1–4 起，kernel 中 31 个直播适配器 / 签名文件移植或改编自 [pure_live](https://github.com/liuchuancong/pure_live)（AGPL-3.0-only，版权归原作者），保留 `SPDX-License-Identifier: AGPL-3.0-only` 与逐文件来源。这些文件保持 AGPL-3.0-only，不并入 GPL-3.0-only；因整包（APK / kernel-pack）包含 AGPL 组件，对外分发时须同时遵守 AGPL-3.0（含提供对应源码、保留许可与版权声明），**不再宣称整包仅为 GPL-3.0-only**。项目自有部分仍按 GPL-3.0-only 发布。
 
 ## 一、迁入代码（复制到本仓库）
 
@@ -28,6 +30,50 @@
 - `photo/gallery/GalleryScreen.kt`、`photo/gallery/GalleryState.kt`、`photo/PhotoModeHost.kt`
 - `photo/model/OverlayPreset.kt`、`photo/batch/BatchEngine.kt`、`photo/batch/BatchOp.kt`、`photo/batch/BatchRenderer.kt`、`photo/batch/BatchRunner.kt`、`photo/batch/BatchScreen.kt`
 
+### pure_live 直播移植（阶段 1–4，31 个 .kt）
+
+- 来源：<https://github.com/liuchuancong/pure_live>，许可证 AGPL-3.0（仓库声明 `AGPL-3.0`；全文见 [licenses/AGPL-3.0.txt](../licenses/AGPL-3.0.txt)），SPDX：`AGPL-3.0-only`。
+- 主参考 commit：`21a333fddae9c0014c6a1c0f1e76547d73094ed7`（`master`，2026-12-23 缓存于 `/tmp/pure_live_ref`）。Kick 适配器目录在该 commit 前已移除，参考历史提交 `8435e9e24651486604d4083e572800c7109a4d49`（2026-09-24）。
+- 范围：`kernel/src/main/java/com/saki/videocut/kernel/impl/live/` 下 31 个文件（下表）。接口地址、参数、签名/加密算法与解析流程来自上游参考代码或据此抓取的公开响应；改写为 Kotlin、适配本项目 `LivePlatform` 契约，去掉 Flutter / Dart 依赖与界面层，不包含上游素材、图标、配色或品牌。
+- 版权与许可：版权归 pure_live 原作者；31 个文件头保留 `SPDX-License-Identifier: AGPL-3.0-only` 及来源说明，不并入本项目 GPL-3.0-only。含这些文件的 APK / kernel-pack 分发须遵守 AGPL-3.0。
+- 未纳入实现：Bigo、niconico 仅做过评估（Bigo HLS 自定义 XOR 保护、niconico WSS seat 会话），实现未入库，见 [live-platforms.md](live-platforms.md)。
+
+> 上表上游文件前缀除特别注明外为 `lib/shared/platforms/`；本仓库文件前缀为 `kernel/src/main/java/com/saki/videocut/kernel/impl/live/`。
+
+| 平台 | 上游文件（pure_live，`@ 21a333f`） | 本仓库文件 | 改动说明 |
+|---|---|---|---|
+| 抖音 | `douyin/douyin_site.dart`、`douyin_search.dart`、`douyin_audience.dart` | `DouyinLivePlatform.kt` | 改写为 `LivePlatform`；匿名接口 + 分区搜索兜底；线路归一去重并统一 https |
+| 抖音签名 | `douyin/abogus.dart`、`douyin_utils.dart`、`douyin_xbogus.dart` | `DouyinSign.kt` | 纯 Kotlin 实现 SM3 / a_bogus / X-Bogus / msToken；带单测向量 |
+| 快手 | `kuaishou/kuaishou_site.dart`、`kuaishou_danmaku.dart` | `KuaishouLivePlatform.kt` | 改写为 `LivePlatform`；不迁弹幕 |
+| 网易 CC | `cc/cc_site.dart` | `NeteaseCcLivePlatform.kt` | 改写为 `LivePlatform` |
+| YY | `yy/yy_site.dart` | `YyLivePlatform.kt` | 改写为 `LivePlatform` |
+| AcFun | `acfun/acfun_api.dart`、`acfun_site.dart`、`acfun_directory.dart` | `AcfunLivePlatform.kt` | 改写为 `LivePlatform` |
+| 猫耳 FM | `missevan/missevan_api.dart`、`missevan_site.dart` | `MaoyinLivePlatform.kt` | 改写为 `LivePlatform` |
+| 映客 | `inke/inke_site.dart`、`inke_api.dart` | `InkeLivePlatform.kt` | 改写为 `LivePlatform` |
+| 克拉克拉 | `kilakila/kilakila_site.dart`、`kilakila_api.dart`、`kilakila_link.dart` | `KilakilaLivePlatform.kt` | 改写为 `LivePlatform`；未移植分享链接 AES/MD5 编解码 |
+| 小红书 | `xiaohongshu/xiaohongshu_api.dart`、`xiaohongshu_share.dart`、`xiaohongshu_link.dart`、`xiaohongshu_site.dart` | `XiaohongshuLivePlatform.kt` | 改写为 `LivePlatform`（仅 PLAY） |
+| 微博 | `weibo/weibo_api.dart`、`weibo_site.dart`、`weibo_link.dart` | `WeiboLivePlatform.kt` | 改写为 `LivePlatform` |
+| 京东 | `jdlive/jd_live_site.dart`、`jd_live_api.dart`、`jd_live_link.dart` | `JdLivePlatform.kt` | 改写为 `LivePlatform` |
+| 酷狗 | `kugoulive/kugou_live_api.dart`、`kugou_live_site.dart`、`kugou_live_link.dart` | `KugouLivePlatform.kt` | 改写为 `LivePlatform` |
+| 百度 | `baidulive/baidu_live_site.dart`、`baidu_live_api.dart`、`baidu_live_link.dart` | `BaiduLivePlatform.kt` | 改写为 `LivePlatform` |
+| 六间房 | `sixroom/sixroom_site.dart`、`sixroom_api.dart`、`sixroom_link.dart` | `LiujianfangLivePlatform.kt` | 改写为 `LivePlatform` |
+| LOOK | `looklive/look_live_api.dart`、`look_live_site.dart`、`look_live_link.dart` | `LookLivePlatform.kt` | 改写为 `LivePlatform`；公开网页端 AES/RSA 表单 |
+| Twitch | `twitch/twitch_site.dart`、`twitch_models.dart`、`twitch_web_integrity.dart` | `TwitchLivePlatform.kt` | 改写为 `LivePlatform`；未移植 Client-Integrity / 原生 TLS / Chromium 兜底 |
+| SOOP | `soop/soop_site.dart` | `SoopLivePlatform.kt` | 改写为 `LivePlatform` |
+| YouTube Live | `youtube/youtube_api.dart`、`youtube_link.dart`、`youtube_site.dart` | `YoutubeLivePlatform.kt` | 改写为 `LivePlatform`（仅 PLAY） |
+| TikTok | `tiktok/tiktok_api.dart`、`tiktok_link.dart`、`tiktok_site.dart` | `TiktokLivePlatform.kt` | 改写为 `LivePlatform`（仅 PLAY） |
+| Kick | `lib/core/site/kick/kick_api.dart`、`kick_site.dart`、`kick_hls.dart`、`kick_link.dart`（历史提交 `8435e9e2`） | `KickLivePlatform.kt` | 改写为 `LivePlatform`；使用 App 现有 OkHttp，无 TLS 指纹绕过；跳过无 RESOLUTION 的 audio_only 变体 |
+| CHZZK | `chzzk/chzzk_api.dart`、`chzzk_site.dart`、`chzzk_link.dart` | `ChzzkLivePlatform.kt` | 改写为 `LivePlatform` |
+| 17LIVE | `seventeenlive/seventeenlive_api.dart`、`seventeenlive_site.dart`、`seventeenlive_link.dart` | `SeventeenLivePlatform.kt` | 改写为 `LivePlatform` |
+| LiveMe | `liveme/liveme_api.dart`、`liveme_link.dart`、`liveme_signer.dart`、`liveme_site.dart` | `LivemeLivePlatform.kt` | 改写为 `LivePlatform`；公开签名按参考复现 |
+| SHOWROOM | `showroom/showroom_api.dart`、`showroom_site.dart`、`showroom_link.dart` | `ShowroomLivePlatform.kt` | 改写为 `LivePlatform`；只取 HLS，跳过 WebRTC |
+| Picarto | `picarto/picarto_api.dart`、`picarto_hls.dart`、`picarto_site.dart` | `PicartoLivePlatform.kt` | 改写为 `LivePlatform` |
+| TwitCasting | `twitcasting/twitcasting_api.dart`、`twitcasting_site.dart` | `TwitcastingLivePlatform.kt` | 改写为 `LivePlatform` |
+| FC2 | `fc2live/fc2_api.dart`、`fc2_link.dart`、`fc2_control_session.dart`、`fc2_site.dart` | `Fc2LivePlatform.kt` | 改写为 `LivePlatform` |
+| Steam | `steambroadcast/steam_broadcast_api.dart`、`steam_broadcast_link.dart`、`steam_broadcast_site.dart` | `SteamLivePlatform.kt` | 改写为 `LivePlatform` |
+| PandaTV | `pandalive/pandalive_api.dart`、`pandalive_link.dart`、`pandalive_site.dart` | `PandaTvLivePlatform.kt` | 改写为 `LivePlatform` |
+| 斗鱼签名 | `lib/core/network/douyu_utils.dart`、`douyu/douyu_site.dart` | `DouyuSigner.kt` | 参考签名/播放解析算法；阶段 1 已入库（`08d3698`），本轮补 AGPL 头与登记 |
+
 ## 二、只参考、未复制代码
 
 | 来源 URL | SPDX | 参考范围 | 是否复制代码 |
@@ -49,8 +95,10 @@
 | 来源 URL | 许可状态 | 结论 |
 |---|---|---|
 | PanDL 系列 / cloud-drive-link-parsing | 仓库根目录无 LICENSE，视为保留所有权利 | 只读思路，未复制任何代码，未引入依赖 |
-| https://github.com/liuchuancong/pure_live（`master` @ `21a333f`，AGPL-3.0）及其各 fork | AGPL-3.0 | 只参考直播列表的交互行为（1.8.1 的直播广场：封面卡片墙 + 卡片区右上角的直播源切换标识 + 点卡片进房间）与平台能力调研；**未复制代码、素材、图标、配色或品牌**。若后续移植任何适配器 / 签名算法，须在 §一 登记来源 commit 与文件，并按 AGPL-3.0 处理（不得再宣称整包仅为 GPL-3.0-only） |
 | bilibili-API-collect | CC-BY-NC-4.0（仅文档） | 仅作接口资料查阅；本项目不据此分发任何衍生作品 |
+
+> pure_live 已核实为 AGPL-3.0，并已按 AGPL 迁入 31 个文件（见 §一「pure_live 直播移植」）；它不再属于「未复制代码」。
+> 交互行为（直播广场的封面卡片墙、直播源切换标识、点卡片进房间）仍只参考，未复制其 Flutter 代码、素材、图标、配色或品牌。Bigo / niconico 仅评估，无代码入库。
 
 ## 四、校验
 
@@ -63,8 +111,12 @@ grep -rl 'ImageToolbox is an image editor' app/src/main/java | wc -l
 grep -rl 'SPDX-License-Identifier: GPL-3.0-or-later' app/src/main/java/com/saki/videocut/photoeditor | wc -l
 # 上游包名残留应为 0
 grep -rn '^import com.t8rin' app/src/main/java | wc -l
+# pure_live AGPL 头应 31 个（29 个平台 + DouyinSign + DouyuSigner）
+grep -rl 'SPDX-License-Identifier: AGPL-3.0-only' kernel/src/main/java/com/saki/videocut/kernel/impl/live | wc -l
+# Bigo / niconico 实现不应入库（应无输出）
+find kernel/src/main/java -name 'BigoLivePlatform.kt' -o -name 'NiconicoLivePlatform.kt' | wc -l
 # 许可残留检查（应无输出）
 grep -ri 'polyform|noncommercial' --include='*.md' --include='*.kt' --include='*.xml' .
 ```
 
-最近更新：2026-12-23（更正 PureLive 为 AGPL-3.0；阶段 0 只迁本仓库既有直播逻辑进 kernel，未复制参考实现代码）。
+最近更新：2026-12-23（阶段 1–4 完成：31 个 pure_live 移植文件按 AGPL-3.0 登记；Bigo / niconico 只评估、无代码入库）。

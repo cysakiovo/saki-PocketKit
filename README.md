@@ -80,6 +80,8 @@
 
 ## 许可证
 
-本项目自有源码采用 GNU General Public License v3.0（SPDX：`GPL-3.0-only`），自 1.8.0 起适用：可以自由使用、修改、分发，也可以商用；分发修改后的版本须以同样条款开源。1.0.1 及更早版本按发布时的 MIT 提供，许可变更不追溯。第三方组件许可见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
+本项目自有源码采用 GNU General Public License v3.0（SPDX：`GPL-3.0-only`），自 1.8.0 起适用：可以自由使用、修改、分发，也可以商用；分发修改后的版本须以同样条款开源。1.0.1 及更早版本按发布时的 MIT 提供，许可变更不追溯。
+
+第三方组件许可见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。其中 `kernel` 的 31 个直播适配器 / 签名文件移植或改编自 [pure_live](https://github.com/liuchuancong/pure_live)（AGPL-3.0-only），保留 AGPL 头与来源，不并入 GPL-3.0-only；含这些组件的 APK / kernel-pack 对外分发须同时遵守 AGPL-3.0（提供对应源码与许可声明）。逐文件来源见 [docs/BORROWED.md](docs/BORROWED.md)，AGPL 全文见 [licenses/AGPL-3.0.txt](licenses/AGPL-3.0.txt)。
 
 发现 Bug 或想加功能，欢迎提 [Issue](https://github.com/cysakiovo/saki-PocketKit/issues) 或参与 [CONTRIBUTING.md](CONTRIBUTING.md)。

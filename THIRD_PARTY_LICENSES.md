@@ -2,8 +2,10 @@
 
 本项目自身以 GNU General Public License v3.0（GPL-3.0-only）发布，自 1.8.0 起生效；1.0.1 及更早版本发布时按 MIT 授权，不追溯。下列第三方组件各自适用其许可，与本项目许可无关，版权与许可声明均予保留。代码迁入与参考项逐条登记在 [docs/BORROWED.md](docs/BORROWED.md)。
 
+自直播扩展阶段 1–4 起，`kernel` 内 31 个直播适配器 / 签名文件移植或改编自 [pure_live](https://github.com/liuchuancong/pure_live)（AGPL-3.0-only），这些文件保持 AGPL-3.0-only；项目自有部分仍按 GPL-3.0-only，但含 AGPL 组件的整包（APK / kernel-pack）分发须同时遵守 AGPL-3.0（提供对应源码与许可文本、保留版权与许可声明），不再宣称整包仅为 GPL-3.0-only。
+
 本文件汇总 VideoCut 内置或随包分发的第三方开源组件及其许可全文。
-首次生成：2026-12-06；最近更新：2026-12-09（GPL-3.0 变更、新增 piclab 相关组件、直播广场与扫码登录：ZXing core）
+首次生成：2026-12-06；最近更新：2026-12-23（直播扩展阶段 1–4：pure_live AGPL-3.0 组件迁入；阶段 1 M3U / 斗鱼签名）
 
 | 组件 | 用途 | 许可 |
 |---|---|---|
@@ -27,6 +29,7 @@
 | OkHttp | 网络请求 | Apache-2.0 |
 | Gson | JSON 解析 | Apache-2.0 |
 | ZXing core 3.5.3 (ZXing Authors) | 二维码编码：B 站扫码登录时在本机生成二维码位图 | Apache-2.0 |
+| pure_live（liuchuancong；master @ 21a333f / Kick @ 8435e9e2） | kernel 直播平台适配器与签名移植（31 个 .kt，见 [docs/BORROWED.md](docs/BORROWED.md)） | AGPL-3.0-only |
 | kotlinx.coroutines | 协程调度 | Apache-2.0 |
 | Jetpack Compose / Material3 | 界面 | Apache-2.0 |
 | JUnit 4.13.2 | 仅单元测试，不随包分发 | EPL-1.0 |
@@ -43,6 +46,16 @@
 | 组件 | 用途 | 许可 |
 |---|---|---|
 | saki-LinkDeck（cysakiovo，commit fb20167） | 修图编辑器整套实现迁入：`app/src/main/java/com/saki/videocut/photoeditor/`（15 个 .kt） | GPL-3.0-or-later |
+
+## AGPL-3.0-only 组件（代码迁入）
+
+直播扩展阶段 1–4 将 [pure_live](https://github.com/liuchuancong/pure_live)（AGPL-3.0；仓库声明 SPDX `AGPL-3.0`，按 `AGPL-3.0-only` 处理）的直播平台适配器与签名逻辑移植到 `kernel/src/main/java/com/saki/videocut/kernel/impl/live/`：29 个 `*LivePlatform.kt` + `DouyinSign.kt` + `DouyuSigner.kt`，共 31 个文件。文件头保留 `SPDX-License-Identifier: AGPL-3.0-only` 与来源说明；上游 commit 与逐文件映射见 [docs/BORROWED.md](docs/BORROWED.md)。AGPL-3.0 全文见 [licenses/AGPL-3.0.txt](licenses/AGPL-3.0.txt)（不在此重复粘贴）。
+
+| 组件 | 用途 | 许可 |
+|---|---|---|
+| pure_live（liuchuancong） | 直播平台适配器与签名移植（29 个平台 + 抖音/斗鱼签名）；Bigo、niconico 仅评估、未移植 | AGPL-3.0-only |
+
+这些文件不并入本项目 GPL-3.0-only；含这些文件的 APK / kernel-pack 对外分发时须遵守 AGPL-3.0（包括向接收方提供对应源码与许可声明）。项目自有代码仍按 GPL-3.0-only 发布。
 
 ## Apache-2.0 组件（代码迁入）
 
@@ -497,7 +510,7 @@ THE SOFTWARE.
 | ImageToolbox（T8RIN） | Apache-2.0 | 图片模式编辑页信息层级与批量交互；另外迁入 37 个 crop/gesture 文件（见上文「Apache-2.0 组件（代码迁入）」） |
 
 - 除 ImageToolbox 的 37 个 Apache-2.0 迁入文件外（见上文），上述项目均未复制其代码、未引入其依赖，仅参考接口行为与算法配方；本项目对应实现为独立编写。
-- 因许可不可复用、只读思路而没有复制任何代码的项目：PanDL / cloud-drive-link-parsing（仓库根目录无 LICENSE，视为保留所有权利）、PureLive 及其各 fork（许可未确认，且为 Flutter/Dart 实现）。详见 [docs/BORROWED.md](docs/BORROWED.md)。
+- 因许可不可复用、只读思路而没有复制任何代码的项目：PanDL / cloud-drive-link-parsing（仓库根目录无 LICENSE，视为保留所有权利）。Bigo、niconico 仅做平台接口评估，未移植代码（原因见 [docs/live-platforms.md](docs/live-platforms.md)）；pure_live 已按 AGPL-3.0 迁入，见上文「AGPL-3.0-only 组件（代码迁入）」。详见 [docs/BORROWED.md](docs/BORROWED.md)。
 - `extract/TwitterExtractor.kt` 的 `tokenFor` / `jsNumberToString` 移植自 yt-dlp（Unlicense，public domain）。
 - `extract/YoutubeExtractor.kt` 的 `JsInterp` 移植自 yt-dlp（Unlicense，public domain）。
 - `bili/Wbi.kt` 的 `mixinKeyEncTab` 数值表取自 yt-dlp（Unlicense）的实现，属 B 站 wbi 协议常量（事实数据），不是独创表达。
