@@ -15,8 +15,8 @@
 
 ## 已验证 / 未验证
 
-- **已验证（静态）**：代码迁移与调用点核对、接口/错误码映射、测试样本迁移、R8/ABI 检查项更新。当前未在本地执行 Gradle / 编译或真机测试（工程约束：构建走 GitHub Actions）。
-- **未验证**：CI 构建与单测；真机三平台出画面/声音；SESSDATA 实际请求；后台暂停/音频焦点回归；`BEHIND_LIVE_WINDOW` 实测；内核实机热更新。
+- **已验证（CI，run 51330041480 / commit `6190bce`）**：`:app:testDebugUnitTest`、`:app:lintDebug`、Debug/Release 打包、`:kernel-api` / `:kernel` 单测、`:kernel-pack:assembleRelease`、R8 缺类检查（0）、Gson mapping 检查（含 `LiveStore$LiveEntry`）、内核共享 ABI 检查（34 个类）、APK 明文白名单检查全部通过。
+- **未验证**：真机三平台出画面/声音；SESSDATA 实际请求；后台暂停/音频焦点回归；`BEHIND_LIVE_WINDOW` 实测；内核实机热更新。当前未在本地执行 Gradle / 编译（工程约束：构建走 GitHub Actions）。
 - **不做项**：阶段 0 不新增任何平台；斗鱼仍不取流（`DOUYU_SIGN` 提示），待阶段 1 接入签名；31 个 B 档平台仍只走浏览器。
 
 ## 主人真机测试步骤
@@ -40,7 +40,7 @@
 
 | 项目 | 结果 | 备注 |
 |---|---|---|
-| CI 构建 / 单测 | 待填 | |
+| CI 构建 / 单测 | 通过 | run 51330041480（6190bce）；build + lint + tests + R8/ABI/明文检查 |
 | B 站 | 待填 | |
 | 虎牙 | 待填 | |
 | 斗鱼房间信息 + 提示 | 待填 | |
