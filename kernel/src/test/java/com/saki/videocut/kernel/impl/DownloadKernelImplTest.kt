@@ -33,6 +33,8 @@ class DownloadKernelImplTest {
                 "bilibili", "douyu", "huya", "douyin",
                 "kuaishou", "yy", "neteasecc", "acfun",
                 "twitch", "soop", "youtube", "kick",
+                "maoyin", "xiaohongshu", "weibo", "kugou", "look",
+                "tiktok", "chzzk", "17live", "showroom", "twitcasting", "steam",
                 "direct"
             ),
             kernel.livePlatforms.map { it.key }

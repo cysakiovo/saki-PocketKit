@@ -175,7 +175,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_maoyin,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://fm.missevan.com/live/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://fm.missevan.com",
         ),
         LiveSource(
@@ -202,7 +202,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_xiaohongshu,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.xiaohongshu.com",
         ),
         LiveSource(
@@ -211,7 +211,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_weibo,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://weibo.com/l/wblive/p/show/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://weibo.com/live",
         ),
         LiveSource(
@@ -230,7 +230,7 @@ object LiveSourceRegistry {
             parser = LiveParserId.NONE,
             // 繁星（酷狗直播）房间页是 /{房间号} 之外的形态且未验证，只给首页，不编路径
             roomUrlTemplate = "",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://fanxing.kugou.com",
         ),
         LiveSource(
@@ -257,7 +257,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_look,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://look.163.com/live?id={roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://look.163.com",
         ),
 
@@ -295,8 +295,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_tiktok,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.tiktok.com/@{roomId}/live",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.tiktok.com",
         ),
         LiveSource(
@@ -314,8 +313,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_chzzk,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://chzzk.naver.com/live/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://chzzk.naver.com",
         ),
         LiveSource(
@@ -334,8 +332,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_17live,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://17.live/en/live/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://17.live",
         ),
         LiveSource(
@@ -355,8 +352,7 @@ object LiveSourceRegistry {
             parser = LiveParserId.NONE,
             // showroom-live.com/{id} 实测 404，只给首页
             roomUrlTemplate = "",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.showroom-live.com",
         ),
         LiveSource(
@@ -385,8 +381,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_twitcasting,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://twitcasting.tv/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://twitcasting.tv",
         ),
         LiveSource(
@@ -405,8 +400,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_steam,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://steamcommunity.com/broadcast/watch/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://steamcommunity.com",
         ),
         LiveSource(
