@@ -193,7 +193,6 @@ object KuaishouLivePlatform : LivePlatform {
             anchor = author.fieldStr("name"),
             sourceUrl = sourceUrl,
             coverUrl = ksImage(liveStream.fieldStr("poster")),
-            avatarUrl = secureUrl(author.fieldStr("avatar")),
             area = gameInfo.fieldStr("name").ifBlank { null },
             online = if (living) watching else 0L,
             isLiving = living,

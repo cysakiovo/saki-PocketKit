@@ -156,7 +156,6 @@ object InkeLivePlatform : LivePlatform {
         anchor = detail.anchor,
         sourceUrl = if (detail.live) roomUrl(detail.uid, detail.broadcastId) else roomUrl(detail.uid),
         coverUrl = detail.cover,
-        avatarUrl = detail.avatar,
         isLiving = detail.live,
         nativeQualities = if (detail.live) listOf("FLV") else emptyList()
     )

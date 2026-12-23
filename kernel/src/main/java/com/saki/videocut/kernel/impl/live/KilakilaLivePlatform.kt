@@ -169,7 +169,6 @@ object KilakilaLivePlatform : LivePlatform {
             anchor = snapshot.nick,
             sourceUrl = ownerUrl(uid),
             coverUrl = snapshot.cover,
-            avatarUrl = snapshot.avatar,
             isLiving = snapshot.status == STATE_LIVE,
             nativeQualities = if (playable) snapshot.media.keys.map { it.uppercase() } else emptyList()
         )
@@ -181,7 +180,6 @@ object KilakilaLivePlatform : LivePlatform {
         title = owner.nick,
         anchor = owner.nick,
         sourceUrl = ownerUrl(uid),
-        avatarUrl = owner.avatar,
         isLiving = false
     )
 

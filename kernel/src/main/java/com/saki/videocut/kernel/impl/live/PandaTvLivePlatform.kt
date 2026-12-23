@@ -297,7 +297,7 @@ object PandaTvLivePlatform : LivePlatform {
         if (parsedUrl != null) {
             if (safePage != 1) return LivePage(emptyList(), false)
             return try {
-                LivePage(listOf(fetchRoom(parsedUrl, withPlay = false).room.toCard()), false)
+                LivePage(listOf(fetchRoom(parsedUrl, withPlay = false).data.toCard()), false)
             } catch (e: LiveException) {
                 if (e.code == LiveErrorCode.ROOM_MISSING) LivePage(emptyList(), false) else throw e
             }

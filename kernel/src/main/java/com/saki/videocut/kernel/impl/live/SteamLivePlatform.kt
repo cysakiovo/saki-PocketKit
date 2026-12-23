@@ -237,7 +237,7 @@ object SteamLivePlatform : LivePlatform {
         return parseDirectory(html, page)
     }
 
-    fun parseDirectory(html: String, page: Int): DirectoryPage {
+    private fun parseDirectory(html: String, page: Int): DirectoryPage {
         val cards = ArrayList<LiveCard>()
         val seen = HashSet<String>()
         for (block in broadcastBlocks(html)) {
@@ -291,7 +291,7 @@ object SteamLivePlatform : LivePlatform {
         return segments[2].takeIf { STEAM_ID_RE.matches(it) }
     }
 
-    fun parseBroadcast(root: JsonObject, steamId: String, broadcaster: String): SteamBroadcast {
+    private fun parseBroadcast(root: JsonObject, steamId: String, broadcaster: String): SteamBroadcast {
         val success = root.fieldStr("success").lowercase()
         val replay = runCatching { root.get("is_replay")?.asBoolean }.getOrNull() == true
         val live = when (success) {

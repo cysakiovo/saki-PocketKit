@@ -840,7 +840,7 @@ object DouyinLivePlatform : LivePlatform {
 
     /** 参考 _detailArea：game_tag_name → partition_road_map.sub_partition.partition.title → partition.title。 */
     private fun detailArea(room: JsonObject, roadMap: JsonElement?): String? {
-        val gameName = room.fieldObj("game_data")?.fieldObj("game_tag_info")?.fieldStr("game_tag_name").trim()
+        val gameName = room.fieldObj("game_data")?.fieldObj("game_tag_info")?.fieldStr("game_tag_name")?.trim().orEmpty()
         if (gameName.isNotEmpty()) return gameName
         if (roadMap != null && roadMap.isJsonObject) {
             val obj = roadMap.asJsonObject
@@ -920,7 +920,7 @@ object DouyinLivePlatform : LivePlatform {
             stats?.fieldStr("user_count_str"),
             stats?.fieldStr("total_user")
         )
-        for (text in texts) parseAudience(text)?.let { return it }
+        for (text in texts.filterNotNull()) parseAudience(text)?.let { return it }
         return null
     }
 

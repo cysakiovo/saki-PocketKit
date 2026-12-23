@@ -120,8 +120,8 @@ object DouyinSign {
         // array1 = paramsToArray(paramsToArray(params))  → 内层 sm3(params+"cus")，外层再 sm3
         // array2 = paramsToArray(paramsToArray(body))
         // array3 = paramsToArray(base64(rc4([0,1,14], userAgent), alphabet 1), addSalt: false)
-        val array1 = sm3(sm3((params + SALT).toByteArray(Charsets.UTF_8)))
-        val array2 = sm3(sm3((body + SALT).toByteArray(Charsets.UTF_8)))
+        val array1 = sm3(digestBytes(sm3((params + SALT).toByteArray(Charsets.UTF_8))))
+        val array2 = sm3(digestBytes(sm3((body + SALT).toByteArray(Charsets.UTF_8))))
         val uaPlain = IntArray(userAgent.length) { userAgent[it].code }
         val uaCipher = CryptoUtility().rc4(intArrayOf(0, 1, 14), uaPlain)
         val uaBase64 = cu.base64Encode(uaCipher, 1)
@@ -369,6 +369,8 @@ object DouyinSign {
         0x7380166f, 0x4914b2b9, 0x172442d7, 0xda8a0600.toInt(),
         0xa96f30bc.toInt(), 0x163138aa, 0xe38dee4d.toInt(), 0xb0fb0e4e.toInt()
     )
+
+    private fun digestBytes(digest: IntArray): ByteArray = ByteArray(digest.size) { digest[it].toByte() }
 
     /** 返回 32 字节摘要（IntArray，元素 0..255）。 */
     fun sm3(input: ByteArray): IntArray {

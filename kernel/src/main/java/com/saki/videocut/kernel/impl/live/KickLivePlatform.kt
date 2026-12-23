@@ -29,6 +29,7 @@ import java.net.URI
 import java.net.URLDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Request
 import okhttp3.Response
@@ -350,7 +351,7 @@ object KickLivePlatform : LivePlatform {
         if (lines.isEmpty() || lines[0] != "#EXTM3U") return emptyList()
         var pending: Map<String, String>? = null
         val result = ArrayList<Variant>()
-        for (index in 1 until lines.size()) {
+        for (index in 1 until lines.size) {
             val line = lines[index]
             if (line.startsWith("#EXT-X-STREAM-INF:")) {
                 if (pending != null || result.size >= 32) return emptyList()

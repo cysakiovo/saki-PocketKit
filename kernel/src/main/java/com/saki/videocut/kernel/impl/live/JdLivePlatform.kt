@@ -158,7 +158,6 @@ object JdLivePlatform : LivePlatform {
             anchor = info?.nick.orEmpty(),
             sourceUrl = watchUrl(liveId),
             coverUrl = cover,
-            avatarUrl = info?.avatar ?: cover,
             area = "京东直播",
             online = info?.totalViews?.toLong(),
             isLiving = detail.live,

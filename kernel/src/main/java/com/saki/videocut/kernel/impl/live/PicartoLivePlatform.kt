@@ -188,7 +188,7 @@ object PicartoLivePlatform : LivePlatform {
         return Detail(room, master, channel)
     }
 
-    private fun fetchStreams(master: String): List<LiveStream> {
+    private suspend fun fetchStreams(master: String): List<LiveStream> {
         val content = try {
             ExtractHttp.getText(master, mediaHeaders())
         } catch (e: CancellationException) {
@@ -318,7 +318,7 @@ object PicartoLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ HLS 解析 */
 
-    fun parseHls(content: String, master: String): List<Manifest> {
+    private fun parseHls(content: String, master: String): List<Manifest> {
         if (content.length > MANIFEST_LIMIT) throw LiveException(LiveErrorCode.PLATFORM_CHANGED)
         val lines = content.lines()
         if (lines.firstOrNull { it.isNotBlank() }?.trim() != "#EXTM3U") {

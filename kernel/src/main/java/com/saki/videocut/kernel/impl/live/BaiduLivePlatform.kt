@@ -223,7 +223,6 @@ object BaiduLivePlatform : LivePlatform {
             anchor = room.nick,
             sourceUrl = watchUrl(room.roomId),
             coverUrl = room.cover,
-            avatarUrl = room.avatar ?: room.cover,
             area = room.category.ifBlank { "百度直播" },
             online = if (room.state == STATE_LIVE) room.currentViewers?.toLong() else null,
             isLiving = room.state == STATE_LIVE,

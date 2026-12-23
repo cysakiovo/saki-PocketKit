@@ -203,7 +203,6 @@ object YyLivePlatform : LivePlatform {
             anchor = nick,
             sourceUrl = sourceUrl,
             coverUrl = secureUrl(item.fieldStr("thumb2")),
-            avatarUrl = secureUrl(item.fieldStr("avatar")),
             area = areaNameForBiz(item.fieldStr("biz")),
             online = parseCount(users),
             isLiving = true
@@ -211,7 +210,7 @@ object YyLivePlatform : LivePlatform {
         return YyDetail(room, channel, hasData = true)
     }
 
-    private fun resolveUrls(channel: YyChannel, quality: YyQuality): List<String> {
+    private suspend fun resolveUrls(channel: YyChannel, quality: YyQuality): List<String> {
         if (quality.mobileRate != null) {
             val url = mobileHlsUrl(channel, quality.mobileRate) ?: return emptyList()
             return listOf(url)
@@ -230,7 +229,7 @@ object YyLivePlatform : LivePlatform {
         return listOf(fallback)
     }
 
-    private fun flatten(channel: YyChannel, qualities: List<YyQuality>, quality: LiveQuality): List<LiveStream> {
+    private suspend fun flatten(channel: YyChannel, qualities: List<YyQuality>, quality: LiveQuality): List<LiveStream> {
         val selected = if (quality.isAll) {
             qualities
         } else {

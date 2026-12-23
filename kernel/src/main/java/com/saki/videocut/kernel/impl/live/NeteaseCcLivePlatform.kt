@@ -160,7 +160,6 @@ object NeteaseCcLivePlatform : LivePlatform {
             anchor = info.fieldStr("nickname"),
             sourceUrl = sourceUrl,
             coverUrl = secureUrl(info.fieldStr("cover")),
-            avatarUrl = secureUrl(info.fieldStr("purl")),
             area = info.fieldStr("gamename").ifBlank { null },
             online = parseAudienceCount(nativeMetric),
             isLiving = live,

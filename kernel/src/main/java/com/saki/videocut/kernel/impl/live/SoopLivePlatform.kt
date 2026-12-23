@@ -28,6 +28,7 @@ import java.io.IOException
 import java.net.URI
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.Request

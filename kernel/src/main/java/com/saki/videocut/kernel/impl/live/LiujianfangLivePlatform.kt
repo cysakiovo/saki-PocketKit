@@ -228,7 +228,6 @@ object LiujianfangLivePlatform : LivePlatform {
             anchor = room.nick,
             sourceUrl = watchUrl(room.roomId),
             coverUrl = room.cover,
-            avatarUrl = room.avatar ?: room.cover,
             area = room.category.ifBlank { "六间房" },
             online = if (live) room.popularity?.toLong() else null,
             isLiving = live,

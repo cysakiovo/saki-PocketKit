@@ -238,7 +238,6 @@ object AcfunLivePlatform : LivePlatform {
             anchor = name,
             sourceUrl = sourceUrl,
             coverUrl = cover,
-            avatarUrl = imageUrl(user.fieldStr("headUrl")),
             area = data.fieldObj("type")?.fieldStr("name")?.ifBlank { null },
             online = if (count != null && count >= 0) count else null,
             isLiving = live
