@@ -153,7 +153,7 @@ fun LiveInfoPanel(
                     modifier = Modifier.weight(1f)
                 )
                 PlatformTag(platform = info.platform)
-                IconButton(onClick = onRefreshRequested, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = { refreshToken += 1; onRefreshRequested() }, modifier = Modifier.size(30.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.live_info_action_refresh),

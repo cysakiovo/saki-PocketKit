@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.saki.videocut.R
 import com.saki.videocut.live.LiveCard
 import com.saki.videocut.live.LiveException
+import com.saki.videocut.live.reasonRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -228,7 +229,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
         } catch (e: Exception) {
             cards = emptyList()
             failed = true
-            errorRes = reasonRes(e)
+            errorRes = errorResOf(e)
         } finally {
             if (mine == generation) loading = false
         }
@@ -257,7 +258,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
                 throw e
             } catch (e: Exception) {
                 failed = true
-                errorRes = reasonRes(e)
+                errorRes = errorResOf(e)
             } finally {
                 loadingMore = false
                 moreJob = null
@@ -265,7 +266,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
         }
     }
 
-    private fun reasonRes(e: Throwable): Int = when (e) {
+    private fun errorResOf(e: Throwable): Int = when (e) {
         is LiveException -> if (e.reasonRes != 0) e.reasonRes else R.string.live_search_error_generic
         else -> R.string.live_search_error_generic
     }

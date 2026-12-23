@@ -12,7 +12,7 @@ import com.google.gson.JsonObject
  * 1. 结果是「补充数据」，永远不覆盖本地已有的非空字段（见 [LiveRoomInfo.merge]）；
  * 2. 任何一步失败（网络、解析、平台不支持）都只降级为 [LiveRoomInfo.fromRoom]，不抛异常、不 crash；
  * 3. 所有 json 字段都用 [JsonObject] 安全访问，缺字段取 null，UI 层显示 "--"，不编造数值；
- * 4. 这里只读，不改任何 resolver（BiliLiveResolver / DouyuLiveResolver / HuyaLiveResolver）。
+ * 4. 这里只读，不改 kernel 的 LivePlatform 实现（阶段 0 暂留作详情补充，后续可并入平台方法）。
  */
 object LiveRoomInfoLoader {
 

@@ -24,6 +24,12 @@
     <string name="live_error_unsupported">暫不支援解析這個直播連結，請在清單中選擇已登記的平台</string>
     <string name="live_error_tier_b">該平台需要登入或私有簽章，本版無法直接播放，請在瀏覽器中開啟直播間</string>
     <string name="live_error_url_invalid">連結格式不正確，請貼上完整的直播連結</string>
+    <string name="live_error_offline">實況主目前未開播</string>
+    <string name="live_error_need_login">該平台需要登入後才能觀看</string>
+    <string name="live_error_region_blocked">此直播受地區限制，目前網路無法觀看</string>
+    <string name="live_error_platform_changed">平台介面已變更，暫時無法解析</string>
+    <string name="live_error_drm">此直播受 DRM 保護，無法直接播放</string>
+    <string name="live_error_sign">該平台播放位址需要簽章，目前無法直接播放</string>
     <string name="live_history_limit">最多保留 %1$d 筆</string>
     <string name="live_hot_hint">以下為範例房間，僅用於測試解析流程</string>
     <string name="live_input_hint">貼上直播間連結或 .m3u8 / .flv 直連</string>

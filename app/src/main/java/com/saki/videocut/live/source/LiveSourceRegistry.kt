@@ -8,9 +8,9 @@ import com.saki.videocut.live.LiveHttp
 /**
  * 直播源的解析器标识。
  *
- * 只是「这个源归哪个解析器管」的标记：真正的解析实现仍然在 LiveCatalog 里的 private
- * suspend 函数，本文件不碰任何接口地址与签名，避免改坏已经跑通的解析链路。
- * 新增可解析平台时在这里加一项，再到 LiveCatalog.load 的 when 里补一条分支。
+ * 只是旧版遗留的标记；真正的解析实现全部在 kernel 的 LivePlatform 里，
+ * 本文件不碰任何接口地址与签名。新增平台时只需加 kernel 平台实现与注册，
+ * 并在 [LiveSourceRegistry] 补显示名 / 图标 / 房间页模板。
  */
 enum class LiveParserId {
     BILIBILI,
@@ -39,8 +39,8 @@ enum class LiveTier {
 /**
  * 一个可选的直播源。
  *
- * [key] 同时是 LiveHttp.PLATFORM_* 常量与持久化用的键，**已有源的 key 不许改**，否则用户
- * 存下来的启用状态会失联。
+ * [key] 同时是 LiveHttp.PLATFORM_* 常量、kernel LivePlatform.key 与持久化用的键，
+ * **已有源的 key 不许改**，否则用户存下来的启用状态会失联。
  * [nameRes] / [coverRes] 只放资源 id，文案与图标不写在 Kotlin 里；[coverRes] 指向
  * drawable-nodpi/plat_<key>.png（各平台官方图标的本地副本）。
  * [roomUrlTemplate] 里的 [ROOM_ID_TOKEN] 会被替换成房间号；解析链路只认这里生成出来的
@@ -51,7 +51,7 @@ data class LiveSource(
     val key: String,
     @StringRes val nameRes: Int,
     @DrawableRes val coverRes: Int,
-    val parser: LiveParserId,
+    val parser: LiveParserId = LiveParserId.NONE,
     val roomUrlTemplate: String,
     /** 首次安装（还没有持久化记录）时是否启用 */
     val enabledByDefault: Boolean = true,
@@ -64,8 +64,8 @@ data class LiveSource(
     fun roomUrl(roomId: String): String =
         if (roomUrlTemplate.isEmpty()) homeUrl else roomUrlTemplate.replace(ROOM_ID_TOKEN, roomId)
 
-    /** 是否能在站内直接播放 */
-    val playable: Boolean get() = tier == LiveTier.A && parser != LiveParserId.NONE
+    /** 是否能在站内直接播放：只由分档决定，解析实现来自 kernel 的 LivePlatform */
+    val playable: Boolean get() = tier == LiveTier.A
 
     companion object {
         /** 房间页模板里的房间号占位符 */
@@ -80,12 +80,12 @@ data class LiveSource(
  * 国内 18 站 + 海外 16 站，顺序也是它的房间顺序，方便两边对照。
  *
  * ## 新增一个源怎么做
- * 1. LiveHttp 里加一个 `PLATFORM_xxx` 常量（复用已有平台的 key 就不用加）；
- * 2. 本文件 [BUILT_IN] 末尾加一条 [LiveSource]：key、四语言显示名 nameRes、图标
- *    coverRes、解析器标识 parser、房间页模板 roomUrlTemplate、分档 tier、首页 homeUrl；
- * 3. 四份 strings（values / values-en / values-ja / values-zh-rTW）补显示名；
- * 4. res/drawable-nodpi 补 `plat_<key>.png`（官方图标，别自绘）；
- * 5. A 档才需要到 LiveCatalog.load 里补 when 分支，B 档给 [LiveParserId.NONE] 即可。
+ * 1. `LiveHttp` 里加一个 `PLATFORM_xxx` 常量（复用已有平台的 key 就不用加）；
+ * 2. kernel 里加一个 `LivePlatform` 实现并注册到 `DownloadKernelImpl.livePlatforms`；
+ * 3. 本文件 [BUILT_IN] 末尾加一条 [LiveSource]：key、四语言显示名 nameRes、图标
+ *    coverRes、房间页模板 roomUrlTemplate、分档 tier、首页 homeUrl；
+ * 4. 四份 strings（values / values-en / values-ja / values-zh-rTW）补显示名；
+ * 5. res/drawable-nodpi 补 `plat_<key>.png`（官方图标，别自绘）。
  *
  * 持久化只存「被停用的 key」，新源的 key 不在停用清单里，所以**新源默认启用，不需要数据迁移**。
  * 注意：本清单只是数据，不要在这里写网络请求、也不要在这里接任何平台的私有接口。

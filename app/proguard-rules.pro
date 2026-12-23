@@ -65,3 +65,23 @@
 -keep class com.google.gson.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -keep class kotlin.** { *; }
+
+# ---------- 直播平台共享 ABI（内核热更新）与直播存档 ----------
+-keep class com.saki.videocut.live.LivePlatform { *; }
+-keep class com.saki.videocut.live.LivePlatform$* { *; }
+-keep class com.saki.videocut.live.LiveCapability { *; }
+-keep class com.saki.videocut.live.LiveAuth { *; }
+-keep class com.saki.videocut.live.LiveErrorCode { *; }
+-keep class com.saki.videocut.live.LiveException { *; }
+-keep class com.saki.videocut.live.LiveHttp { *; }
+-keep class com.saki.videocut.live.LiveHttpKt { *; }
+-keep class com.saki.videocut.live.LiveModelsKt { *; }
+-keep class com.saki.videocut.live.LiveCard { *; }
+-keep class com.saki.videocut.live.LiveRoom { *; }
+-keep class com.saki.videocut.live.LiveStream { *; }
+-keep class com.saki.videocut.live.LiveQuality { *; }
+-keep class com.saki.videocut.live.LiveSession { *; }
+-keep class com.saki.videocut.live.LivePage { *; }
+-keep class com.saki.videocut.live.LiveAreaItem { *; }
+-keep class com.saki.videocut.live.LiveAreaGroup { *; }
+-keep class com.saki.videocut.live.LiveStore$LiveEntry { *; }

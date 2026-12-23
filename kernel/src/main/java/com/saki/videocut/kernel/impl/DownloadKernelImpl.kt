@@ -25,6 +25,11 @@ import com.saki.videocut.kernel.impl.extract.WeiboExtractor
 import com.saki.videocut.kernel.impl.extract.YoukuExtractor
 import com.saki.videocut.kernel.impl.extract.YoutubeExtractor
 import com.saki.videocut.kernel.impl.extract.ZhihuExtractor
+import com.saki.videocut.kernel.impl.live.BiliLivePlatform
+import com.saki.videocut.kernel.impl.live.DirectLivePlatform
+import com.saki.videocut.kernel.impl.live.DouyuLivePlatform
+import com.saki.videocut.kernel.impl.live.HuyaLivePlatform
+import com.saki.videocut.live.LivePlatform
 
 /**
  * 下载解析内核入口（固定类名，App 通过反射实例化）。
@@ -63,5 +68,13 @@ class DownloadKernelImpl : ExtractorKernel {
         GenericExtractor,
         WebViewExtractor,
         UnsupportedExtractor
+    )
+
+    /** 直播平台：平台实现必须在通用直链之前，顺序即匹配优先级。 */
+    override val livePlatforms: List<LivePlatform> = listOf(
+        BiliLivePlatform,
+        DouyuLivePlatform,
+        HuyaLivePlatform,
+        DirectLivePlatform
     )
 }

@@ -69,6 +69,8 @@ fun LiveModeHost(env: ModeEnv) {
 
     var playing by remember { mutableStateOf<LiveSession?>(null) }
     var playingIndex by remember { mutableIntStateOf(0) }
+    // 直播取流只把既有 SESSDATA 交给 B 站解析器（平台实现内部再限定域名 / https）；其它平台不用。
+    val liveAuth = LiveAuth(env.state.sessdata)
     // C-egg: EggScene.LIVE_MODE_ENTER —— 进入直播模式时的一次性提示，4 秒后自动消失
     var eggEnterHint by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -80,6 +82,7 @@ fun LiveModeHost(env: ModeEnv) {
         when (env.tab.id) {
             "favorite" -> LiveFavoriteTab(
                 tabIndex = env.tabIndex,
+                auth = liveAuth,
                 onPlay = { session, index ->
                     playing = session
                     playingIndex = index
@@ -88,6 +91,7 @@ fun LiveModeHost(env: ModeEnv) {
 
             "history" -> LiveHistoryTab(
                 tabIndex = env.tabIndex,
+                auth = liveAuth,
                 onPlay = { session, index ->
                     playing = session
                     playingIndex = index
@@ -96,6 +100,7 @@ fun LiveModeHost(env: ModeEnv) {
 
             // 发现页 = 直播广场：封面卡片墙 + 右上角直播源切换（见 LivePlazaScreen.kt）
             else -> LivePlazaScreen(
+                auth = liveAuth,
                 onPlay = { session, index ->
                     playing = session
                     playingIndex = index
@@ -124,7 +129,8 @@ fun LiveModeHost(env: ModeEnv) {
             onClose = { playing = null },
             onPlayed = { stream ->
                 LiveStore.recordHistory(LiveStore.entryOf(session.room, stream.quality))
-            }
+            },
+            onReload = { LiveRegistry.load(session.room.sourceUrl, liveAuth) }
         )
     }
 }
@@ -132,7 +138,11 @@ fun LiveModeHost(env: ModeEnv) {
 /* ------------------------------------------------------------------ 收藏页 */
 
 @Composable
-private fun LiveFavoriteTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
+private fun LiveFavoriteTab(
+    tabIndex: Int,
+    auth: LiveAuth,
+    onPlay: (LiveSession, Int) -> Unit
+) {
     val scope = rememberCoroutineScope()
     var refreshToken by remember { mutableIntStateOf(0) }
     var busyUrl by remember { mutableStateOf<String?>(null) }
@@ -144,7 +154,7 @@ private fun LiveFavoriteTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
         busyUrl = entry.url
         errorRes = null
         scope.launch {
-            val (session, err) = loadSessionOrError(entry.url)
+            val (session, err) = loadSessionOrError(entry.url, auth)
             busyUrl = null
             if (session == null || session.streams.isEmpty()) {
                 errorRes = err ?: session?.noteRes ?: R.string.live_error_empty
@@ -196,7 +206,11 @@ private fun LiveFavoriteTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
 /* ------------------------------------------------------------------ 历史页 */
 
 @Composable
-private fun LiveHistoryTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
+private fun LiveHistoryTab(
+    tabIndex: Int,
+    auth: LiveAuth,
+    onPlay: (LiveSession, Int) -> Unit
+) {
     val scope = rememberCoroutineScope()
     var refreshToken by remember { mutableIntStateOf(0) }
     var busyUrl by remember { mutableStateOf<String?>(null) }
@@ -209,7 +223,7 @@ private fun LiveHistoryTab(tabIndex: Int, onPlay: (LiveSession, Int) -> Unit) {
         busyUrl = entry.url
         errorRes = null
         scope.launch {
-            val (session, err) = loadSessionOrError(entry.url)
+            val (session, err) = loadSessionOrError(entry.url, auth)
             busyUrl = null
             if (session == null || session.streams.isEmpty()) {
                 errorRes = err ?: session?.noteRes ?: R.string.live_error_empty
@@ -338,8 +352,11 @@ private fun EmptyState(textRes: Int, eggScene: EggScene? = null) {
  * @return 成功时 (session, null)；失败时 (null, 字符串资源 id)。
  *         解析到了房间但拿不到线路（斗鱼）也算成功，由调用方看 session.streams / noteRes 决定怎么提示。
  */
-private suspend fun loadSessionOrError(url: String): Pair<LiveSession?, Int?> = try {
-    LiveRegistry.load(url) to null
+private suspend fun loadSessionOrError(
+    url: String,
+    auth: LiveAuth = LiveAuth.NONE
+): Pair<LiveSession?, Int?> = try {
+    LiveRegistry.load(url, auth) to null
 } catch (e: LiveException) {
     null to e.reasonRes
 } catch (e: CancellationException) {

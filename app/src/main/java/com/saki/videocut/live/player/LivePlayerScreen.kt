@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -77,12 +78,19 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.saki.videocut.R
+import com.saki.videocut.live.LiveException
+import com.saki.videocut.live.LiveHttp
 import com.saki.videocut.live.LiveRoom
+import com.saki.videocut.live.LiveSession
 import com.saki.videocut.live.LiveStream
+import com.saki.videocut.live.noteRes
+import com.saki.videocut.live.reasonRes
 import com.saki.videocut.live.info.LiveInfoPanel
 import com.saki.videocut.media.buildPlayer
 import com.saki.videocut.media.rememberPlayerLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 直播播放页（全屏覆盖）。
@@ -106,13 +114,22 @@ fun LivePlayerScreen(
     startIndex: Int = 0,
     noteRes: Int? = null,
     onClose: () -> Unit,
-    onPlayed: (LiveStream) -> Unit = {}
+    onPlayed: (LiveStream) -> Unit = {},
+    onReload: (suspend () -> LiveSession?)? = null
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findHostActivity() }
-    val maxIndex = (streams.size - 1).coerceAtLeast(0)
-    var index by remember(streams) { mutableIntStateOf(startIndex.coerceIn(0, maxIndex)) }
+    val scope = rememberCoroutineScope()
+    val initialMaxIndex = (streams.size - 1).coerceAtLeast(0)
+    var currentRoom by remember(room.sourceUrl) { mutableStateOf(room) }
+    var currentStreams by remember(streams) { mutableStateOf(streams) }
+    var currentNoteRes by remember(noteRes) { mutableStateOf(noteRes) }
+    var index by remember(room.sourceUrl) { mutableIntStateOf(startIndex.coerceIn(0, initialMaxIndex)) }
     var retryToken by remember { mutableIntStateOf(0) }
+    var reloadToken by remember { mutableIntStateOf(0) }
+    var reloading by remember { mutableStateOf(false) }
+    var autoReloaded by remember { mutableStateOf(false) }
+    var windowRecoveries by remember { mutableIntStateOf(0) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var buffering by remember { mutableStateOf(true) }
     // 播放按钮状态提升到这里：生命周期自动暂停 / 恢复时也要同步图标（旧实现藏在子 Composable 里无法同步）
@@ -163,12 +180,73 @@ fun LivePlayerScreen(
         }
     }
 
-    // 出错自动换线路；已经是最后一条时才把错误抛给 UI
-    DisposableEffect(exoPlayer, streams) {
+    // 重新解析房间并取新地址：重试 / 刷新 / 全部线路失败都会走这里
+    val reload: () -> Unit = {
+        val action = onReload
+        if (action == null) {
+            errorRes = null
+            buffering = true
+            retryToken += 1
+        } else if (!reloading) {
+            reloading = true
+            val old = currentStreams.getOrNull(index)
+            scope.launch {
+                try {
+                    val loaded = action()
+                    if (loaded != null) {
+                        currentRoom = loaded.room
+                        currentStreams = loaded.streams
+                        currentNoteRes = loaded.noteRes
+                        if (loaded.streams.isEmpty()) {
+                            errorRes = loaded.noteRes ?: R.string.live_error_empty
+                            buffering = false
+                        } else {
+                            index = liveReloadIndex(loaded.room.platform, old, loaded.streams)
+                            errorRes = null
+                            buffering = true
+                            retryToken += 1
+                            windowRecoveries = 0
+                        }
+                    } else {
+                        errorRes = R.string.live_error_empty
+                        buffering = false
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: LiveException) {
+                    errorRes = e.reasonRes
+                    buffering = false
+                } catch (e: Exception) {
+                    errorRes = R.string.live_error_network
+                    buffering = false
+                } finally {
+                    reloading = false
+                }
+            }
+        }
+    }
+
+    // 用户主动重试 / 刷新时重置自动重解析标记；自动重解析本身只允许一次，避免死循环
+    val manualReload: () -> Unit = {
+        autoReloaded = false
+        windowRecoveries = 0
+        reload()
+    }
+
+    // 线路全部失败时自动重新解析一次（只自动一次，直到真正播起来或用户手动重试）
+    LaunchedEffect(reloadToken) {
+        if (reloadToken > 0) reload()
+    }
+
+    // 出错自动换线路；全部线路失败后尝试重新解析房间
+    DisposableEffect(exoPlayer, currentStreams) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
-                if (state == Player.STATE_READY) errorRes = null
+                if (state == Player.STATE_READY) {
+                    errorRes = null
+                    autoReloaded = false
+                }
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -179,9 +257,20 @@ fun LivePlayerScreen(
 
             override fun onPlayerError(e: PlaybackException) {
                 buffering = false
+                // 直播窗口过期：回到直播点后重新 prepare，不切换线路、不算线路失败
+                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && windowRecoveries < 2) {
+                    windowRecoveries += 1
+                    exoPlayer.seekToDefaultPosition()
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                    return
+                }
                 val next = index + 1
-                if (next < streams.size) {
+                if (next < currentStreams.size) {
                     index = next
+                } else if (!autoReloaded && onReload != null) {
+                    autoReloaded = true
+                    reloadToken += 1
                 } else {
                     errorRes = R.string.live_player_error
                 }
@@ -192,9 +281,10 @@ fun LivePlayerScreen(
     }
 
     // 媒体源准备：等一帧再 prepare，避开进页面的转场卡顿（和 ui/PlayerScreen 的做法一致）
-    LaunchedEffect(index, retryToken, streams) {
-        val stream = streams.getOrNull(index) ?: return@LaunchedEffect
+    LaunchedEffect(index, retryToken, currentStreams) {
+        val stream = currentStreams.getOrNull(index) ?: return@LaunchedEffect
         errorRes = null
+        windowRecoveries = 0
         val started = runCatching {
             withFrameNanos { }
             exoPlayer.setMediaSource(buildMediaSource(context, stream))
@@ -218,25 +308,21 @@ fun LivePlayerScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim)
         ) {
-            if (streams.isEmpty()) {
-                EmptyStreamHint(noteRes = noteRes, onClose = onClose, modifier = Modifier.align(Alignment.Center))
+            if (currentStreams.isEmpty()) {
+                EmptyStreamHint(noteRes = currentNoteRes, onClose = onClose, modifier = Modifier.align(Alignment.Center))
             } else if (portrait) {
                 // 竖屏：播放器定高在上（16:9 容器内按平台原始比例 FIT），信息区在下方独立滚动，不挤压画面
                 Column(modifier = Modifier.fillMaxSize()) {
                     LivePlayerSurface(
                         exoPlayer = exoPlayer,
-                        room = room,
-                        streams = streams,
+                        room = currentRoom,
+                        streams = currentStreams,
                         selectedIndex = index,
                         playing = playing,
                         onTogglePlay = onTogglePlay,
                         buffering = buffering,
                         errorRes = errorRes,
-                        onRetry = {
-                            errorRes = null
-                            buffering = true
-                            retryToken += 1
-                        },
+                        onRetry = manualReload,
                         onSelect = { target ->
                             if (target != index) {
                                 buffering = true
@@ -253,8 +339,8 @@ fun LivePlayerScreen(
                             .aspectRatio(16f / 9f)
                     )
                     LiveInfoPanel(
-                        room = room,
-                        streams = streams,
+                        room = currentRoom,
+                        streams = currentStreams,
                         selectedIndex = index,
                         onSelectStream = { target ->
                             if (target != index) {
@@ -262,7 +348,7 @@ fun LivePlayerScreen(
                                 index = target
                             }
                         },
-                        onRefreshRequested = { retryToken += 1 },
+                        onRefreshRequested = manualReload,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -272,18 +358,14 @@ fun LivePlayerScreen(
                 // 横屏 / 全屏：保持原来的整屏播放器，信息区不显示（顶栏底栏仍由系统栏隐藏兜住）
                 LivePlayerSurface(
                     exoPlayer = exoPlayer,
-                    room = room,
-                    streams = streams,
+                    room = currentRoom,
+                    streams = currentStreams,
                     selectedIndex = index,
                     playing = playing,
                     onTogglePlay = onTogglePlay,
                     buffering = buffering,
                     errorRes = errorRes,
-                    onRetry = {
-                        errorRes = null
-                        buffering = true
-                        retryToken += 1
-                    },
+                    onRetry = manualReload,
                     onSelect = { target ->
                         if (target != index) {
                             buffering = true
@@ -580,6 +662,24 @@ private fun EmptyStreamHint(noteRes: Int?, onClose: () -> Unit, modifier: Modifi
         Spacer(modifier = Modifier.size(8.dp))
         TextButton(onClick = onClose) { Text(stringResource(R.string.live_player_back)) }
     }
+}
+
+/**
+ * 重新解析后尽量保持原来的清晰度；没有同档时按平台偏好挑起播线路（虎牙 FLV，其它 HLS）。
+ * 纯函数，便于单测。
+ */
+internal fun liveReloadIndex(platform: String, old: LiveStream?, list: List<LiveStream>): Int {
+    if (list.isEmpty()) return 0
+    old?.let { prev ->
+        val sameQuality = list.indexOfFirst { it.quality == prev.quality }
+        if (sameQuality >= 0) return sameQuality
+    }
+    val target = if (platform == LiveHttp.PLATFORM_HUYA) {
+        list.indexOfFirst { it.isFlv }
+    } else {
+        list.indexOfFirst { it.isHls }
+    }
+    return if (target >= 0) target else 0
 }
 
 /**

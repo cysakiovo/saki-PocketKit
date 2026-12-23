@@ -57,6 +57,13 @@ TARGETS = [
             "changelog", "force",
         ],
     ),
+    (
+        "com.saki.videocut.live.LiveStore$LiveEntry",
+        [
+            "url", "platform", "roomId", "title", "anchor",
+            "coverUrl", "avatarUrl", "quality", "savedAt",
+        ],
+    ),
 ]
 
 CLASS_HEADER = re.compile(r"^(\S+) -> (\S+):$")

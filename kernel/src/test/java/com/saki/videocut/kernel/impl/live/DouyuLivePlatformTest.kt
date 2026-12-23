@@ -1,4 +1,4 @@
-package com.saki.videocut.live
+package com.saki.videocut.kernel.impl.live
 
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
@@ -8,10 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 斗鱼解析器的纯函数测试：只读 app/src/test/resources/live/douyu/ 下的手写样本，不打网络。
- * 注意 v1 拿不到播放地址（风控签名），测的是房间信息 + 预留的 getH5PlayV1 解析。
+ * 斗鱼平台纯函数测试：只读 kernel/src/test/resources/live/douyu/ 下的手写样本，不打网络。
+ * 注意阶段 0 仍拿不到播放地址（风控签名未接入），测的是房间信息 + 预留的 getH5PlayV1 解析。
  */
-class DouyuLiveResolverTest {
+class DouyuLivePlatformTest {
 
     private fun sample(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)!!.bufferedReader().use { it.readText() }
@@ -20,14 +20,14 @@ class DouyuLiveResolverTest {
 
     @Test
     fun roomIdFromUrl_readsPathOrRidQuery() {
-        assertEquals("6979222", DouyuLiveResolver.roomIdFromUrl("https://www.douyu.com/6979222"))
-        assertEquals("9999", DouyuLiveResolver.roomIdFromUrl("https://www.douyu.com/topic/foo?rid=9999"))
-        assertNull(DouyuLiveResolver.roomIdFromUrl("https://www.douyu.com/"))
+        assertEquals("6979222", DouyuLivePlatform.roomIdFromUrl("https://www.douyu.com/6979222"))
+        assertEquals("9999", DouyuLivePlatform.roomIdFromUrl("https://www.douyu.com/topic/foo?rid=9999"))
+        assertNull(DouyuLivePlatform.roomIdFromUrl("https://www.douyu.com/"))
     }
 
     @Test
     fun parseBetard_mapsRoomFields() {
-        val room = DouyuLiveResolver.parseBetard(
+        val room = DouyuLivePlatform.parseBetard(
             obj("live/douyu/betard.json"),
             "6979222",
             "https://www.douyu.com/6979222"
@@ -44,7 +44,7 @@ class DouyuLiveResolverTest {
 
     @Test
     fun parseH5PlayV1_buildsHlsStreamFromRtmpFields() {
-        val streams = DouyuLiveResolver.parseH5PlayV1(obj("live/douyu/h5play.json"))
+        val streams = DouyuLivePlatform.parseH5PlayV1(obj("live/douyu/h5play.json"))
         assertEquals(1, streams.size)
         assertTrue(streams[0].isHls)
         assertEquals(
@@ -56,6 +56,6 @@ class DouyuLiveResolverTest {
 
     @Test
     fun parseH5PlayV1_returnsEmptyOnRiskControlError() {
-        assertTrue(DouyuLiveResolver.parseH5PlayV1(obj("live/douyu/h5play_error.json")).isEmpty())
+        assertTrue(DouyuLivePlatform.parseH5PlayV1(obj("live/douyu/h5play_error.json")).isEmpty())
     }
 }

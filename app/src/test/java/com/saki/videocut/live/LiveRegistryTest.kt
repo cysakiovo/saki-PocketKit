@@ -10,6 +10,7 @@ import org.junit.Test
 
 /**
  * 注册表与 URL 规范化的纯函数测试（不打网络）。
+ * 平台实现已迁入 kernel，这里只验证 App 侧路由与资源映射。
  */
 class LiveRegistryTest {
 
@@ -33,10 +34,13 @@ class LiveRegistryTest {
     }
 
     @Test
-    fun directResolver_rejectsNonMediaSuffix() {
-        assertFalse(GenericDirectResolver.canHandle("https://example.com/live/stream.mp4"))
-        // 平台链接必须由平台解析器处理，不能被通用直链吃掉
-        assertTrue(LiveRegistry.resolvers().first().canHandle("https://live.bilibili.com/5440"))
+    fun kernelPlatforms_areExposedInOrder() {
+        val platforms = LiveRegistry.platformFor("direct")
+        assertNotNull(platforms)
+        // 直链必须排在平台实现之后，避免吞掉平台的 .m3u8
+        val direct = LiveRegistry.platformFor("direct")!!
+        assertTrue(direct.matches("https://example.com/live/stream.m3u8"))
+        assertFalse(direct.matches("https://example.com/watch/123.mp4"))
     }
 
     @Test

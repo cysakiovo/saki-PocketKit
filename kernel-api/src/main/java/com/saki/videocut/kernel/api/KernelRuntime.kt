@@ -19,6 +19,6 @@ object KernelRuntime {
 }
 
 object KernelApi {
-    /** 内核 API 版本；kernel-api 的接口不兼容变更时 +1，旧内核会被拒绝。 */
-    const val API_VERSION: Int = 1
+    /** 内核 API 版本；kernel-api 的接口不兼容变更时 +1，旧内核会被拒绝。2：增加 LivePlatform。 */
+    const val API_VERSION: Int = 2
 }

@@ -2,17 +2,18 @@ package com.saki.videocut.live
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.saki.videocut.R
 import com.saki.videocut.extract.ExtractException
 import com.saki.videocut.extract.ExtractHttp
+import kotlinx.coroutines.CancellationException
 
 /**
- * 直播模块内部常量与 JSON/URL 小工具（仅本模块可见）。
+ * 直播平台的公共常量与 JSON / URL 小工具。
  *
- * 网络层完全复用 extract/ExtractHttp.kt，不新建 OkHttpClient：各平台接口都需要
- * 桌面 UA + Referer 才不返回 403，ExtractHttp.headers() 正好负责这件事。
+ * 放在 kernel-api 是为了让 App 与可热更新的 kernel 共用同一套平台 key / 解析工具；
+ * 网络层仍完全复用 extract/ExtractHttp.kt，不新建 OkHttpClient。
+ * 这里不引用任何 Android 资源，错误只抛 [LiveException] 的错误码。
  */
-internal object LiveHttp {
+object LiveHttp {
 
     const val PLATFORM_BILIBILI = "bilibili"
     const val PLATFORM_DOUYU = "douyu"
@@ -80,16 +81,18 @@ internal object LiveHttp {
     /** 补协议头，只为 hostOf / hostMatches 能正确解析 */
     fun asUrl(url: String): String = if (url.contains("://")) url else "https://" + url
 
-    /** 统一把网络异常包成 LiveException，UI 只认 reasonRes */
+    /** 统一把网络异常包成 LiveException（错误码），UI 层再按语言映射文案。 */
     suspend fun json(url: String, headers: Map<String, String>): JsonObject =
         try {
             ExtractHttp.getJson(url, headers)
         } catch (e: LiveException) {
             throw e
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: ExtractException) {
-            throw LiveException(R.string.live_error_network, cause = e)
+            throw LiveException(LiveErrorCode.NETWORK, cause = e)
         } catch (e: Throwable) {
-            throw LiveException(R.string.live_error_network, cause = e)
+            throw LiveException(LiveErrorCode.NETWORK, cause = e)
         }
 
     /**
@@ -114,32 +117,32 @@ internal object LiveHttp {
     }
 }
 
-internal fun JsonObject?.fieldObj(name: String): JsonObject? =
+fun JsonObject?.fieldObj(name: String): JsonObject? =
     this?.get(name)?.let { if (it.isJsonObject) it.asJsonObject else null }
 
-internal fun JsonObject?.fieldArr(name: String): JsonArray? =
+fun JsonObject?.fieldArr(name: String): JsonArray? =
     this?.get(name)?.let { if (it.isJsonArray) it.asJsonArray else null }
 
-internal fun JsonArray?.objAt(index: Int): JsonObject? {
+fun JsonArray?.objAt(index: Int): JsonObject? {
     val arr = this ?: return null
     if (index < 0 || index >= arr.size()) return null
     val element = arr[index] ?: return null
     return if (element.isJsonObject) element.asJsonObject else null
 }
 
-internal fun JsonObject?.fieldStr(name: String): String {
+fun JsonObject?.fieldStr(name: String): String {
     val element = this?.get(name) ?: return ""
     if (element.isJsonNull || !element.isJsonPrimitive) return ""
     return runCatching { element.asString }.getOrDefault("")
 }
 
-internal fun JsonObject?.fieldInt(name: String, def: Int): Int {
+fun JsonObject?.fieldInt(name: String, def: Int): Int {
     val element = this?.get(name) ?: return def
     if (element.isJsonNull || !element.isJsonPrimitive) return def
     return runCatching { element.asInt }.getOrDefault(def)
 }
 
-internal fun JsonObject?.fieldLong(name: String): Long? {
+fun JsonObject?.fieldLong(name: String): Long? {
     val element = this?.get(name) ?: return null
     if (element.isJsonNull || !element.isJsonPrimitive) return null
     return runCatching { element.asLong }.getOrNull()

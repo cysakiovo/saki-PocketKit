@@ -1,6 +1,8 @@
-package com.saki.videocut.live
+package com.saki.videocut.kernel.impl.live
 
 import com.google.gson.JsonParser
+import com.saki.videocut.live.LiveErrorCode
+import com.saki.videocut.live.LiveException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,9 +11,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * 虎牙解析器的纯函数测试：只读 app/src/test/resources/live/huya/ 下的手写样本，不打网络。
+ * 虎牙平台纯函数测试：只读 kernel/src/test/resources/live/huya/ 下的手写样本，不打网络。
  */
-class HuyaLiveResolverTest {
+class HuyaLivePlatformTest {
 
     private fun sample(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)!!.bufferedReader().use { it.readText() }
@@ -20,13 +22,13 @@ class HuyaLiveResolverTest {
 
     @Test
     fun roomIdFromUrl_requiresNumericId() {
-        assertEquals("441195", HuyaLiveResolver.roomIdFromUrl("https://www.huya.com/441195"))
-        assertNull(HuyaLiveResolver.roomIdFromUrl("https://www.huya.com/baozha"))
+        assertEquals("441195", HuyaLivePlatform.roomIdFromUrl("https://www.huya.com/441195"))
+        assertNull(HuyaLivePlatform.roomIdFromUrl("https://www.huya.com/baozha"))
     }
 
     @Test
     fun parseProfileRoom_mapsRoomAndLines() {
-        val session = HuyaLiveResolver.parseProfileRoom(
+        val session = HuyaLivePlatform.parseProfileRoom(
             obj("live/huya/profile_room.json"),
             "441195",
             "https://www.huya.com/441195"
@@ -40,7 +42,7 @@ class HuyaLiveResolverTest {
         assertEquals(55555L, room.online ?: -1L)
         assertTrue(room.isLiving)
         assertEquals(listOf("Blu-ray 8M", "Original"), room.nativeQualities)
-        assertNull(session.noteRes)
+        assertNull(session.noteCode)
 
         assertEquals(2, session.streams.size)
         val flv = session.streams[0]
@@ -58,22 +60,22 @@ class HuyaLiveResolverTest {
     @Test
     fun parseStreams_returnsEmptyWhenNoStream() {
         val data = JsonParser.parseString("""{"liveStatus":"OFF"}""").asJsonObject
-        assertTrue(HuyaLiveResolver.parseStreams(data).isEmpty())
-        assertTrue(HuyaLiveResolver.rateNames(data).isEmpty())
+        assertTrue(HuyaLivePlatform.parseStreams(data).isEmpty())
+        assertTrue(HuyaLivePlatform.rateNames(data).isEmpty())
     }
 
     @Test
     fun parseProfileRoom_throwsWhenRoomMissing() {
         try {
-            HuyaLiveResolver.parseProfileRoom(
+            HuyaLivePlatform.parseProfileRoom(
                 obj("live/huya/profile_room_missing.json"),
                 "999999",
                 "https://www.huya.com/999999"
             )
             fail("expected LiveException")
         } catch (e: LiveException) {
-            assertEquals(422, e.code)
-            assertTrue(e.reasonRes != 0)
+            assertEquals(LiveErrorCode.ROOM_MISSING, e.code)
+            assertEquals(422, e.detail)
         }
     }
 }

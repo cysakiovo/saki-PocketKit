@@ -44,12 +44,12 @@
 | https://github.com/android/nowinandroid | Apache-2.0 | 模块划分与状态提升的工程组织思路 | 否 |
 | https://github.com/coil-kt/coil | Apache-2.0 | 图片加载 API 用法 | 否（1.8.0 未引入依赖） |
 
-## 三、不可复用（无许可或未确认）
+## 三、不可直接复用（无许可、未确认或许可冲突）
 
 | 来源 URL | 许可状态 | 结论 |
 |---|---|---|
 | PanDL 系列 / cloud-drive-link-parsing | 仓库根目录无 LICENSE，视为保留所有权利 | 只读思路，未复制任何代码，未引入依赖 |
-| PureLive 及其各 fork | 许可未确认，且为 Flutter/Dart 实现 | 只参考直播列表的交互行为（1.8.1 的直播广场：封面卡片墙 + 卡片区右上角的直播源切换标识 + 点卡片进房间），未复制代码、素材、图标、配色或品牌 |
+| https://github.com/liuchuancong/pure_live（`master` @ `21a333f`，AGPL-3.0）及其各 fork | AGPL-3.0 | 只参考直播列表的交互行为（1.8.1 的直播广场：封面卡片墙 + 卡片区右上角的直播源切换标识 + 点卡片进房间）与平台能力调研；**未复制代码、素材、图标、配色或品牌**。若后续移植任何适配器 / 签名算法，须在 §一 登记来源 commit 与文件，并按 AGPL-3.0 处理（不得再宣称整包仅为 GPL-3.0-only） |
 | bilibili-API-collect | CC-BY-NC-4.0（仅文档） | 仅作接口资料查阅；本项目不据此分发任何衍生作品 |
 
 ## 四、校验
@@ -67,4 +67,4 @@ grep -rn '^import com.t8rin' app/src/main/java | wc -l
 grep -ri 'polyform|noncommercial' --include='*.md' --include='*.kt' --include='*.xml' .
 ```
 
-最近更新：2026-12-09（按实际源码头拆分 Apache-2.0 与 GPL-3.0-or-later 归属）。
+最近更新：2026-12-23（更正 PureLive 为 AGPL-3.0；阶段 0 只迁本仓库既有直播逻辑进 kernel，未复制参考实现代码）。

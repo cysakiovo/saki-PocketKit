@@ -94,7 +94,10 @@ import java.util.Locale
  * 播放 / 全屏 / 系统栏复位全部沿用 [com.saki.videocut.live.player.LivePlayerScreen]，这里不碰。
  */
 @Composable
-fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
+fun LivePlazaScreen(
+    auth: LiveAuth = LiveAuth.NONE,
+    onPlay: (LiveSession, Int) -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -207,7 +210,7 @@ fun LivePlazaScreen(onPlay: (LiveSession, Int) -> Unit) {
         openingRoomId = key
         scope.launch {
             try {
-                val session = LiveRegistry.load(sourceUrl)
+                val session = LiveRegistry.load(sourceUrl, auth)
                 onPlay(session, session.autoStartIndex())
             } catch (e: CancellationException) {
                 throw e

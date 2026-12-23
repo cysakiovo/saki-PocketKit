@@ -1,6 +1,8 @@
-package com.saki.videocut.live
+package com.saki.videocut.kernel.impl.live
 
 import com.google.gson.JsonParser
+import com.saki.videocut.live.LiveErrorCode
+import com.saki.videocut.live.LiveException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -9,9 +11,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * B 站解析器的纯函数测试：只读 app/src/test/resources/live/bilibili/ 下的手写样本，不打网络。
+ * B 站平台纯函数测试：只读 kernel/src/test/resources/live/bilibili/ 下的手写样本，不打网络。
  */
-class BiliLiveResolverTest {
+class BiliLivePlatformTest {
 
     private fun sample(path: String): String =
         javaClass.classLoader.getResourceAsStream(path)!!.bufferedReader().use { it.readText() }
@@ -20,26 +22,26 @@ class BiliLiveResolverTest {
 
     @Test
     fun roomIdFromUrl_takesFirstNumberInPath() {
-        assertEquals("5440", BiliLiveResolver.roomIdFromUrl("https://live.bilibili.com/5440"))
-        assertEquals("5440", BiliLiveResolver.roomIdFromUrl("live.bilibili.com/h5/5440"))
-        assertEquals("26256209", BiliLiveResolver.roomIdFromUrl("https://live.bilibili.com/blanc/26256209?share=1"))
-        assertNull(BiliLiveResolver.roomIdFromUrl("https://live.bilibili.com/"))
+        assertEquals("5440", BiliLivePlatform.roomIdFromUrl("https://live.bilibili.com/5440"))
+        assertEquals("5440", BiliLivePlatform.roomIdFromUrl("live.bilibili.com/h5/5440"))
+        assertEquals("26256209", BiliLivePlatform.roomIdFromUrl("https://live.bilibili.com/blanc/26256209?share=1"))
+        assertNull(BiliLivePlatform.roomIdFromUrl("https://live.bilibili.com/"))
     }
 
     @Test
     fun parseRoomInit_readsRealRoomId() {
-        assertEquals("5440", BiliLiveResolver.parseRoomInit(obj("live/bilibili/room_init.json")))
+        assertEquals("5440", BiliLivePlatform.parseRoomInit(obj("live/bilibili/room_init.json")))
     }
 
     @Test
     fun parseRoomInit_rejectsFailedCode() {
         val failed = JsonParser.parseString("""{"code":-400,"message":"room not exist"}""").asJsonObject
-        assertNull(BiliLiveResolver.parseRoomInit(failed))
+        assertNull(BiliLivePlatform.parseRoomInit(failed))
     }
 
     @Test
     fun parseRoomBaseInfo_mapsRoomFields() {
-        val room = BiliLiveResolver.parseRoomBaseInfo(
+        val room = BiliLivePlatform.parseRoomBaseInfo(
             obj("live/bilibili/room_base_info.json"),
             "5440",
             "https://live.bilibili.com/5440"
@@ -59,16 +61,16 @@ class BiliLiveResolverTest {
     fun parseRoomBaseInfo_throwsWhenRoomMissing() {
         val failed = JsonParser.parseString("""{"code":0,"data":{"by_room_ids":{}}}""").asJsonObject
         try {
-            BiliLiveResolver.parseRoomBaseInfo(failed, "5440", "https://live.bilibili.com/5440")
+            BiliLivePlatform.parseRoomBaseInfo(failed, "5440", "https://live.bilibili.com/5440")
             fail("expected LiveException")
         } catch (e: LiveException) {
-            assertTrue(e.reasonRes != 0)
+            assertEquals(LiveErrorCode.ROOM_MISSING, e.code)
         }
     }
 
     @Test
     fun parsePlayInfo_putsHlsFirstAndJoinsHostBaseUrlExtra() {
-        val streams = BiliLiveResolver.parsePlayInfo(sample("live/bilibili/play_info.json"))
+        val streams = BiliLivePlatform.parsePlayInfo(sample("live/bilibili/play_info.json"))
         assertEquals(2, streams.size)
 
         val hls = streams[0]
@@ -97,7 +99,7 @@ class BiliLiveResolverTest {
                 "base_url":"/live/x.flv?",
                 "url_info":[{"host":"https://cdn.example.com","extra":"expires=1"}]}]}]}]}}}}
         """.trimIndent()
-        val streams = BiliLiveResolver.parsePlayInfo(json)
+        val streams = BiliLivePlatform.parsePlayInfo(json)
         assertEquals(1, streams.size)
         assertEquals("400", streams[0].quality)
         assertEquals("https://cdn.example.com/live/x.flv?expires=1", streams[0].url)
@@ -106,21 +108,21 @@ class BiliLiveResolverTest {
     @Test
     fun parsePlayInfo_throwsReadableErrorOnFailedCode() {
         try {
-            BiliLiveResolver.parsePlayInfo(sample("live/bilibili/play_info_error.json"))
+            BiliLivePlatform.parsePlayInfo(sample("live/bilibili/play_info_error.json"))
             fail("expected LiveException")
         } catch (e: LiveException) {
-            assertTrue(e.reasonRes != 0)
-            assertEquals(-400, e.code)
+            assertEquals(LiveErrorCode.BILI_API, e.code)
+            assertEquals(-400, e.detail)
         }
     }
 
     @Test
     fun parsePlayInfo_throwsReadableErrorOnBrokenJson() {
         try {
-            BiliLiveResolver.parsePlayInfo("<html>risk control</html>")
+            BiliLivePlatform.parsePlayInfo("<html>risk control</html>")
             fail("expected LiveException")
         } catch (e: LiveException) {
-            assertTrue(e.reasonRes != 0)
+            assertEquals(LiveErrorCode.BILI_API, e.code)
         }
     }
 }

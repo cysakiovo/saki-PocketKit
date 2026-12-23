@@ -24,6 +24,12 @@
     <string name="live_error_unsupported">This live link cannot be resolved; pick a registered platform from the list</string>
     <string name="live_error_tier_b">This platform needs sign-in or a private signature; playback is not supported in this version, open the room in a browser</string>
     <string name="live_error_url_invalid">Invalid link, paste a full live room URL</string>
+    <string name="live_error_offline">The streamer is offline</string>
+    <string name="live_error_need_login">This platform requires sign-in to watch</string>
+    <string name="live_error_region_blocked">This live stream is region-restricted and unavailable on your network</string>
+    <string name="live_error_platform_changed">The platform interface changed and cannot be resolved right now</string>
+    <string name="live_error_drm">This live stream is DRM-protected and cannot be played directly</string>
+    <string name="live_error_sign">This platform's play URL requires a signature; direct playback is unavailable</string>
     <string name="live_history_limit">Keeps up to %1$d entries</string>
     <string name="live_hot_hint">Sample rooms only, for testing the resolver flow</string>
     <string name="live_input_hint">Paste a live room link or a direct .m3u8 / .flv URL</string>

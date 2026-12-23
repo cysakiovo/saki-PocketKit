@@ -7,14 +7,15 @@
 
 | 模块 | 内容 |
 |---|---|
-| `:kernel-api` | 共享稳定层：`model`（Platform / VideoInfo / PlayResult / MediaStream 等）、`extract`（Extractor / SourceRef / ExtractException / ExtractHttp）、`bili`（BiliApi / BiliParser / BiliHttp / Wbi 核心）、`kernel.api`（ExtractorKernel / KernelRuntime / KernelApi） |
-| `:kernel` | 全部解析器实现，发布包名 `com.saki.videocut.kernel.impl`；入口 `DownloadKernelImpl : ExtractorKernel`；版本在 `kernel/version.properties` |
+| `:kernel-api` | 共享稳定层：`model`（Platform / VideoInfo / PlayResult / MediaStream 等）、`extract`（Extractor / SourceRef / ExtractException / ExtractHttp）、`bili`（BiliApi / BiliParser / BiliHttp / Wbi 核心）、`live`（LivePlatform / 直播模型 / 错误码 / LiveHttp）、`kernel.api`（ExtractorKernel / KernelRuntime / KernelApi） |
+| `:kernel` | 全部视频解析器 + 直播平台实现（`live/BiliLivePlatform` 等，注册在 `DownloadKernelImpl.livePlatforms`），发布包名 `com.saki.videocut.kernel.impl`；入口 `DownloadKernelImpl : ExtractorKernel`；版本在 `kernel/version.properties` |
 | `:kernel-pack` | 仅把 `:kernel` 打成可独立签名 / 加载的 APK，不带共享 API 与第三方库 |
 | `:app` | 依赖 `:kernel-api` + `:kernel`（内置版，离线兜底）；`app/src/main/java/com/saki/videocut/kernelhost/` 负责更新、校验、加载与回退 |
 
 ## 版本与兼容
 
 - 内核 versionCode / versionName / apiVersion / minAppVersionCode 在 `kernel/version.properties`；`apiVersion` 与 `KernelApi.API_VERSION` 必须相等，`minAppVersionCode` 不能高于 App 的 versionCode。
+- **API 2（阶段 0 直播）**：`ExtractorKernel.livePlatforms` 是新增 ABI；`KernelApi.API_VERSION=2` 且 `kernel/version.properties` 的 `apiVersion=2`，旧 `apiVersion=1` 的更新内核会被拒绝。发布新的签名内核前，App 自带 kernel 仍可直接使用内置直播平台。
 - 更新版本必须高于 max(内置 versionCode, 当前生效 versionCode, 已下载 pending versionCode)。
 - App 升级后，若内置内核 versionCode ≥ 更新内核 versionCode，自动丢弃更新并回退内置。
 
@@ -60,4 +61,4 @@
 
 ## 不在内核里的东西
 
-直播源解析（`live` 包）、B 站扫码 / 字幕 / 评论、下载传输层（OkHttp / HLS / Media3 / 合并）、应用更新本身仍随 App 发布。本期内核不处理签名媒体 URL 过期后的自动重新解析。
+直播界面 / 播放器 / 直播源开关 / 弹幕 / B 站扫码登录 UI、字幕 / 评论、下载传输层（OkHttp / HLS / Media3 / 合并）、应用更新本身仍随 App 发布。直播平台解析（`LivePlatform` 实现）已随内核热更新；本期内核不处理签名媒体 URL 过期后的自动重新解析（由播放页 `onReload` 触发重新取流）。

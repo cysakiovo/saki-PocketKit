@@ -27,6 +27,22 @@ REQUIRED = [
     "com.saki.videocut.bili.BiliParser",
     "com.saki.videocut.bili.BiliHttp",
     "com.saki.videocut.bili.Wbi",
+    "com.saki.videocut.live.LivePlatform",
+    "com.saki.videocut.live.LiveCapability",
+    "com.saki.videocut.live.LiveAuth",
+    "com.saki.videocut.live.LiveErrorCode",
+    "com.saki.videocut.live.LiveException",
+    "com.saki.videocut.live.LiveHttp",
+    "com.saki.videocut.live.LiveHttpKt",
+    "com.saki.videocut.live.LiveModelsKt",
+    "com.saki.videocut.live.LiveCard",
+    "com.saki.videocut.live.LiveRoom",
+    "com.saki.videocut.live.LiveStream",
+    "com.saki.videocut.live.LiveQuality",
+    "com.saki.videocut.live.LiveSession",
+    "com.saki.videocut.live.LivePage",
+    "com.saki.videocut.live.LiveAreaItem",
+    "com.saki.videocut.live.LiveAreaGroup",
 ]
 
 def main():

@@ -25,4 +25,12 @@ class DownloadKernelImplTest {
         assertEquals(20, kernel.specific.size)
         assertEquals(3, kernel.generic.size)
     }
+
+    @Test
+    fun registersLivePlatformsWithDirectLast() {
+        assertEquals(
+            listOf("bilibili", "douyu", "huya", "direct"),
+            kernel.livePlatforms.map { it.key }
+        )
+    }
 }
