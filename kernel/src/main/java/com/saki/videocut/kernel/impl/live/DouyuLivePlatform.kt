@@ -37,6 +37,7 @@ object DouyuLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -94,7 +95,7 @@ object DouyuLivePlatform : LivePlatform {
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
-        val root = LiveHttp.json(LIST_URL + safePage, douyuHeaders())
+        val root = LiveHttp.json(LIST_URL + safePage, auth.headersFor(key, douyuHeaders()))
         return LivePage(parseDouyu(root), true)
     }
 
@@ -161,7 +162,7 @@ object DouyuLivePlatform : LivePlatform {
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
         val url = SEARCH_URL + "?kw=" + encodeUrl(keyword) + "&page=" + safePage + "&pageSize=20"
-        val root = LiveHttp.json(url, douyuSearchHeaders())
+        val root = LiveHttp.json(url, auth.headersFor(key, douyuSearchHeaders()))
         val error = root.fieldInt("error", -1)
         if (error != 0) throw LiveException(LiveErrorCode.SEARCH_BUSY)
         val data = root.fieldObj("data") ?: return LivePage(emptyList(), false)

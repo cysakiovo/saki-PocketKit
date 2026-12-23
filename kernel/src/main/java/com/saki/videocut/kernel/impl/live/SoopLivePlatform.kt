@@ -57,6 +57,7 @@ object SoopLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -211,7 +212,7 @@ object SoopLivePlatform : LivePlatform {
         val url = assign +
             "?return_type=" + encodeUrl(returnType) +
             "&broad_key=" + encodeUrl("${detail.bno}-common-$quality-hls")
-        val root = getJson(url, apiHeaders())
+        val root = getJson(url, auth.headersFor(key, apiHeaders()))
         return root.fieldStr("view_url")
     }
 
@@ -238,7 +239,7 @@ object SoopLivePlatform : LivePlatform {
         val safePage = page.coerceAtLeast(1)
         val url = "$MAIN_LIST_API?selectType=action&selectValue=all&orderType=view_cnt" +
             "&pageNo=$safePage&lang=ko_KR"
-        val root = getJson(url, apiHeaders())
+        val root = getJson(url, auth.headersFor(key, apiHeaders()))
         val list = root.fieldArr("broad") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>()
         for (i in 0 until list.size()) {
@@ -267,7 +268,7 @@ object SoopLivePlatform : LivePlatform {
     override suspend fun areas(auth: LiveAuth): List<LiveAreaGroup> {
         val url = "$SEARCH_API?m=categoryList&szKeyword=&szOrder=view_cnt&nPageNo=1" +
             "&nListCnt=$AREA_PAGE_SIZE&nOffset=0&szPlatform=pc"
-        val root = getJson(url, apiHeaders())
+        val root = getJson(url, auth.headersFor(key, apiHeaders()))
         val data = root.fieldObj("data") ?: throw LiveException(LiveErrorCode.PLAZA_LOAD_FAILED)
         val list = data.fieldArr("list") ?: throw LiveException(LiveErrorCode.PLAZA_LOAD_FAILED)
         val items = ArrayList<LiveAreaItem>()
@@ -286,7 +287,7 @@ object SoopLivePlatform : LivePlatform {
         val safePage = page.coerceAtLeast(1)
         val url = "$SEARCH_API?m=categoryContentsList&szType=live&nPageNo=$safePage" +
             "&nListCnt=$PAGE_SIZE&szPlatform=pc&szOrder=view_cnt_desc&szCateNo=" + encodeUrl(area.id)
-        val root = getJson(url, apiHeaders())
+        val root = getJson(url, auth.headersFor(key, apiHeaders()))
         val data = root.fieldObj("data") ?: return LivePage(emptyList(), false)
         val list = data.fieldArr("list") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>()
@@ -320,7 +321,7 @@ object SoopLivePlatform : LivePlatform {
             "&szType=json&szOrder=score&szKeyword=" + encodeUrl(query) +
             "&nPageNo=$safePage&nListCnt=$SEARCH_PAGE_SIZE&tab=live&location=total_search" +
             "&isHashSearch=0&v=2.0"
-        val root = getJson(url, apiHeaders())
+        val root = getJson(url, auth.headersFor(key, apiHeaders()))
         val list = root.fieldArr("REAL_BROAD") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>()
         for (i in 0 until list.size()) {

@@ -193,6 +193,8 @@ data class UiState(
     val screen: Screen = Screen.Home,
     val input: String = "",
     val sessdata: String = "",
+    /** 各直播平台的 Cookie 登录态（平台 key → Cookie 请求头原文）；B 站仍用 sessdata */
+    val liveCookies: Map<String, String> = emptyMap(),
     val info: VideoInfo? = null,
     val pageIndex: Int = 0,
     val play: PlayResult? = null,

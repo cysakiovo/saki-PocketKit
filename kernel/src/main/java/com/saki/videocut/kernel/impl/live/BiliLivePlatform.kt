@@ -119,9 +119,8 @@ object BiliLivePlatform : LivePlatform {
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
-        val headers = ExtractHttp.headers(referer = LiveHttp.BILI_REFERER)
         val primary = try {
-            Result.success(parseBiliList(LiveHttp.json(LIST_URL + safePage, headers)))
+            Result.success(parseBiliList(biliAuthedJson(LIST_URL + safePage, auth)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -133,7 +132,9 @@ object BiliLivePlatform : LivePlatform {
         // 主接口被风控（-352）或返回空：退到推荐位接口，字段兼容
         val fallback = try {
             Result.success(
-                parseBiliRecommend(LiveHttp.json(RECOMMEND_URL + safePage + "&page_size=" + PAGE_SIZE, headers))
+                parseBiliRecommend(
+                    biliAuthedJson(RECOMMEND_URL + safePage + "&page_size=" + PAGE_SIZE, auth)
+                )
             )
         } catch (e: CancellationException) {
             throw e
@@ -145,6 +146,16 @@ object BiliLivePlatform : LivePlatform {
         val error = primary.exceptionOrNull() ?: fallback.exceptionOrNull()
         if (error is LiveException) throw error
         throw LiveException(LiveErrorCode.PLAZA_LOAD_FAILED, cause = error)
+    }
+
+    /**
+     * 带 SESSDATA 的 B 站公开列表请求：登录后主接口为空时会落到 get_user_recommend，
+     * 对应用户自己的推荐位；SESSDATA 仍只经 BiliHttp 的 host 白名单与 https-only 拦截器。
+     */
+    private suspend fun biliAuthedJson(url: String, auth: LiveAuth): JsonObject {
+        val headers = ExtractHttp.headers(referer = LiveHttp.BILI_REFERER)
+        val text = BiliHttp.getJson(listOf(url), headers, auth.sessdataOrNull)
+        return JsonParser.parseString(text).asJsonObject
     }
 
     private fun parseBiliList(root: JsonObject): List<LiveCard> {

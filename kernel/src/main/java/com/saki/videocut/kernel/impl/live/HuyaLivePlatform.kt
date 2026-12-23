@@ -39,6 +39,7 @@ object HuyaLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -87,7 +88,7 @@ object HuyaLivePlatform : LivePlatform {
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
-        val root = LiveHttp.json(LIST_URL + "&page=" + safePage, liveHeaders())
+        val root = LiveHttp.json(LIST_URL + "&page=" + safePage, auth.headersFor(key, liveHeaders()))
         return LivePage(parseHuya(root), true)
     }
 
@@ -140,7 +141,7 @@ object HuyaLivePlatform : LivePlatform {
 
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
         // 虎牙没有公开 JSON 搜索接口，走 SSR 页面解析；page 参数无效，只取第一页
-        val html = ExtractHttp.getText(SEARCH_URL + encodeUrl(keyword), liveHeaders())
+        val html = ExtractHttp.getText(SEARCH_URL + encodeUrl(keyword), auth.headersFor(key, liveHeaders()))
         val chunks = html.split("class=\"game-live-item\"")
         val cards = ArrayList<LiveCard>(chunks.size)
         val seen = HashSet<String>()

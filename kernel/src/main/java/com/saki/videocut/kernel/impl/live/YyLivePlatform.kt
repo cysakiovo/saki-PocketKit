@@ -55,6 +55,7 @@ object YyLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
     )
@@ -470,7 +471,7 @@ object YyLivePlatform : LivePlatform {
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
         val url = "$API_MORE_PAGE?page=$safePage&pageSize=$PAGE_SIZE&biz=other&subBiz=idx&moduleId=-1"
-        val root = LiveHttp.json(url, getHeaders())
+        val root = LiveHttp.json(url, auth.headersFor(key, getHeaders()))
         val list = root.fieldObj("data")?.fieldArr("data") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>(list.size())
         for (i in 0 until list.size()) {
@@ -498,7 +499,7 @@ object YyLivePlatform : LivePlatform {
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
         val url = "$API_SEARCH?q=${encodeUrl(keyword)}&t=120&n=$safePage"
-        val root = LiveHttp.json(url, getHeaders())
+        val root = LiveHttp.json(url, auth.headersFor(key, getHeaders()))
         val docs = root.fieldObj("data")
             ?.fieldObj("searchResult")
             ?.fieldObj("response")

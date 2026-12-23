@@ -70,7 +70,7 @@ fun LiveModeHost(env: ModeEnv) {
     var playing by remember { mutableStateOf<LiveSession?>(null) }
     var playingIndex by remember { mutableIntStateOf(0) }
     // 直播取流只把既有 SESSDATA 交给 B 站解析器（平台实现内部再限定域名 / https）；其它平台不用。
-    val liveAuth = LiveAuth(env.state.sessdata)
+    val liveAuth = LiveAuth(sessdata = env.state.sessdata, cookies = env.state.liveCookies)
     // C-egg: EggScene.LIVE_MODE_ENTER —— 进入直播模式时的一次性提示，4 秒后自动消失
     var eggEnterHint by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {

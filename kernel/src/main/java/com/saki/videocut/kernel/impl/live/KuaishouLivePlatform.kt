@@ -53,6 +53,7 @@ object KuaishouLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -409,7 +410,7 @@ object KuaishouLivePlatform : LivePlatform {
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         // 参考 home/list 不接收 page，只返回一页；hasMore 固定 false。
-        val root = LiveHttp.json(HOME_LIST_URL, roomHeaders(null))
+        val root = LiveHttp.json(HOME_LIST_URL, roomHeaders(auth.cookieFor(key)))
         val groups = root.fieldObj("data")?.fieldArr("list") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>()
         for (i in 0 until groups.size()) {
@@ -511,7 +512,7 @@ object KuaishouLivePlatform : LivePlatform {
         val encoded = encodeUrl(keyword)
         val url = "$SEARCH_AUTHOR_URL?keyword=$encoded&page=$safePage&lssid="
         // 参考 searchRooms：Author 搜索公开，Referer 带搜索页。
-        val headers = roomHeaders(null) + ("Referer" to "$HOME_URL/search?keyword=$encoded")
+        val headers = roomHeaders(auth.cookieFor(key)) + ("Referer" to "$HOME_URL/search?keyword=$encoded")
         val root = LiveHttp.json(url, headers)
         val list = root.fieldObj("data")?.fieldArr("list") ?: return LivePage(emptyList(), false)
         val cards = ArrayList<LiveCard>(list.size())

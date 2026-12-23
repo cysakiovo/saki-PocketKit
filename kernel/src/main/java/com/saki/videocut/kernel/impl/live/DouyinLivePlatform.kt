@@ -65,6 +65,7 @@ object DouyinLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -290,7 +291,7 @@ object DouyinLivePlatform : LivePlatform {
         val url = API_FEED +
             "?aid=6383&app_name=douyin_web&need_map=1&is_draw=1&inner_from_drawer=0" +
             "&enter_source=web_homepage_hot_web_live_card&source_key=web_homepage_hot_web_live_card"
-        val root = apiJson(url, liveHeaders(anonCookie()))
+        val root = apiJson(url, liveHeaders(accountCookie(auth)))
         return LivePage(parseFeed(root), false)
     }
 
@@ -348,7 +349,7 @@ object DouyinLivePlatform : LivePlatform {
     }
 
     override suspend fun areas(auth: LiveAuth): List<LiveAreaGroup> {
-        val cookie = anonCookie()
+        val cookie = accountCookie(auth)
         val html = try {
             ExtractHttp.getText(HOME_URL + "?from_nav=1", htmlHeaders(cookie))
         } catch (e: CancellationException) {
@@ -431,7 +432,7 @@ object DouyinLivePlatform : LivePlatform {
     override suspend fun areaRooms(area: LiveAreaItem, page: Int, auth: LiveAuth): LivePage {
         val (partition, partitionType) = parseAreaId(area) ?: throw LiveException(LiveErrorCode.SEARCH_GENERIC)
         val safePage = page.coerceAtLeast(1)
-        val root = fetchPartitionRooms(partition, partitionType, safePage, PAGE_SIZE, anonCookie())
+        val root = fetchPartitionRooms(partition, partitionType, safePage, PAGE_SIZE, accountCookie(auth))
         val cards = parsePartitionCards(root)
         return LivePage(cards, cards.size >= PAGE_SIZE)
     }
@@ -444,7 +445,7 @@ object DouyinLivePlatform : LivePlatform {
         val kw = keyword.trim()
         if (kw.isEmpty()) return LivePage(emptyList(), false)
         val safePage = page.coerceAtLeast(1)
-        val cookie = anonCookie()
+        val cookie = accountCookie(auth)
         val url = API_PARTITION_SEARCH + "?keyword=" + encodeUrl(kw) + "&aid=6383"
         val root = apiJson(url, searchHeaders(kw, cookie))
         val results = root.fieldObj("data")?.fieldArr("SearchResult") ?: return LivePage(emptyList(), false)
@@ -939,6 +940,10 @@ object DouyinLivePlatform : LivePlatform {
     }
 
     /* ------------------------------------------------------------ 请求头与 JSON 工具 */
+
+    /** 有账号 Cookie 时优先用它，否则退回匿名 ttwid。 */
+    private suspend fun accountCookie(auth: LiveAuth): String =
+        auth.cookieFor(key) ?: anonCookie()
 
     private fun liveHeaders(cookie: String): Map<String, String> {
         val headers = LinkedHashMap<String, String>()

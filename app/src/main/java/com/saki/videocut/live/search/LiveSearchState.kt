@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.saki.videocut.R
+import com.saki.videocut.live.LiveAuth
 import com.saki.videocut.live.LiveCard
 import com.saki.videocut.live.LiveException
 import com.saki.videocut.live.reasonRes
@@ -23,7 +24,11 @@ import kotlinx.coroutines.launch
  * 「加载更多」不在 LaunchedEffect 里，所以由 [moreJob] 自己防重入。
  */
 @Stable
-class LiveSearchState(private val scope: CoroutineScope) {
+class LiveSearchState(
+    private val scope: CoroutineScope,
+    /** 当前账号凭据；登录后重建本对象，换账号即换推荐 / 搜索结果。 */
+    private val auth: LiveAuth = LiveAuth.NONE
+) {
 
     var query by mutableStateOf("")
         private set
@@ -188,7 +193,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
             areaLoading = true
             areaFailed = false
             try {
-                areaGroups = LiveSearchApi.loadAreas(key)
+                areaGroups = LiveSearchApi.loadAreas(key, auth)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -220,7 +225,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
         endReached = false
         errorRes = 0
         try {
-            val result = LiveSearchApi.search(platform, wanted, 1)
+            val result = LiveSearchApi.search(platform, wanted, 1, auth)
             cards = result.cards
             endReached = !result.hasMore
             page = 2
@@ -246,7 +251,7 @@ class LiveSearchState(private val scope: CoroutineScope) {
         moreJob = scope.launch {
             loadingMore = true
             try {
-                val result = LiveSearchApi.search(key, wanted, next)
+                val result = LiveSearchApi.search(key, wanted, next, auth)
                 if (key != platformKey || target() != wanted) return@launch
                 val merged = LinkedHashMap<String, LiveCard>()
                 cards.forEach { merged[it.roomId + "@" + it.platform] = it }

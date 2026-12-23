@@ -414,8 +414,10 @@ object LiveSourceRegistry {
     )
 
     /**
-     * 切换菜单默认只展示「常用平台」：国内主流 + 海外在国内有热度的平台。
-     * 其余平台仍在「管理直播源」里可开关；打开「显示全部平台」也能在切换菜单里看到。
+     * 切换菜单默认只展示「常用且可发现」的平台：
+     * 站内能播 + 同时有推荐列表与关键词搜索。只有播放能力（TikTok / 小红书）、
+     * 没有搜索（AcFun）或只能跳浏览器（B 档）的源默认收起，仍可在「管理直播源」里启用，
+     * 或打开「显示全部平台」后选择。
      */
     private val FEATURED_KEYS: Set<String> = setOf(
         LiveHttp.PLATFORM_BILIBILI,
@@ -425,16 +427,14 @@ object LiveSourceRegistry {
         LiveHttp.PLATFORM_KUAISHOU,
         LiveHttp.PLATFORM_YY,
         LiveHttp.PLATFORM_NETEASECC,
-        LiveHttp.PLATFORM_ACFUN,
         LiveHttp.PLATFORM_TWITCH,
-        LiveHttp.PLATFORM_YOUTUBE,
-        LiveHttp.PLATFORM_TIKTOK,
-        LiveHttp.PLATFORM_KICK,
         LiveHttp.PLATFORM_SOOP,
+        LiveHttp.PLATFORM_YOUTUBE,
+        LiveHttp.PLATFORM_KICK,
         LiveHttp.PLATFORM_CHZZK
     )
 
-    /** 是否是切换菜单默认展示的常用平台。 */
+    /** 是否是切换菜单默认展示的常用平台。源码仍保留，只是不默认展示。 */
     fun isFeatured(key: String): Boolean = key in FEATURED_KEYS
 
     /** 全部内置源（含已停用的），直播源管理面板用 */

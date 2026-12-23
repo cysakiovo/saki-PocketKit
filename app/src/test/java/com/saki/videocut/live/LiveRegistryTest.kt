@@ -85,9 +85,8 @@ class LiveRegistryTest {
             listOf(
                 LiveHttp.PLATFORM_BILIBILI, LiveHttp.PLATFORM_DOUYU, LiveHttp.PLATFORM_HUYA,
                 LiveHttp.PLATFORM_DOUYIN, LiveHttp.PLATFORM_KUAISHOU, LiveHttp.PLATFORM_YY,
-                LiveHttp.PLATFORM_NETEASECC, LiveHttp.PLATFORM_ACFUN, LiveHttp.PLATFORM_TWITCH,
-                LiveHttp.PLATFORM_SOOP, LiveHttp.PLATFORM_YOUTUBE, LiveHttp.PLATFORM_TIKTOK,
-                LiveHttp.PLATFORM_KICK, LiveHttp.PLATFORM_CHZZK
+                LiveHttp.PLATFORM_NETEASECC, LiveHttp.PLATFORM_TWITCH, LiveHttp.PLATFORM_SOOP,
+                LiveHttp.PLATFORM_YOUTUBE, LiveHttp.PLATFORM_KICK, LiveHttp.PLATFORM_CHZZK
             ),
             featured
         )
@@ -95,10 +94,15 @@ class LiveRegistryTest {
 
     @Test
     fun platformCapabilities_drivePlazaEntries() {
-        // 32 个 A 档中 TikTok / YouTube Live / 小红书只支持 PLAY，不应显示列表或搜索入口
+        // 32 个 A 档中 TikTok / 小红书只支持 PLAY，不应显示列表或搜索入口
         assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_TIKTOK))
-        assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_YOUTUBE))
         assertFalse(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_XIAOHONGSHU))
+        assertTrue(LiveCatalog.supportsRecommend(LiveHttp.PLATFORM_YOUTUBE))
+        assertTrue(LiveSearchApi.supports(LiveHttp.PLATFORM_YOUTUBE))
+        assertFalse(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_YOUTUBE))
+        assertFalse(LiveSourceRegistry.isFeatured(LiveHttp.PLATFORM_ACFUN))
+        assertFalse(LiveSourceRegistry.isFeatured(LiveHttp.PLATFORM_TIKTOK))
+        assertFalse(LiveSourceRegistry.isFeatured(LiveHttp.PLATFORM_XIAOHONGSHU))
         assertFalse(LiveSearchApi.supports(LiveHttp.PLATFORM_TIKTOK))
         assertFalse(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_TIKTOK))
         assertFalse(LiveSearchApi.supportsAreas(LiveHttp.PLATFORM_YY))

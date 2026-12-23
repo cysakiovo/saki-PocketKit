@@ -20,23 +20,28 @@ object LiveSearchApi {
     fun supportsAreas(platform: String): Boolean =
         LiveRegistry.platformFor(platform)?.capabilities?.contains(LiveCapability.AREA) == true
 
-    suspend fun loadAreas(platform: String): List<LiveAreaGroup> {
+    suspend fun loadAreas(platform: String, auth: LiveAuth = LiveAuth.NONE): List<LiveAreaGroup> {
         val impl = LiveRegistry.platformFor(platform) ?: throw LiveException(LiveErrorCode.SEARCH_UNSUPPORTED)
         if (LiveCapability.AREA !in impl.capabilities) throw LiveException(LiveErrorCode.SEARCH_UNSUPPORTED)
-        return impl.areas(LiveAuth.NONE)
+        return impl.areas(auth)
     }
 
-    suspend fun search(platform: String, target: LiveSearchTarget, page: Int): LiveSearchPage {
+    suspend fun search(
+        platform: String,
+        target: LiveSearchTarget,
+        page: Int,
+        auth: LiveAuth = LiveAuth.NONE
+    ): LiveSearchPage {
         val impl = LiveRegistry.platformFor(platform) ?: throw LiveException(LiveErrorCode.SEARCH_UNSUPPORTED)
         val safePage = page.coerceAtLeast(1)
         return when (target) {
             is LiveSearchTarget.Keyword -> {
                 if (LiveCapability.SEARCH !in impl.capabilities) throw LiveException(LiveErrorCode.SEARCH_UNSUPPORTED)
-                impl.search(target.keyword, safePage, LiveAuth.NONE)
+                impl.search(target.keyword, safePage, auth)
             }
             is LiveSearchTarget.Area -> {
                 if (LiveCapability.AREA !in impl.capabilities) throw LiveException(LiveErrorCode.SEARCH_UNSUPPORTED)
-                impl.areaRooms(target.item, safePage, LiveAuth.NONE)
+                impl.areaRooms(target.item, safePage, auth)
             }
         }
     }

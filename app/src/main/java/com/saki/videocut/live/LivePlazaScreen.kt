@@ -147,7 +147,7 @@ private fun LivePlazaContent(
 
     // 站内搜索：只对当前选中的 A 档源生效；B 档平台不发请求，只提示不支持。
     // searchTarget 由输入框文本和已选分区共同决定，二者任一变化都会让下面的 effect 重跑。
-    val search = remember(scope) { LiveSearchState(scope) }
+    val search = remember(scope, auth) { LiveSearchState(scope, auth) }
     val searchTarget = search.target()
 
     // 必须先同步平台，否则换源后的第一次检索还会带着旧平台的过滤条件
@@ -174,7 +174,7 @@ private fun LivePlazaContent(
     }
 
     // 首屏 / 换平台 / 重试：都回到第一页
-    LaunchedEffect(platformKey, refreshToken) {
+    LaunchedEffect(platformKey, refreshToken, auth) {
         cards = emptyList()
         nextPage = 2
         failed = false
@@ -185,7 +185,7 @@ private fun LivePlazaContent(
             return@LaunchedEffect
         }
         loading = true
-        val result = fetchPage(platformKey, 1)
+        val result = fetchPage(platformKey, 1, auth)
         loading = false
         result.fold(
             onSuccess = { list ->
@@ -204,7 +204,7 @@ private fun LivePlazaContent(
         val target = platformKey
         loading = true
         scope.launch {
-            val result = fetchPage(target, page)
+            val result = fetchPage(target, page, auth)
             loading = false
             result.fold(
                 onSuccess = { list ->
@@ -1056,8 +1056,12 @@ private fun TierBNotice(source: LiveSource, onOpenBrowser: () -> Unit) {
 
 /* ---------------------------------------------------------------- 数据 */
 
-private suspend fun fetchPage(platform: String, page: Int): Result<List<LiveCard>> = try {
-    Result.success(LiveCatalog.load(platform, page))
+private suspend fun fetchPage(
+    platform: String,
+    page: Int,
+    auth: LiveAuth
+): Result<List<LiveCard>> = try {
+    Result.success(LiveCatalog.load(platform, page, auth))
 } catch (e: CancellationException) {
     throw e
 } catch (e: Throwable) {

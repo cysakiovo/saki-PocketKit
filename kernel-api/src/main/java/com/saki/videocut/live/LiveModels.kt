@@ -12,11 +12,32 @@ enum class LiveCapability {
 /**
  * 一次直播请求的登录凭据。
  *
- * 目前只承载 B 站 SESSDATA（由既有扫码登录写入 App 状态）；只允许 B 站解析器使用，
- * 只通过 BiliHttp 的 host 白名单与 https-only 拦截器发送，绝不打印。
+ * - [sessdata]：B 站 SESSDATA（扫码登录 / 手动录入），只交给 BiliHttp 的 host 白名单拦截器；
+ * - [cookies]：其它平台的 Cookie 请求头原文，按平台 key 存放，由各平台实现只发往自己的域名。
+ *
+ * 两类凭据都只存本机，不打印、不写日志。平台实现必须在发出前避免换行注入，
+ * 且不得把某个平台的 Cookie 发到别的域名。
  */
-data class LiveAuth(val sessdata: String? = null) {
+data class LiveAuth(
+    val sessdata: String? = null,
+    val cookies: Map<String, String> = emptyMap()
+) {
     val sessdataOrNull: String? get() = sessdata?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** 某平台的 Cookie 原文；空值 / 含控制字符时返回 null，避免请求头注入。 */
+    fun cookieFor(platform: String): String? {
+        val raw = cookies[platform]?.trim() ?: return null
+        if (raw.isEmpty() || raw.length > 16384) return null
+        if (raw.any { it == '\r' || it == '\n' || it.code < 0x20 || it.code > 0x7e }) return null
+        return raw
+    }
+
+    /** 把该平台的 Cookie 合并进请求头；已有 Cookie 时以调用方为准，不覆盖。 */
+    fun headersFor(platform: String, headers: Map<String, String>): Map<String, String> {
+        val cookie = cookieFor(platform) ?: return headers
+        if (headers.keys.any { it.equals("Cookie", ignoreCase = true) }) return headers
+        return headers + ("Cookie" to cookie)
+    }
 
     companion object {
         val NONE = LiveAuth()

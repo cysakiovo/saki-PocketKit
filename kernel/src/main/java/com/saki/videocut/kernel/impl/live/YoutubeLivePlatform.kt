@@ -7,9 +7,11 @@ import com.google.gson.JsonParser
 import com.saki.videocut.extract.ExtractHttp
 import com.saki.videocut.live.LiveAuth
 import com.saki.videocut.live.LiveCapability
+import com.saki.videocut.live.LiveCard
 import com.saki.videocut.live.LiveErrorCode
 import com.saki.videocut.live.LiveException
 import com.saki.videocut.live.LiveHttp
+import com.saki.videocut.live.LivePage
 import com.saki.videocut.live.LivePlatform
 import com.saki.videocut.live.LiveQuality
 import com.saki.videocut.live.LiveRoom
@@ -20,6 +22,7 @@ import com.saki.videocut.live.fieldObj
 import com.saki.videocut.live.fieldStr
 import com.saki.videocut.live.objAt
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 
@@ -37,13 +40,25 @@ import kotlinx.coroutines.CancellationException
  * - 线路来自 streamingData：hlsManifestUrl（再展开 master 变体）、formats[]、dashManifestUrl。
  *   需要登录/年龄验证/私有视频（LOGIN_REQUIRED、AGE_CHECK_REQUIRED、isPrivate、reason 含
  *   sign in/private）一律标 NEED_LOGIN，不绕过；已结束的直播返回离线房间。
- * 只支持 URL / 视频 ID / 频道 URL 定位，参考实现没有关键词搜索与推荐接口，因此能力只声明 PLAY。
+ * 推荐与搜索（2026-12-24 新增）：
+ * - 推荐：抓 https://www.youtube.com/live 的 ytInitialData，取「Live Now」货架里真正的直播条目
+ *   （没有 upcomingEventData / 发布时间 / 时长的小时级条目）；该页没有续页令牌，只返回第一页。
+ * - 搜索：抓 https://www.youtube.com/results?search_query=<词>&sp=EgJAAQ%3D%3D 的直播筛选结果，
+ *   只保留带 BADGE_STYLE_TYPE_LIVE_NOW 的条目；续页用初始页里的 continuationCommand.token
+ *   走 youtubei/v1/search，令牌按关键词缓存在内存里。
+ * - 带 Cookie 时页头和 youtubei 请求都会带登录态，推荐 / 搜索按账号结果返回；Cookie 只发往
+ *   youtube.com，不进入媒体地址请求头。
  */
 object YoutubeLivePlatform : LivePlatform {
 
     override val key: String = LiveHttp.PLATFORM_YOUTUBE
 
-    override val capabilities: Set<LiveCapability> = setOf(LiveCapability.PLAY)
+    override val capabilities: Set<LiveCapability> = setOf(
+        LiveCapability.RECOMMEND,
+        LiveCapability.SEARCH,
+        LiveCapability.PLAY,
+        LiveCapability.LOGIN
+    )
 
     private const val ORIGIN = "https://www.youtube.com"
     private const val FALLBACK_API_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
@@ -52,6 +67,8 @@ object YoutubeLivePlatform : LivePlatform {
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
     private const val RESPONSE_LIMIT = 16 * 1024 * 1024
     private const val MANIFEST_LIMIT = 4 * 1024 * 1024
+    private const val LIVE_SEARCH_FILTER = "EgJAAQ%3D%3D"
+    private const val SEARCH_SESSION_TTL_MS = 30 * 60 * 1000L
 
     private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
     private val HANDLE_RE = Regex("^[A-Za-z0-9_.-]{3,30}$")
@@ -68,8 +85,20 @@ object YoutubeLivePlatform : LivePlatform {
         RegexOption.IGNORE_CASE
     )
     private val API_KEY_RE = Regex("\"INNERTUBE_API_KEY\"\\s*:\\s*\"([^\"]+)\"")
+    private val CLIENT_VERSION_RE = Regex("\"INNERTUBE_CLIENT_VERSION\"\\s*:\\s*\"([^\"]+)\"")
 
     private enum class State { LIVE, OFFLINE, RESTRICTED, UNKNOWN }
+
+    /** 搜索续页：youtubei 需要初始页的 API key、WEB 客户端版本和下一段 token。 */
+    private data class SearchSession(
+        val page: Int,
+        val token: String,
+        val apiKey: String,
+        val clientVersion: String,
+        val createdAt: Long
+    )
+
+    private val searchSessions = ConcurrentHashMap<String, SearchSession>()
 
     private sealed interface Ref {
         data class Video(val id: String) : Ref
@@ -107,14 +136,14 @@ object YoutubeLivePlatform : LivePlatform {
         ExtractHttp.hostMatches(LiveHttp.asUrl(url), "youtu.be", "youtube.com", "youtube-nocookie.com")
 
     override suspend fun room(url: String, auth: LiveAuth): LiveRoom {
-        val videoId = resolveVideoId(url)
-        val info = fetchPlayer(videoId, includeMedia = false)
+        val videoId = resolveVideoId(url, auth)
+        val info = fetchPlayer(videoId, includeMedia = false, auth = auth)
         return toRoom(info, emptyList())
     }
 
     override suspend fun loadSession(url: String, auth: LiveAuth): LiveSession {
-        val videoId = resolveVideoId(url)
-        val info = fetchPlayer(videoId, includeMedia = true)
+        val videoId = resolveVideoId(url, auth)
+        val info = fetchPlayer(videoId, includeMedia = true, auth = auth)
         val labels = info.streams.map { it.label }.distinct()
         val room = toRoom(info, labels)
         val streams = toLiveStreams(info)
@@ -126,6 +155,226 @@ object YoutubeLivePlatform : LivePlatform {
         }
         return LiveSession(room, streams, note)
     }
+
+    /* ------------------------------------------------------------ 推荐 / 搜索 */
+
+    override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
+        if (page > 1) return LivePage(emptyList(), false)
+        val html = getText(
+            "$ORIGIN/live?hl=en&gl=US",
+            pageHeaders("", auth)
+        )
+        val data = embeddedObject(html, "ytInitialData")
+        val cards = collectVideoRenderers(data) { renderer -> isLiveNow(renderer) }
+        return LivePage(cards, false)
+    }
+
+    override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
+        val query = keyword.trim()
+        if (query.isEmpty()) return LivePage(emptyList(), false)
+        val safePage = page.coerceAtLeast(1)
+        if (query.length > 512) return LivePage(emptyList(), false)
+        if (safePage == 1) {
+            val result = fetchSearchPage(query, auth)
+            val token = findContinuationToken(result.data.first)
+            if (token != null) {
+                rememberSearchSession(
+                    query,
+                    SearchSession(
+                        page = 2,
+                        token = token,
+                        apiKey = result.data.second,
+                        clientVersion = result.clientVersion,
+                        createdAt = System.currentTimeMillis()
+                    )
+                )
+            } else {
+                searchSessions.remove(query)
+            }
+            return LivePage(result.cards, token != null)
+        }
+        val session = searchSessions[query] ?: return LivePage(emptyList(), false)
+        if (session.page != safePage) return LivePage(emptyList(), false)
+        if (System.currentTimeMillis() - session.createdAt > SEARCH_SESSION_TTL_MS) {
+            searchSessions.remove(query)
+            return LivePage(emptyList(), false)
+        }
+        val data = fetchSearchContinuation(query, session, auth)
+        val next = findContinuationToken(data)
+        if (next != null) {
+            rememberSearchSession(
+                query,
+                session.copy(
+                    page = safePage + 1,
+                    token = next,
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        } else {
+            searchSessions.remove(query)
+        }
+        val cards = collectVideoRenderers(data) { renderer -> isLiveNowForSearch(renderer) }
+        return LivePage(cards, next != null)
+    }
+
+    private data class SearchPage(
+        val data: Pair<JsonObject, String>,
+        val clientVersion: String,
+        val cards: List<LiveCard>
+    )
+
+    private suspend fun fetchSearchPage(query: String, auth: LiveAuth): SearchPage {
+        val html = getText(
+            "$ORIGIN/results?search_query=" + encodeUrl(query) +
+                "&sp=" + LIVE_SEARCH_FILTER + "&hl=en&gl=US",
+            pageHeaders("", auth)
+        )
+        val data = embeddedObject(html, "ytInitialData")
+        val apiKey = API_KEY_RE.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: FALLBACK_API_KEY
+        val clientVersion = CLIENT_VERSION_RE.find(html)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+            ?: "2.20240101.00.00"
+        return SearchPage(
+            data = data to apiKey,
+            clientVersion = clientVersion,
+            cards = collectVideoRenderers(data) { renderer -> isLiveNowForSearch(renderer) }
+        )
+    }
+
+    private suspend fun fetchSearchContinuation(
+        query: String,
+        session: SearchSession,
+        auth: LiveAuth
+    ): JsonObject {
+        val root = JsonObject().apply {
+            add("context", webContext(session.clientVersion))
+            addProperty("continuation", session.token)
+        }
+        val headers = pageHeaders("", auth) + mapOf(
+            "Accept" to "application/json",
+            "Origin" to ORIGIN,
+            "X-Youtube-Client-Name" to "1",
+            "X-Youtube-Client-Version" to session.clientVersion
+        )
+        return postJson(
+            "$ORIGIN/youtubei/v1/search?key=" + encodeUrl(session.apiKey),
+            root.toString(),
+            headers
+        )
+    }
+
+    private fun webContext(clientVersion: String): JsonObject = JsonObject().apply {
+        add("client", JsonObject().apply {
+            addProperty("clientName", "WEB")
+            addProperty("clientVersion", clientVersion)
+            addProperty("hl", "en")
+            addProperty("gl", "US")
+        })
+        add("user", JsonObject().apply { addProperty("lockedSafetyMode", false) })
+    }
+
+    private fun rememberSearchSession(query: String, session: SearchSession) {
+        val now = System.currentTimeMillis()
+        if (searchSessions.size > 12) {
+            searchSessions.entries.removeIf { now - it.value.createdAt > SEARCH_SESSION_TTL_MS }
+            if (searchSessions.size > 24) searchSessions.clear()
+        }
+        searchSessions[query] = session
+    }
+
+    private fun findContinuationToken(root: JsonObject): String? {
+        var visited = 0
+        fun walk(value: com.google.gson.JsonElement?): String? {
+            if (value == null) return null
+            if (++visited > 250000) return null
+            if (value.isJsonArray) {
+                for (item in value.asJsonArray) {
+                    walk(item)?.let { return it }
+                }
+            } else if (value.isJsonObject) {
+                val obj = value.asJsonObject
+                val token = obj.fieldObj("continuationCommand")?.fieldStr("token")
+                if (!token.isNullOrBlank()) return token
+                for ((_, child) in obj.entrySet()) {
+                    walk(child)?.let { return it }
+                }
+            }
+            return null
+        }
+        return walk(root)
+    }
+
+    /** 深度优先收集 videoRenderer，按 [filter] 留下直播条目并按视频 id 去重。 */
+    private fun collectVideoRenderers(
+        root: JsonObject,
+        filter: (JsonObject) -> Boolean
+    ): List<LiveCard> {
+        val cards = LinkedHashMap<String, LiveCard>()
+        var visited = 0
+        fun walk(value: com.google.gson.JsonElement?) {
+            if (value == null) return
+            if (++visited > 250000) return
+            if (value.isJsonArray) {
+                for (item in value.asJsonArray) walk(item)
+            } else if (value.isJsonObject) {
+                val obj = value.asJsonObject
+                val renderer = obj.fieldObj("videoRenderer")
+                if (renderer != null) {
+                    if (filter(renderer)) {
+                        cardOf(renderer)?.let { cards[it.roomId] = it }
+                    }
+                    return
+                }
+                for ((_, child) in obj.entrySet()) walk(child)
+            }
+        }
+        walk(root)
+        return cards.values.toList()
+    }
+
+    private fun cardOf(renderer: JsonObject): LiveCard? {
+        val id = normalizeVideoId(renderer.fieldStr("videoId")) ?: return null
+        val title = runsText(renderer.get("title")).trim().ifEmpty { id }
+        val author = runsText(renderer.get("ownerText"))
+            .ifEmpty { runsText(renderer.get("longBylineText")) }
+            .ifEmpty { runsText(renderer.get("shortBylineText")) }
+            .trim()
+        return LiveCard(
+            platform = key,
+            roomId = id,
+            title = title,
+            anchor = author,
+            sourceUrl = "$ORIGIN/live/$id",
+            coverUrl = thumbnailFrom(renderer.get("thumbnail")),
+            viewers = parseViewers(renderer.get("viewCountText")),
+            area = null
+        )
+    }
+
+    private fun parseViewers(value: com.google.gson.JsonElement?): Long? {
+        val raw = runsText(value)
+        val digits = raw.filter { it.isDigit() }
+        if (digits.isEmpty()) return null
+        return digits.toLongOrNull()?.takeIf { it >= 0 }
+    }
+
+    /** /live 页：没有预约、没有发布时间、没有时长的 videoRenderer 才是正在直播。 */
+    private fun isLiveNow(renderer: JsonObject): Boolean =
+        !renderer.has("upcomingEventData") &&
+            !renderer.has("publishedTimeText") &&
+            !renderer.has("lengthText") &&
+            !renderer.fieldStr("videoId").isNullOrBlank()
+
+    /** 搜索页：只认 LIVE_NOW 徽标，避免把普通视频当成直播。 */
+    private fun hasLiveBadge(renderer: JsonObject): Boolean {
+        val badges = renderer.fieldArr("badges") ?: return false
+        for (index in 0 until badges.size()) {
+            val badge = badges.objAt(index)?.fieldObj("metadataBadgeRenderer") ?: continue
+            if (badge.fieldStr("style") == "BADGE_STYLE_TYPE_LIVE_NOW") return true
+        }
+        return false
+    }
+
+    private fun isLiveNowForSearch(renderer: JsonObject): Boolean = hasLiveBadge(renderer)
 
     override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> {
         if (!room.isLiving) return emptyList()
@@ -141,7 +390,7 @@ object YoutubeLivePlatform : LivePlatform {
         auth: LiveAuth
     ): List<LiveStream> {
         if (!room.isLiving) return emptyList()
-        val info = fetchPlayer(room.roomId, includeMedia = true)
+        val info = fetchPlayer(room.roomId, includeMedia = true, auth = auth)
         if (info.state != State.LIVE) return emptyList()
         val all = toLiveStreams(info)
         if (quality.isAll) return all
@@ -175,11 +424,11 @@ object YoutubeLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 定位视频 */
 
-    private suspend fun resolveVideoId(url: String): String {
+    private suspend fun resolveVideoId(url: String, auth: LiveAuth): String {
         val ref = parseOrReference(url) ?: throw LiveException(LiveErrorCode.URL_INVALID)
         return when (ref) {
             is Ref.Video -> ref.id
-            is Ref.Channel -> resolveChannel(ref)
+            is Ref.Channel -> resolveChannel(ref, auth)
         }
     }
 
@@ -237,7 +486,7 @@ object YoutubeLivePlatform : LivePlatform {
         return null
     }
 
-    private suspend fun resolveChannel(ref: Ref.Channel): String {
+    private suspend fun resolveChannel(ref: Ref.Channel, auth: LiveAuth): String {
         val base = "$ORIGIN/${ref.path}"
         val candidates = LinkedHashSet<String>()
         candidates.add(base)
@@ -245,10 +494,10 @@ object YoutubeLivePlatform : LivePlatform {
         var lastError: LiveException? = null
         for (candidate in candidates) {
             try {
-                val finalUrl = ExtractHttp.expand(candidate, pageHeaders(""))
+                val finalUrl = ExtractHttp.expand(candidate, pageHeaders("", auth))
                 val finalRef = parseRef(finalUrl)
                 if (finalRef is Ref.Video) return finalRef.id
-                val body = getText(finalUrl, pageHeaders(""))
+                val body = getText(finalUrl, pageHeaders("", auth))
                 videoIdFromPage(body)?.let { return it }
             } catch (e: CancellationException) {
                 throw e
@@ -277,16 +526,20 @@ object YoutubeLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 播放器接口 */
 
-    private suspend fun fetchPlayer(videoId: String, includeMedia: Boolean): Info {
+    private suspend fun fetchPlayer(
+        videoId: String,
+        includeMedia: Boolean,
+        auth: LiveAuth = LiveAuth.NONE
+    ): Info {
         val id = normalizeVideoId(videoId) ?: throw LiveException(LiveErrorCode.ROOM_MISSING)
-        val page = getText(videoUrl(id), pageHeaders(id))
+        val page = getText(videoUrl(id), pageHeaders(id, auth))
         val initialPlayer = embeddedObject(page, "ytInitialPlayerResponse")
         val initialData = embeddedObject(page, "ytInitialData")
         val apiKey = API_KEY_RE.find(page)?.groupValues?.get(1)?.takeIf { it.isNotBlank() } ?: FALLBACK_API_KEY
         val api = postJson(
             "$ORIGIN/youtubei/v1/player?key=" + encodeUrl(apiKey),
             playerBody(id),
-            pageHeaders(id) + mapOf("Accept" to "application/json", "Origin" to ORIGIN)
+            pageHeaders(id, auth) + mapOf("Accept" to "application/json", "Origin" to ORIGIN)
         )
 
         val details = merge(
@@ -691,13 +944,16 @@ object YoutubeLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 请求 / 小工具 */
 
-    private fun pageHeaders(videoId: String): Map<String, String> = mapOf(
-        "User-Agent" to UA,
-        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language" to "en-US,en;q=0.9",
-        "Cookie" to "SOCS=CAI",
-        "Referer" to if (videoId.isEmpty()) "$ORIGIN/" else videoUrl(videoId)
-    )
+    private fun pageHeaders(videoId: String, auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
+        val cookie = auth.cookieFor(key)
+        return mapOf(
+            "User-Agent" to UA,
+            "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language" to "en-US,en;q=0.9",
+            "Cookie" to if (cookie == null) "SOCS=CAI" else "$cookie; SOCS=CAI",
+            "Referer" to if (videoId.isEmpty()) "$ORIGIN/" else videoUrl(videoId)
+        )
+    }
 
     private fun mediaHeaders(videoId: String): Map<String, String> = mapOf(
         "User-Agent" to UA,

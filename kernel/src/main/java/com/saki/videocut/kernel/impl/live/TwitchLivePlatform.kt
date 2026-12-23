@@ -71,6 +71,7 @@ object TwitchLivePlatform : LivePlatform {
 
     override val capabilities: Set<LiveCapability> = setOf(
         LiveCapability.RECOMMEND,
+        LiveCapability.LOGIN,
         LiveCapability.AREA,
         LiveCapability.SEARCH,
         LiveCapability.PLAY
@@ -165,7 +166,7 @@ object TwitchLivePlatform : LivePlatform {
     }
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage =
-        directory("just-chatting", page.coerceAtLeast(1))
+        directory("just-chatting", page.coerceAtLeast(1), auth)
 
     override suspend fun areas(auth: LiveAuth): List<LiveAreaGroup> {
         val root = gql(
@@ -174,7 +175,8 @@ object TwitchLivePlatform : LivePlatform {
             JsonObject().apply {
                 addProperty("userQuery", "")
                 addProperty("limit", 100)
-            }
+            },
+            auth
         )
         val tags = root.fieldObj("data")?.fieldArr("searchCategoryTags")
             ?: throw LiveException(LiveErrorCode.SEARCH_GENERIC)
@@ -207,7 +209,7 @@ object TwitchLivePlatform : LivePlatform {
     }
 
     override suspend fun areaRooms(area: LiveAreaItem, page: Int, auth: LiveAuth): LivePage =
-        directory(area.id, page.coerceAtLeast(1))
+        directory(area.id, page.coerceAtLeast(1), auth)
 
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
         val query = keyword.trim()
@@ -229,7 +231,7 @@ object TwitchLivePlatform : LivePlatform {
             addProperty("includeIsDJ", true)
             if (cursor.isNotEmpty()) addProperty("cursor", cursor)
         }
-        val root = gql("SearchResultsPage_SearchResults", HASH_SEARCH_RESULTS, variables)
+        val root = gql("SearchResultsPage_SearchResults", HASH_SEARCH_RESULTS, variables, auth)
         val channels = root.fieldObj("data")?.fieldObj("searchFor")?.fieldObj("channels")
             ?: return emptyOrThrow(root)
         val edges = channels.fieldArr("edges") ?: return LivePage(emptyList(), false)
@@ -437,7 +439,7 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 推荐 / 分区 */
 
-    private suspend fun directory(slug: String, page: Int): LivePage {
+    private suspend fun directory(slug: String, page: Int, auth: LiveAuth): LivePage {
         val cursor = if (page <= 1) "" else cursorFor("getCategoryRooms", slug, page)
         if (page > 1 && cursor.isEmpty()) return LivePage(emptyList(), false)
         val variables = JsonObject().apply {
@@ -469,7 +471,7 @@ object TwitchLivePlatform : LivePlatform {
             addProperty("includeCostreaming", true)
             if (cursor.isNotEmpty()) addProperty("cursor", cursor)
         }
-        val root = gql("DirectoryPage_Game", HASH_DIRECTORY_PAGE_GAME, variables)
+        val root = gql("DirectoryPage_Game", HASH_DIRECTORY_PAGE_GAME, variables, auth)
         val streams = root.fieldObj("data")?.fieldObj("game")?.fieldObj("streams")
             ?: return emptyOrThrow(root)
         val edges = streams.fieldArr("edges") ?: return LivePage(emptyList(), false)
@@ -568,7 +570,12 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ GraphQL */
 
-    private suspend fun gql(operationName: String, hash: String, variables: JsonObject): JsonObject {
+    private suspend fun gql(
+        operationName: String,
+        hash: String,
+        variables: JsonObject,
+        auth: LiveAuth = LiveAuth.NONE
+    ): JsonObject {
         val body = JsonObject().apply {
             addProperty("operationName", operationName)
             add("variables", variables)
@@ -585,7 +592,7 @@ object TwitchLivePlatform : LivePlatform {
                 }
             )
         }
-        val (status, text) = postText(GQL, body.toString())
+        val (status, text) = postText(GQL, body.toString(), auth)
         if (status != 200) {
             throw LiveException(
                 when (status) {
@@ -621,10 +628,14 @@ object TwitchLivePlatform : LivePlatform {
         return false
     }
 
-    private suspend fun postText(url: String, body: String): Pair<Int, String> =
+    private suspend fun postText(
+        url: String,
+        body: String,
+        auth: LiveAuth = LiveAuth.NONE
+    ): Pair<Int, String> =
         suspendCancellableCoroutine { cont ->
             val builder = Request.Builder().url(url)
-            gqlHeaders().forEach { (name, value) -> builder.header(name, value) }
+            gqlHeaders(auth).forEach { (name, value) -> builder.header(name, value) }
             val call = ExtractHttp.client.newCall(builder.post(body.toRequestBody(JSON_MEDIA)).build())
             cont.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -656,15 +667,29 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 请求头 / URL */
 
-    private fun gqlHeaders(): Map<String, String> = mapOf(
-        "User-Agent" to UA,
-        "Accept-Language" to "en-US,en;q=0.9",
-        "Accept" to "application/vnd.twitchtv.v5+json",
-        "Client-ID" to CLIENT_ID,
-        "Origin" to ORIGIN,
-        "Referer" to "$ORIGIN/",
-        "Device-Id" to deviceId
-    )
+    private fun gqlHeaders(auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
+        val base = auth.headersFor(
+            key,
+            mapOf(
+                "User-Agent" to UA,
+                "Accept-Language" to "en-US,en;q=0.9",
+                "Accept" to "application/vnd.twitchtv.v5+json",
+                "Client-ID" to CLIENT_ID,
+                "Origin" to ORIGIN,
+                "Referer" to "$ORIGIN/",
+                "Device-Id" to deviceId
+            )
+        )
+        // 参考 CookieSettingsController：auth-token 以 Authorization: OAuth 发给 GraphQL。
+        val token = auth.cookieFor(key)
+            ?.split(';')
+            ?.asSequence()
+            ?.map { it.trim() }
+            ?.firstOrNull { it.startsWith("auth-token=", ignoreCase = true) }
+            ?.substringAfter('=')
+            ?.takeIf { it.isNotBlank() }
+        return if (token == null) base else base + ("Authorization" to "OAuth $token")
+    }
 
     private fun mediaHeaders(login: String): Map<String, String> = mapOf(
         "User-Agent" to UA,

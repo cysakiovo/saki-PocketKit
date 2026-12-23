@@ -25,6 +25,7 @@ import com.saki.videocut.data.HistoryStore
 import com.saki.videocut.data.selectSortKey
 import com.saki.videocut.data.LocalStore
 import com.saki.videocut.data.SettingsStore
+import com.saki.videocut.data.LiveCredentialStore
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.data.MediaStoreSaver
 import com.saki.videocut.media.EditSpec
@@ -140,6 +141,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val historyStore by lazy { HistoryStore(ctx) }
     private val filesRefreshSeq = AtomicLong(0)
     private val settingsStore by lazy { SettingsStore(ctx) }
+    private val liveCredentialStore by lazy { LiveCredentialStore(ctx) }
 
     init {
         // WebView 兜底解析器需要 Application Context（抖音/西瓜/小红书/快手走 WebView 嗅探）
@@ -164,6 +166,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // 旧版本存档缺字段时 Gson 会给 0f，统一过一遍 sanitized() 夹回默认值（任务 H1）
             val appearance = settingsStore.appearance.sanitized()
             val sessdata = settingsStore.sessdata
+            val liveCookies = liveCredentialStore.readAll()
             val securityOpen = !settingsStore.securityAccepted
             val noticeOpen = settingsStore.shouldShowNoticeToday()
             val language = LocaleManager.normalize(settingsStore.language)
@@ -188,6 +191,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     historyQuery = historyQuery,
                     appearance = appearance,
                     sessdata = sessdata,
+                    liveCookies = liveCookies,
                     securityOpen = securityOpen,
                     noticeOpen = noticeOpen,
                     language = language,
@@ -348,6 +352,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val v = s.trim()
         settingsStore.sessdata = v
         upd { it.copy(sessdata = v) }
+    }
+
+    /**
+     * 保存某个直播平台的 Cookie 并立刻更新内存态，推荐 / 搜索会带着新账号重建。
+     * @return false 表示凭据格式不合法或加密写入失败（UI 需要提示重填）。
+     */
+    fun setLiveCookie(platform: String, cookie: String): Boolean {
+        val clean = LiveCredentialStore.normalize(cookie) ?: return false
+        if (!liveCredentialStore.setCookie(platform, clean)) return false
+        upd { it.copy(liveCookies = it.liveCookies + (platform to clean)) }
+        return true
+    }
+
+    fun removeLiveCookie(platform: String) {
+        liveCredentialStore.removeCookie(platform)
+        upd { it.copy(liveCookies = it.liveCookies - platform) }
     }
     fun clearMessage() = upd { it.copy(message = null) }
 
