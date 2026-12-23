@@ -20,4 +20,8 @@ object LiveCatalog {
         if (LiveCapability.RECOMMEND !in impl.capabilities) throw LiveException(LiveErrorCode.UNSUPPORTED)
         return impl.recommend(page.coerceAtLeast(1)).cards
     }
+
+    /** 平台是否提供站内推荐列表（TikTok / YouTube Live / 小红书只有 PLAY，不显示列表入口）。 */
+    fun supportsRecommend(platform: String): Boolean =
+        LiveRegistry.platformFor(platform)?.capabilities?.contains(LiveCapability.RECOMMEND) == true
 }

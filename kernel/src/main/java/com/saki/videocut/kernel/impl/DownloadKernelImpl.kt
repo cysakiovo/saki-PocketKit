@@ -25,11 +25,19 @@ import com.saki.videocut.kernel.impl.extract.WeiboExtractor
 import com.saki.videocut.kernel.impl.extract.YoukuExtractor
 import com.saki.videocut.kernel.impl.extract.YoutubeExtractor
 import com.saki.videocut.kernel.impl.extract.ZhihuExtractor
+import com.saki.videocut.kernel.impl.live.AcfunLivePlatform
 import com.saki.videocut.kernel.impl.live.BiliLivePlatform
 import com.saki.videocut.kernel.impl.live.DirectLivePlatform
 import com.saki.videocut.kernel.impl.live.DouyinLivePlatform
 import com.saki.videocut.kernel.impl.live.DouyuLivePlatform
 import com.saki.videocut.kernel.impl.live.HuyaLivePlatform
+import com.saki.videocut.kernel.impl.live.KickLivePlatform
+import com.saki.videocut.kernel.impl.live.KuaishouLivePlatform
+import com.saki.videocut.kernel.impl.live.NeteaseCcLivePlatform
+import com.saki.videocut.kernel.impl.live.SoopLivePlatform
+import com.saki.videocut.kernel.impl.live.TwitchLivePlatform
+import com.saki.videocut.kernel.impl.live.YoutubeLivePlatform
+import com.saki.videocut.kernel.impl.live.YyLivePlatform
 import com.saki.videocut.live.LivePlatform
 
 /**
@@ -77,6 +85,14 @@ class DownloadKernelImpl : ExtractorKernel {
         DouyuLivePlatform,
         HuyaLivePlatform,
         DouyinLivePlatform,
+        KuaishouLivePlatform,
+        YyLivePlatform,
+        NeteaseCcLivePlatform,
+        AcfunLivePlatform,
+        TwitchLivePlatform,
+        SoopLivePlatform,
+        YoutubeLivePlatform,
+        KickLivePlatform,
         DirectLivePlatform
     )
 }

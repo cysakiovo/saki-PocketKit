@@ -8,6 +8,7 @@
     <string name="live_plaza_loading">Loading live rooms…</string>
     <string name="live_plaza_error_load">Failed to load. Tap to retry</string>
     <string name="live_plaza_retry">Retry</string>
+    <string name="live_plaza_no_recommend">This platform has no in-app listing. Use "Paste link" to open a live room.</string>
     <string name="live_plaza_empty">No live rooms on this platform right now</string>
     <string name="live_plaza_more">Load more</string>
     <string name="live_plaza_no_more">No more rooms</string>
@@ -17,7 +18,7 @@
     <string name="live_plaza_unknown_anchor">Unknown streamer</string>
     <string name="live_plaza_paste_link">Paste link</string>
     <string name="live_plaza_paste_title">Paste a live link</string>
-    <string name="live_plaza_paste_hint">m3u8 or flv direct URL</string>
+    <string name="live_plaza_paste_hint">Live room link, or an m3u8 / flv URL</string>
     <string name="live_plaza_paste_clipboard">Read clipboard</string>
     <string name="live_plaza_paste_clipboard_empty">No link in the clipboard</string>
     <string name="live_plaza_cancel">Cancel</string>

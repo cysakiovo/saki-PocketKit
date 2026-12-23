@@ -8,6 +8,7 @@
     <string name="live_plaza_loading">正在載入直播…</string>
     <string name="live_plaza_error_load">載入失敗，重試</string>
     <string name="live_plaza_retry">重試</string>
+    <string name="live_plaza_no_recommend">這個平台不提供站內列表，請用「貼上連結」開啟直播間</string>
     <string name="live_plaza_empty">這個平台暫時沒有可看的直播</string>
     <string name="live_plaza_more">載入更多</string>
     <string name="live_plaza_no_more">沒有更多了</string>
@@ -15,9 +16,9 @@
     <string name="live_plaza_open_failed">打不開這個直播間，換一個試試</string>
     <string name="live_plaza_cover_desc">%1$s 的直播封面</string>
     <string name="live_plaza_unknown_anchor">未知主播</string>
-    <string name="live_plaza_paste_link">貼上直連</string>
-    <string name="live_plaza_paste_title">貼上直播直連</string>
-    <string name="live_plaza_paste_hint">m3u8 / flv 直連位址</string>
+    <string name="live_plaza_paste_link">貼上連結</string>
+    <string name="live_plaza_paste_title">貼上直播連結</string>
+    <string name="live_plaza_paste_hint">直播間連結，或 m3u8 / flv 直連</string>
     <string name="live_plaza_paste_clipboard">讀取剪貼簿</string>
     <string name="live_plaza_paste_clipboard_empty">剪貼簿裡沒有連結</string>
     <string name="live_plaza_cancel">取消</string>

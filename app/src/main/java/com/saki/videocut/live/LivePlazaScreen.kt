@@ -143,6 +143,10 @@ private fun LivePlazaContent(
     val platform = remember(platformKey) { LiveSourceRegistry.require(platformKey) }
     // B 档平台的浏览器入口：优先平台首页，没写首页时退回房间页模板（去掉房间号）的样子
     val platformHome = remember(platform) { platform.homeUrl.ifBlank { platform.roomUrl("") } }
+    // 能力驱动：不支持列表 / 搜索 / 分区的平台不显示对应入口，避免点了只报不支持
+    val canRecommend = remember(platformKey) { platform.playable && LiveCatalog.supportsRecommend(platformKey) }
+    val canSearch = remember(platformKey) { LiveSearchApi.supports(platformKey) }
+    val canAreas = remember(platformKey) { LiveSearchApi.supportsAreas(platformKey) }
 
     // 站内搜索：只对当前选中的 A 档源生效；B 档平台不发请求，只提示不支持。
     // searchTarget 由输入框文本和已选分区共同决定，二者任一变化都会让下面的 effect 重跑。
@@ -178,8 +182,8 @@ private fun LivePlazaContent(
         nextPage = 2
         failed = false
         endReached = false
-        // B 档平台没有站内列表接口：不发请求，直接把空态交给下面的提示卡
-        if (!platform.playable) {
+        // B 档或只有 PLAY 的平台没有站内列表接口：不发请求，直接把空态交给下面的提示卡
+        if (!platform.playable || !canRecommend) {
             loading = false
             return@LaunchedEffect
         }
@@ -310,27 +314,33 @@ private fun LivePlazaContent(
                 .padding(start = 16.dp, end = 16.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 搜索框占满左侧剩余宽度：weight 保证竖屏不会被右侧两个按钮挤成一条缝
-            LiveSearchBar(
-                state = search,
-                enabled = platform.playable,
-                modifier = Modifier.weight(1f)
-            )
-            // 分区入口：点开选平台分区，等于按分区浏览
-            TextButton(
-                onClick = { search.openAreaDialog() },
-                enabled = platform.playable,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.live_search_area),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (platform.playable) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+            // 搜索框占满左侧剩余宽度；平台不支持搜索时留空，避免出现不可用入口
+            if (canSearch) {
+                LiveSearchBar(
+                    state = search,
+                    enabled = platform.playable,
+                    modifier = Modifier.weight(1f)
                 )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            // 分区入口：点开选平台分区，等于按分区浏览；平台没有分区能力时不显示
+            if (canAreas) {
+                TextButton(
+                    onClick = { search.openAreaDialog() },
+                    enabled = platform.playable,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.live_search_area),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (platform.playable) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
             }
             // 次要入口：平台解决不了的 m3u8 / flv 直链
             TextButton(
@@ -408,6 +418,10 @@ private fun LivePlazaContent(
 
                 cards.isEmpty() && loading -> PlazaLoading(
                     text = stringResource(R.string.live_plaza_loading)
+                )
+
+                cards.isEmpty() && !canRecommend -> PlazaEmpty(
+                    text = stringResource(R.string.live_plaza_no_recommend)
                 )
 
                 cards.isEmpty() -> PlazaEmpty(text = stringResource(R.string.live_plaza_empty))

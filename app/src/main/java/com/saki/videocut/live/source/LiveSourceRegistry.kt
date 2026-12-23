@@ -139,7 +139,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_kuaishou,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://live.kuaishou.com/u/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.kuaishou.com",
         ),
         LiveSource(
@@ -148,7 +148,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_yy,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.yy.com/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.yy.com",
         ),
         LiveSource(
@@ -157,7 +157,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_neteasecc,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://cc.163.com/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://cc.163.com",
         ),
         LiveSource(
@@ -166,7 +166,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_acfun,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://live.acfun.cn/live/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.acfun.cn",
         ),
         LiveSource(
@@ -268,8 +268,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_twitch,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.twitch.tv/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.twitch.tv",
         ),
         LiveSource(
@@ -278,8 +277,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_soop,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://play.sooplive.co.kr/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://play.sooplive.co.kr",
         ),
         LiveSource(
@@ -288,8 +286,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_youtube,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://www.youtube.com/live/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://www.youtube.com",
         ),
         LiveSource(
@@ -308,8 +305,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_kick,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://kick.com/{roomId}",
-            enabledByDefault = false,
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://kick.com",
         ),
         LiveSource(
