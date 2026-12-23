@@ -130,7 +130,7 @@ object LiveSourceRegistry {
             coverRes = R.drawable.plat_douyin,
             parser = LiveParserId.NONE,
             roomUrlTemplate = "https://live.douyin.com/{roomId}",
-            tier = LiveTier.B,
+            tier = LiveTier.A,
             homeUrl = "https://live.douyin.com",
         ),
         LiveSource(

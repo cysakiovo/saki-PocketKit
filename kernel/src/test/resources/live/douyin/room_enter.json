@@ -1,0 +1,103 @@
+{
+  "status_code": 0,
+  "data": {
+    "data": [
+      {
+        "id_str": "7722459729020799778",
+        "status": 2,
+        "title": "Sample Douyin Room",
+        "owner": {
+          "nickname": "DouyinAnchor",
+          "avatar_thumb": {
+            "url_list": [
+              "https://p3.douyinpic.com/aweme/100x100/avatar.jpeg"
+            ]
+          }
+        },
+        "cover": {
+          "url_list": [
+            "https://p3-webcast-sign.douyinpic.com/cover.webp"
+          ]
+        },
+        "stats": {
+          "total_user_str": "10万+",
+          "user_count_str": "10万+"
+        },
+        "room_view_stats": {
+          "display_value": 12345,
+          "display_short": "1.2万"
+        },
+        "game_data": {
+          "game_tag_info": {
+            "game_tag_name": "王者荣耀"
+          }
+        },
+        "stream_url": {
+          "resolution_name": {},
+          "flv_pull_url": {
+            "FULL_HD1": "http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_uhd.flv?k=1",
+            "HD1": "http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_hd.flv?k=2",
+            "SD1": "http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_ld.flv?k=3",
+            "SD2": "http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_sd.flv?k=4"
+          },
+          "hls_pull_url_map": {
+            "FULL_HD1": "http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_uhd/index.m3u8?k=1",
+            "HD1": "http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_hd/index.m3u8?k=2",
+            "SD1": "http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_ld/index.m3u8?k=3",
+            "SD2": "http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_sd/index.m3u8?k=4"
+          },
+          "default_resolution": "HD1",
+          "live_core_sdk_data": {
+            "pull_data": {
+              "options": {
+                "default_quality": {
+                  "name": "高清",
+                  "sdk_key": "sd",
+                  "level": 2,
+                  "v_bit_rate": 2000000
+                },
+                "qualities": [
+                  {
+                    "name": "标清",
+                    "sdk_key": "ld",
+                    "level": 1,
+                    "v_bit_rate": 1000000
+                  },
+                  {
+                    "name": "高清",
+                    "sdk_key": "sd",
+                    "level": 2,
+                    "v_bit_rate": 2000000
+                  },
+                  {
+                    "name": "超清",
+                    "sdk_key": "hd",
+                    "level": 3,
+                    "v_bit_rate": 4000000
+                  },
+                  {
+                    "name": "蓝光",
+                    "sdk_key": "uhd",
+                    "level": 4,
+                    "v_bit_rate": 8819000
+                  },
+                  {
+                    "name": "原画",
+                    "sdk_key": "origin",
+                    "level": 5,
+                    "v_bit_rate": 8819000
+                  }
+                ]
+              },
+              "stream_data": "{\"common\": {}, \"data\": {\"ld\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_ld.flv?k=3\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_ld/index.m3u8?k=3\", \"sdk_params\": \"{\\\"vbitrate\\\":1000000}\"}}, \"sd\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_sd.flv?k=4\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_sd/index.m3u8?k=4\"}}, \"hd\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_hd.flv?k=2\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_hd/index.m3u8?k=2\"}}, \"uhd\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_uhd.flv?k=1\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_uhd/index.m3u8?k=1\"}}, \"origin\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_or4.flv?k=5\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_or4/index.m3u8?k=5\"}}, \"md\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_md.flv?k=6\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_md/index.m3u8?k=6\"}}, \"ao\": {\"main\": {\"flv\": \"http://pull-flv-f6.douyinliving.com/third/stream-697124186021167923_ao.flv?only_audio=1\", \"hls\": \"http://pull-hls-f6.douyinliving.com/third/stream-697124186021167923_ao/index.m3u8?only_audio=1\"}}}}"
+            }
+          }
+        }
+      }
+    ],
+    "partition_road_map": {},
+    "user": {
+      "nickname": "FallbackUser"
+    }
+  }
+}

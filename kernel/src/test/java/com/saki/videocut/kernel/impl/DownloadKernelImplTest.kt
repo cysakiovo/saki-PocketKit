@@ -29,7 +29,7 @@ class DownloadKernelImplTest {
     @Test
     fun registersLivePlatformsWithDirectLast() {
         assertEquals(
-            listOf("bilibili", "douyu", "huya", "direct"),
+            listOf("bilibili", "douyu", "huya", "douyin", "direct"),
             kernel.livePlatforms.map { it.key }
         )
     }

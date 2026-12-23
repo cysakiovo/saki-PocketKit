@@ -1,0 +1,49 @@
+{
+  "status_code": 0,
+  "data": [
+    {
+      "web_rid": "604512334242",
+      "data": {
+        "id_str": "7722459729020799778",
+        "status": 2,
+        "title": "Feed Room",
+        "owner": {
+          "nickname": "FeedAnchor",
+          "avatar_thumb": {
+            "url_list": [
+              "https://p3.douyinpic.com/a.jpeg"
+            ]
+          }
+        },
+        "cover": {
+          "url_list": [
+            "https://p3-webcast-sign.douyinpic.com/c.webp"
+          ]
+        },
+        "room_view_stats": {
+          "display_value": 9876
+        },
+        "tag_name": ""
+      },
+      "tags": [
+        {
+          "title": "游戏"
+        }
+      ]
+    },
+    {
+      "web_rid": "148108118778",
+      "data": {
+        "id_str": "7722467818251438891",
+        "title": "Second Room",
+        "owner": {
+          "nickname": "Anchor2"
+        },
+        "room_view_stats": {
+          "display_value": 42
+        }
+      },
+      "tags": []
+    }
+  ]
+}

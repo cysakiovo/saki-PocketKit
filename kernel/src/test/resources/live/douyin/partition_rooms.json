@@ -1,0 +1,47 @@
+{
+  "status_code": 0,
+  "data": {
+    "count": 2,
+    "offset": 2,
+    "data": [
+      {
+        "web_rid": "802636221848",
+        "tag_name": "星尘",
+        "room": {
+          "id_str": "7722439922916821795",
+          "title": "Sample Partition Room",
+          "owner": {
+            "nickname": "PAnchor",
+            "avatar_thumb": {
+              "url_list": [
+                "https://p3.douyinpic.com/p.jpeg"
+              ]
+            }
+          },
+          "cover": {
+            "url_list": [
+              "https://p3-webcast-sign.douyinpic.com/pc.webp"
+            ]
+          },
+          "room_view_stats": {
+            "display_value": 52
+          }
+        }
+      },
+      {
+        "web_rid": "808227475041",
+        "tag_name": "",
+        "room": {
+          "id_str": "7722474000072362786",
+          "title": "",
+          "owner": {
+            "nickname": "AnchorN"
+          },
+          "room_view_stats": {
+            "display_value": 7
+          }
+        }
+      }
+    ]
+  }
+}

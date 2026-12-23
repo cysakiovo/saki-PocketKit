@@ -27,6 +27,7 @@ import com.saki.videocut.kernel.impl.extract.YoutubeExtractor
 import com.saki.videocut.kernel.impl.extract.ZhihuExtractor
 import com.saki.videocut.kernel.impl.live.BiliLivePlatform
 import com.saki.videocut.kernel.impl.live.DirectLivePlatform
+import com.saki.videocut.kernel.impl.live.DouyinLivePlatform
 import com.saki.videocut.kernel.impl.live.DouyuLivePlatform
 import com.saki.videocut.kernel.impl.live.HuyaLivePlatform
 import com.saki.videocut.live.LivePlatform
@@ -75,6 +76,7 @@ class DownloadKernelImpl : ExtractorKernel {
         BiliLivePlatform,
         DouyuLivePlatform,
         HuyaLivePlatform,
+        DouyinLivePlatform,
         DirectLivePlatform
     )
 }

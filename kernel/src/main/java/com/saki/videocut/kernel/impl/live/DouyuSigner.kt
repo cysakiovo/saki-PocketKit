@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Adapted from pure_live (https://github.com/liuchuancong/pure_live), AGPL-3.0.
 package com.saki.videocut.kernel.impl.live
 
 import com.google.gson.JsonObject
