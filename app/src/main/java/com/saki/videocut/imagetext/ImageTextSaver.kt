@@ -140,4 +140,21 @@ object ImageTextSaver {
         }
         return null
     }
+
+    /** 按文件头魔数识别 JPEG / PNG / GIF / WebP / BMP；无法识别返回 null。 */
+    internal fun imageExtension(file: File): String? {
+        val head = ByteArray(12)
+        val n = runCatching { file.inputStream().use { it.read(head) } }.getOrDefault(-1)
+        if (n < 4) return null
+        fun at(i: Int): Int = if (i < n) head[i].toInt() and 0xff else -1
+        return when {
+            at(0) == 0xff && at(1) == 0xd8 && at(2) == 0xff -> "jpg"
+            at(0) == 0x89 && at(1) == 0x50 && at(2) == 0x4e && at(3) == 0x47 -> "png"
+            at(0) == 0x47 && at(1) == 0x49 && at(2) == 0x46 -> "gif"
+            at(0) == 0x52 && at(1) == 0x49 && at(2) == 0x46 && at(3) == 0x46 &&
+                at(8) == 0x57 && at(9) == 0x45 && at(10) == 0x42 && at(11) == 0x50 -> "webp"
+            at(0) == 0x42 && at(1) == 0x4d -> "bmp"
+            else -> null
+        }
+    }
 }
