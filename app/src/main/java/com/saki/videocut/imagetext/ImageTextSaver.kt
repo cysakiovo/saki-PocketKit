@@ -120,7 +120,8 @@ object ImageTextSaver {
                         }
                     }
                 }
-                val ext = imageExtension(tmp) ?: run {
+                val ext = imageExtension(tmp)
+                if (ext == null) {
                     tmp.delete()
                     continue
                 }
