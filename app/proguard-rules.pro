@@ -17,6 +17,8 @@
 -keep class com.saki.videocut.Appearance { *; }
 -keep class com.saki.videocut.HistoryEntry { *; }
 -keep class com.saki.videocut.update.UpdateInfo { *; }
+# OAuth 凭据用 Gson 持久化到加密文件；字段名必须稳定，否则升级后读不回 token
+-keep class com.saki.videocut.data.LiveOAuthCredential { *; }
 -keepclassmembers,allowobfuscation class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }

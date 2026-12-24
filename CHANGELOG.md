@@ -16,6 +16,10 @@
 - OAuth 凭据与 Cookie 分开用 Android Keystore 加密保存；access token 只经单独 StateFlow 交给 `LiveModeHost`，不进入 `UiState` / 保存状态 / 日志。移除登录会清除本地凭据并尽力撤销平台授权。
 - 明确边界：不自建平台短信 / 密码接口，不处理或保存账号密码与验证码；不绕过登录、付费、会员、年龄验证、DRM 或风控；Google 登录仅适用于 YouTube，Twitch 使用 Twitch 账号。
 
+### 界面与设置
+
+- 修正设置「动画」分区中「显示开屏」开关的文案：标题恢复为「显示开屏」，说明改为「关闭后启动直接进入首页」；原先标题写成了关闭后的行为、说明误用了「工具切换动画」，容易让用户误解开关当前状态。占位的「工具切换动画」项保持不变。
+
 ### 内核与兼容
 
 - 内核 API 4：`LiveAuth` 增加 `tokens` / `clientIds` 与 `tokenFor` / `clientIdFor`，`toString()` 脱敏；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`。内置 kernel 1.1.0（versionCode 2 / apiVersion 4）；旧 API 3 内核被拒绝并回退内置内核。

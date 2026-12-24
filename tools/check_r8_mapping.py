@@ -65,6 +65,13 @@ TARGETS = [
         ],
     ),
     (
+        "com.saki.videocut.data.LiveOAuthCredential",
+        [
+            "accessToken", "refreshToken", "expiresAtMs", "scopes",
+            "accountName", "needsReconnect",
+        ],
+    ),
+    (
         "com.saki.videocut.live.m3u.M3uPlaylist",
         [
             "id", "name", "source", "userAgent", "referer", "channels", "createdAt",
