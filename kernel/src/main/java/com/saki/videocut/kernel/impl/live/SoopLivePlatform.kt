@@ -212,7 +212,7 @@ object SoopLivePlatform : LivePlatform {
         val url = assign +
             "?return_type=" + encodeUrl(returnType) +
             "&broad_key=" + encodeUrl("${detail.bno}-common-$quality-hls")
-        val root = getJson(url, auth.headersFor(key, apiHeaders()))
+        val root = getJson(url, apiHeaders())
         return root.fieldStr("view_url")
     }
 

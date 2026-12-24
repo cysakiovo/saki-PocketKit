@@ -347,7 +347,7 @@ object YoutubeLivePlatform : LivePlatform {
             anchor = author,
             sourceUrl = "$ORIGIN/live/$id",
             coverUrl = thumbnailFrom(renderer.get("thumbnail")),
-            viewers = parseViewers(renderer.get("viewCountText")),
+            online = parseViewers(renderer.get("viewCountText")),
             area = null
         )
     }
