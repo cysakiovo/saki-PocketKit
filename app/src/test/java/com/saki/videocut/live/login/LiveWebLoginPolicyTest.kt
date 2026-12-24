@@ -134,7 +134,7 @@ class LiveWebLoginPolicyTest {
         assertNull(LiveWebLoginPolicy.captureCookie(listOf("passToken=x; did=y"), kuaishou))
         // 相同名字只保留第一段来源（cookieHosts 优先）。
         assertEquals(
-            "userId=first; kuaishou.live.web_st=st",
+            "kuaishou.live.web_st=st; userId=first",
             LiveWebLoginPolicy.captureCookie(
                 listOf("kuaishou.live.web_st=st; userId=first", "userId=second"),
                 kuaishou
