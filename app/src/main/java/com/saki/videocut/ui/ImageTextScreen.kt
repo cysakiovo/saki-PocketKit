@@ -97,26 +97,28 @@ fun ImageTextScreen(post: ImageTextPost, onClose: () -> Unit) {
         post.platform.displayName()
     }
 
-    val performSave: suspend (Boolean, Int) -> Unit = save@{ all, index ->
-        if (saving) return@save
-        val indices = if (all) post.images.indices.toList() else listOf(index)
-        if (indices.isEmpty()) return@save
-        saving = true
-        done = 0
-        total = indices.size
-        var saved = 0
-        for (i in indices) {
-            if (ImageTextSaver.saveOne(context.applicationContext, post, i)) saved++
-            done++
+    val performSave: suspend (Boolean, Int) -> Unit = { all, index ->
+        if (!saving) {
+            val indices = if (all) post.images.indices.toList() else listOf(index)
+            if (indices.isNotEmpty()) {
+                saving = true
+                done = 0
+                total = indices.size
+                var saved = 0
+                for (i in indices) {
+                    if (ImageTextSaver.saveOne(context.applicationContext, post, i)) saved++
+                    done++
+                }
+                saving = false
+                val failed = indices.size - saved
+                val text = if (failed == 0) {
+                    context.getString(R.string.image_text_saved, saved)
+                } else {
+                    context.getString(R.string.image_text_saved_partial, saved, failed)
+                }
+                Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            }
         }
-        saving = false
-        val failed = indices.size - saved
-        val text = if (failed == 0) {
-            context.getString(R.string.image_text_saved, saved)
-        } else {
-            context.getString(R.string.image_text_saved_partial, saved, failed)
-        }
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
