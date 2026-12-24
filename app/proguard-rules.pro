@@ -50,6 +50,13 @@
 # release 一旦改名或裁剪这些符号，动态加载 / 调用就会失败。
 -keep class com.saki.videocut.kernel.api.** { *; }
 -keep class com.saki.videocut.extract.Extractor { *; }
+-keep interface com.saki.videocut.extract.Extractor { *; }
+-keep class com.saki.videocut.extract.ImageTextExtractor { *; }
+-keep interface com.saki.videocut.extract.ImageTextExtractor { *; }
+-keep class com.saki.videocut.extract.ImageTextKernel { *; }
+-keep interface com.saki.videocut.extract.ImageTextKernel { *; }
+-keep class com.saki.videocut.extract.ImageTextError { *; }
+-keep class com.saki.videocut.extract.ImageTextError$* { *; }
 -keep class com.saki.videocut.extract.SourceRef { *; }
 -keep class com.saki.videocut.extract.ExtractException { *; }
 -keep class com.saki.videocut.extract.ExtractHttp { *; }
