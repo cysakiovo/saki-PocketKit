@@ -1,6 +1,6 @@
 # 直播平台支持状态表
 
-> 最后更新：2026-12-24（2.4.0：国内官方网页登录、YouTube Google OAuth、Twitch OAuth；待统一真机验收）
+> 最后更新：2026-12-24（2.4.1：内核 1.2.0 巡检修复虎牙分区 / 搜索；虎牙 / 抖音网页登录排版与弹窗调整；仍待统一真机验收）
 >
 > 口径：**实验性（待真机验证）** = 源码已接入并在 CI 编译/单测通过，但尚未在真机实测出画面和声音；**不可用（跳浏览器）** = 站内不解析，点击平台入口用系统浏览器打开。
 > 「已联网验证」只指接口/签名在开发机上用 curl 或等价 Python 逻辑核对过，不等于真机验收；真机验收前任何 A 档平台都不得写成「可用」。
@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | 哔哩哔哩（bilibili） | 0 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 0 迁入 kernel；保留 SESSDATA（只发 B 站域名）；真机回归未做 |
 | 斗鱼（douyu） | 0→1 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 1 接入 `DouyuSigner` 签名取流（参考 `douyu_utils.dart` / `douyu_site.dart`）；CI 单测覆盖签名与平台纯函数；真机未验证 |
-| 虎牙（huya） | 0 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 0 迁入 kernel；微信 UA；真机回归未做 |
+| 虎牙（huya） | 0 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 0 迁入 kernel；JSON 接口用微信 UA，分区 / 搜索 HTML 改用桌面 UA（原微信 UA 被跳手机版，分区报错 / 搜索为空）；2026-12-24 巡检搜索 / 分区 / 分区房间已恢复；真机回归未做 |
 | 直链（direct） | 0 | 待真机验证 | 播 | `.m3u8` / `.flv` 直链透传；注册在最后，避免吞掉平台地址 |
 | 抖音（douyin） | 1 | 实验性（待真机验证） | 列 区 搜 播 登 | 匿名 `webcast/room/web/enter` + `a_bogus`（`DouyinSign`，参考 pure_live `douyin_*`）；ttwid 匿名 cookie、http→https 归一化；Python 等价逻辑实测 `status_code=0`；搜索走分区兜底（仅按分区名匹配）；`v.douyin.com` 短链缺真实样例未实测；单测见 `DouyinSignTest` / `DouyinLivePlatformTest` |
 | 快手（kuaishou） | 2 | 实验性（待真机验证） | 列 区 搜 播 登 | 参考 pure_live 移植；公开房间页 `__INITIAL_STATE__`；未记录本机联网验证 |
@@ -68,6 +68,8 @@
 
 统一真机验收尚未执行（本轮先完成代码与 CI，验收步骤见 [handoff/L1-live-expansion.md](handoff/L1-live-expansion.md)）。验收后在此表更新状态与验证日期，并同步 `handoff/L1-live-expansion.md` 的结果表；未测或网络不可达的项保持原状态。
 
+2026-12-24 内核 1.2.0 联网巡检（ECS 国内出口、匿名只读，不是真机验收）：20 个直播平台完成推荐 → 房间 → 取流 → 首条媒体 Range 字节校验；虎牙分区 / 搜索此前因 HTML 用微信 UA 被跳手机版而失效，已改用桌面 UA 并复测（搜索 6 条、分区 16 个、分区房间 120 条）。其余平台的未验证原因（境外网络不可达、风控 / 验证码、无在播房间、仅成人 / 登录房、仅播放无样例）和逐项结果见 [handoff/K1-kernel-audit.md](handoff/K1-kernel-audit.md)；在真机出画面 / 声音前，所有平台仍按「实验性（待真机验证）」。
+
 ## 五、平台状态登记规则
 
 - 任何平台在真机实测「出画面与声音」前，不得标为可用；只能写「实验性（待真机验证）」或「不可用（跳浏览器）」。
@@ -84,5 +86,5 @@
 - **YouTube Google OAuth**：配置后显示「Google 登录」，使用 Google 设备授权流程（scope `youtube.readonly`）；登录后调 Data API 取订阅（最多 2 页/100 个），用公开频道 `/live` 页检测其中正在直播的前 20 个频道，置顶合并进推荐第一页；失败/配额不足退回原 `/live` 并显示非阻断提示。Google token 不进站内 Cookie、不用于 youtubei，也不能解锁年龄/会员/DRM。
 - **Twitch OAuth**：配置后显示「Twitch 登录」，使用 Twitch 设备授权流程（scope `user:read:follows`）；token 注入 GraphQL 的 `Authorization: OAuth`，并通过 Helix `/streams/followed` 取关注直播置顶合并进推荐第一页（需 App 注入公开 Helix Client-Id）；失败退回 GQL 推荐并提示。token 不进 usher / 媒体头；刷新 token 一次性使用，刷新后先落盘再发布。
 - **Token 管理**：OAuth 凭据与 Cookie 分开加密保存（Keystore）；access token 只经单独 StateFlow 交给 `LiveModeHost`，不进入 `UiState`、保存状态或日志；`LiveAuth.toString()` 脱敏。启动后按过期时间串行刷新；移除登录时尽力撤销授权并清除本地凭据。
-- **API 4**：`LiveAuth` 增加 `tokens` / `clientIds`；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`；`KernelApi.API_VERSION=4`、内置 kernel 1.1.0（apiVersion 4）。旧 API 3 内核被拒绝并回退内置内核。
+- **API 4**：`LiveAuth` 增加 `tokens` / `clientIds`；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`；`KernelApi.API_VERSION=4`。2.4.0 内置 kernel 1.1.0（apiVersion 4）；2.4.1 起内置 kernel 1.2.0（versionCode 3 / apiVersion 4），稳定通道同步更新。旧 API 3 内核被拒绝并回退内置内核。
 - **个性化边界**：能否真正返回账号相关结果取决于各平台后端；网页登录只保证请求带上 Cookie，OAuth 只保证 token 发到明确声明的 API。Google 配额由所有用户共享；YouTube 的 Google 登录效果是「订阅直播」，不替换 `/live` 的 Cookie 个性化，也不承诺与网页端完全一致。

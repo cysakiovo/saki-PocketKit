@@ -1,7 +1,6 @@
 package com.saki.videocut.kernel.impl.extract
 
 import com.saki.videocut.extract.*
-import android.util.Base64
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.saki.videocut.model.MediaStream
@@ -169,7 +168,8 @@ object MgtvExtractor : Extractor {
 
     internal fun tk2(): String {
         val raw = "did=" + UUID.randomUUID() + "|pno=1030|ver=0.3.0301|clit=" + (System.currentTimeMillis() / 1000)
-        val b64 = Base64.encodeToString(raw.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        // 用 okio Base64（URL-safe、无填充、无换行），不依赖 android.util.Base64。
+        val b64 = okio.ByteString.of(*raw.toByteArray(Charsets.UTF_8)).base64Url()
         return b64.reversed()
     }
 

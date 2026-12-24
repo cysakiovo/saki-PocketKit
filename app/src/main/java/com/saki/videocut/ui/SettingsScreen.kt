@@ -144,7 +144,7 @@ fun SettingsScreen(state: UiState, vm: AppViewModel) {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { vm.goHome() }) {
+                    IconButton(onClick = { vm.goBack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.settings_back)

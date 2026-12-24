@@ -3,16 +3,12 @@ package com.saki.videocut.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,7 +128,7 @@ fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = tr
             }
         }
     }
-    BackHandler(enabled = state.screen != Screen.Home) { vm.goHome() }
+    BackHandler(enabled = state.screen != Screen.Home) { vm.goBack() }
 
     // 个性化页预热：首页稳定后（约 600ms）在后台把进入个性化页要用的重资源提前热好；
     // 个性化页的滚动状态也在这一层提前建好，点「个性化」那一帧不再集中创建。
@@ -155,40 +151,15 @@ fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = tr
         val useRail = maxWidth >= 600.dp || landscape || state.appearance.navStyle == 1
         val shellWidth = maxWidth
         when (val s = state.screen) {
-            // 首页 / 个性化 / 设置共用一次共享轴过渡：设置页原来硬切，新页首帧直接顶掉旧页，观感生硬
+            // 首页 / 个性化 / 设置 / 账号 / 我的 之间用「不改变位置」的交叉淡入淡出。
+            // 之前用横向位移：切页后约 320ms 内新页的左上角返回箭头还在从右侧滑入，
+            // 马上点返回会落在箭头外（第一下没反应，第二下才回），与底栏切换的无位移体验不一致。
+            // 淡入只改透明度，命中区域从第一帧起就在最终位置，返回箭头与系统返回键都一次生效。
             is Screen.Home, is Screen.Personalize, is Screen.Settings, is Screen.Account,
             is Screen.Profile -> AnimatedContent(
                 targetState = s,
                 transitionSpec = {
-                    // 共享轴 X：前进时新页从右侧小位移淡入、旧页向左淡出；返回时方向相反。
-                    // 入场先滑入、淡入略延后；出场位移更快，但淡出保留到新页开始淡入之后，
-                    // 避免旧页提前消失露出背景；SizeTransform(clip = false) 防止首帧尺寸抖动时被裁切。
-                    val shift: (Int) -> Int = { it / 5 }
-                    // Compose 1.7.5 已移除 ContentTransform.using，改用公开构造函数指定 SizeTransform(clip = false)
-                    // 首页 → 个性化 / 设置算前进（新页从右侧进），返回首页算后退（方向相反）
-                    val depth: (Screen) -> Int = { scr ->
-                        when (scr) {
-                            is Screen.Home -> 0
-                            is Screen.Personalize, is Screen.Settings, is Screen.Account,
-                            is Screen.Profile -> 1
-                            else -> 2
-                        }
-                    }
-                    if (depth(targetState) > depth(initialState)) {
-                        ContentTransform(
-                            slideInHorizontally(tween(320)) { shift(it) } + fadeIn(tween(240, delayMillis = 90)),
-                            slideOutHorizontally(tween(220)) { -shift(it) } + fadeOut(tween(160)),
-                            0f,
-                            SizeTransform(clip = false)
-                        )
-                    } else {
-                        ContentTransform(
-                            slideInHorizontally(tween(320)) { -shift(it) } + fadeIn(tween(240, delayMillis = 90)),
-                            slideOutHorizontally(tween(220)) { shift(it) } + fadeOut(tween(160)),
-                            0f,
-                            SizeTransform(clip = false)
-                        )
-                    }
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
                 },
                 label = "homePersonalizeSettings"
             ) { target ->
@@ -430,7 +401,7 @@ private fun ProfileTopBar(state: UiState, vm: AppViewModel) {
                 .padding(start = 4.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { vm.goHome() }) {
+            IconButton(onClick = { vm.goBack() }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.personalize_back)

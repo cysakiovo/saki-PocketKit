@@ -105,8 +105,8 @@ android {
         minSdk = 24
         targetSdk = 35
         // 2.0.0：换安装标识，版本号从 1 重新计（旧包名的 21 不再对齐）。
-        versionCode = 12
-        versionName = "2.4.0"
+        versionCode = 13
+        versionName = "2.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")

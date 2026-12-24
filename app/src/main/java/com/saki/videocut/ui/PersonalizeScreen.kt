@@ -88,7 +88,7 @@ fun PersonalizeScreen(
                 TopAppBar(
                     title = { Text(stringResource(R.string.personalize_title)) },
                     navigationIcon = {
-                        IconButton(onClick = { vm.goHome() }) {
+                        IconButton(onClick = { vm.goBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.personalize_back))
                         }
                     },

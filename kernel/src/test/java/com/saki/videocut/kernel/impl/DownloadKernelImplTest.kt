@@ -12,8 +12,8 @@ class DownloadKernelImplTest {
 
     @Test
     fun exposesVersionFromProperties() {
-        assertEquals("1.1.0", kernel.versionName)
-        assertEquals(2, kernel.versionCode)
+        assertEquals("1.2.0", kernel.versionName)
+        assertEquals(3, kernel.versionCode)
     }
 
     @Test

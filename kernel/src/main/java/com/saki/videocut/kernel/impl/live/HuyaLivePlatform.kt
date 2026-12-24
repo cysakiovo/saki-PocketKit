@@ -75,6 +75,14 @@ object HuyaLivePlatform : LivePlatform {
     private fun liveHeaders(): Map<String, String> =
         ExtractHttp.headers(referer = LiveHttp.HUYA_REFERER, ua = LiveHttp.HUYA_UA)
 
+    /**
+     * 网页 HTML（首页分区、搜索结果）必须用桌面 UA：微信 UA 会被跳去手机版（链接变成
+     * //m.huya.com/g/...，搜索页也不再返回 SSR 卡片）。房间 / 推荐 / 分区列表等 JSON 接口
+     * 仍用 liveHeaders() 的微信 UA。
+     */
+    private fun webHeaders(): Map<String, String> =
+        ExtractHttp.headers(referer = LiveHttp.HUYA_REFERER, ua = ExtractHttp.BROWSER_UA)
+
     override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> =
         room.nativeQualities.map { LiveQuality(it, it) }
 
@@ -124,7 +132,12 @@ object HuyaLivePlatform : LivePlatform {
     }
 
     override suspend fun areas(auth: LiveAuth): List<LiveAreaGroup> {
-        val html = ExtractHttp.getText(HOME_URL, liveHeaders())
+        val html = ExtractHttp.getText(HOME_URL, webHeaders())
+        return parseAreas(html)
+    }
+
+    /** 从桌面版首页 HTML 里取游戏分区链接；没有匹配时抛 SEARCH_GENERIC（保持原有错误码）。 */
+    internal fun parseAreas(html: String): List<LiveAreaGroup> {
         val seen = HashSet<String>()
         val areas = ArrayList<LiveAreaItem>()
         for (match in GAME_LINK_RE.findAll(html)) {
@@ -140,8 +153,12 @@ object HuyaLivePlatform : LivePlatform {
     }
 
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
-        // 虎牙没有公开 JSON 搜索接口，走 SSR 页面解析；page 参数无效，只取第一页
-        val html = ExtractHttp.getText(SEARCH_URL + encodeUrl(keyword), auth.headersFor(key, liveHeaders()))
+        // 虎牙没有公开 JSON 搜索接口，走桌面版 SSR 页面解析；page 参数无效，只取第一页
+        val html = ExtractHttp.getText(SEARCH_URL + encodeUrl(keyword), auth.headersFor(key, webHeaders()))
+        return parseSearch(html)
+    }
+
+    internal fun parseSearch(html: String): LivePage {
         val chunks = html.split("class=\"game-live-item\"")
         val cards = ArrayList<LiveCard>(chunks.size)
         val seen = HashSet<String>()

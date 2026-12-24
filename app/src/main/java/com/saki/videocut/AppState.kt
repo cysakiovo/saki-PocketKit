@@ -204,6 +204,11 @@ data class LiveOAuthAccount(
 
 data class UiState(
     val screen: Screen = Screen.Home,
+    /**
+     * 「我的」页的进入来源：true 表示从设置页的「关于与鸣谢」进入，返回应回到设置；
+     * false 表示从首页引导进入，返回回首页。设置 / 个性化 / 账号的父级是固定映射，不用记来源。
+     */
+    val profileFromSettings: Boolean = false,
     val input: String = "",
     val sessdata: String = "",
     /** 各直播平台的 Cookie 登录态（平台 key → Cookie 请求头原文）；B 站仍用 sessdata */

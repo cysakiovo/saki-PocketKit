@@ -119,6 +119,18 @@ object KernelManifestParser {
     }
 }
 
+/** 一次内核检查的结论：先判定「是否更新」，再判定「新包是否兼容」。 */
+sealed interface KernelUpdateCheck {
+    /** 内核渠道没有比本机内置 / 已生效 / 待生效更新的版本（不兼容的旧包也算这一档）。 */
+    data object UpToDate : KernelUpdateCheck
+
+    /** 有更新的兼容版本可以下载。 */
+    data class Available(val manifest: KernelManifest) : KernelUpdateCheck
+
+    /** 有更新，但新包要求更高版本的 API 或 App。 */
+    data class Incompatible(val error: KernelError) : KernelUpdateCheck
+}
+
 object KernelRules {
     /** 只有比内置 / 当前生效 / 已下载待生效都新的版本才需要下载。 */
     fun isNewer(manifest: KernelManifest, builtinCode: Int, activeCode: Int = 0, pendingCode: Int = 0): Boolean =
@@ -128,5 +140,29 @@ object KernelRules {
         manifest.apiVersion != apiVersion -> KernelError.INCOMPATIBLE_API
         manifest.minAppVersionCode > appVersionCode -> KernelError.NEEDS_APP_UPGRADE
         else -> null
+    }
+
+    /**
+     * 更新判定的唯一顺序：先看是否更新，再看兼容性。
+     *
+     * 渠道上残留一个 API 更旧、版本号也更旧的 manifest（例如稳定通道还停在 1.0.0 / API 1）时，
+     * 它对本机不是「不兼容的更新」，只是已经落后于内置内核的旧包，应显示「已是最新」而不是报错。
+     * 只有确实更新的包才需要检查 API / 最低 App 版本。
+     */
+    fun check(
+        manifest: KernelManifest,
+        builtinCode: Int,
+        activeCode: Int = 0,
+        pendingCode: Int = 0,
+        apiVersion: Int,
+        appVersionCode: Int
+    ): KernelUpdateCheck {
+        if (!isNewer(manifest, builtinCode, activeCode, pendingCode)) {
+            return KernelUpdateCheck.UpToDate
+        }
+        compatError(manifest, apiVersion, appVersionCode)?.let {
+            return KernelUpdateCheck.Incompatible(it)
+        }
+        return KernelUpdateCheck.Available(manifest)
     }
 }

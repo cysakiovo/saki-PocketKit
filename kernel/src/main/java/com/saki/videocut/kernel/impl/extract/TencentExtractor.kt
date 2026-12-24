@@ -204,8 +204,15 @@ object TencentExtractor : Extractor {
 
         val built = mapChunked(candidates, 4) { c ->
             val f = c.format
-            val key = getKey(vid, c.fileName, c.formatId, cookie) ?: return@mapChunked null
-            val urls = directUrls(hosts, fc, c, key)
+            val keyInfo = getKey(vid, c.fileName, c.formatId, cookie) ?: return@mapChunked null
+            // getkey 会把请求的 filename 规范化成真实文件名（如 x/page 短视频请求 .f2 会回 .f622）；
+            // 以服务端返回的文件名为准，否则拼出的直链必然 403。fc>0 的分段逻辑仍用 chunkKeyId。
+            val fileName = resolvedFileName(c.fileName, keyInfo.fileName)
+            val urls = if (fc > 0) {
+                directUrls(hosts, fc, c, keyInfo.key)
+            } else {
+                hosts.map { "$it$fileName?vkey=${keyInfo.key}" }
+            }
             val ok = mapChunked(urls, 4) { u -> if (probe(u)) u else null }.filterNotNull()
             if (ok.isEmpty()) return@mapChunked null
             val stream = MediaStream(
@@ -291,11 +298,26 @@ object TencentExtractor : Extractor {
         return unwrapQZ(ExtractHttp.getText(url, apiHeaders(cookie)))
     }
 
-    private suspend fun getKey(vid: String, fileName: String, format: Int, cookie: String?): String? {
+    private data class KeyInfo(val key: String, val fileName: String?)
+
+    private suspend fun getKey(vid: String, fileName: String, format: Int, cookie: String?): KeyInfo? {
         val url = "$GETKEY?otype=json&platform=11&appver=$APPVER" +
             "&filename=${encode(fileName)}&format=$format&vid=${encode(vid)}"
         val obj = runCatching { unwrapQZ(ExtractHttp.getText(url, apiHeaders(cookie))) }.getOrNull() ?: return null
-        return obj.str("key")
+        val key = obj.str("key")?.takeIf { it.isNotBlank() } ?: return null
+        return KeyInfo(key, obj.str("filename"))
+    }
+
+    /** 只接受服务端返回的安全 mp4 文件名；异常 / 路径穿越 / 空值一律回退到按档位推导的文件名。 */
+    internal fun resolvedFileName(candidate: String, fromServer: String?): String {
+        val name = fromServer?.trim().orEmpty()
+        if (name.isEmpty() || name.length > 160) return candidate
+        if (!name.endsWith(".mp4", ignoreCase = true)) return candidate
+        if (name.contains("..") || name.contains('/') || name.contains('\\')) return candidate
+        val safe = name.all { ch ->
+            (ch.isLetterOrDigit() && ch.code < 128) || ch == '.' || ch == '_' || ch == '-'
+        }
+        return if (safe) name else candidate
     }
 
     private suspend fun floatInfo(cid: String): JsonObject? = runCatching {

@@ -1,6 +1,6 @@
 # 下载解析内核（可更新）
 
-> 对应版本 2.1.0。把全部视频解析渠道（20 个平台专用解析器 + 通用 / WebView / Unsupported 兜底）
+> 对应 App 2.4.1 / kernel 1.2.0。把全部视频解析渠道（20 个平台专用解析器 + 通用 / WebView / Unsupported 兜底）
 > 做成独立于 App 发布、可在线更新的组件；站点改版导致解析失效时，用户不必等新版 App。
 
 ## 模块
@@ -19,6 +19,8 @@
 - **API 3（2026-12-24 直播账号凭据）**：`LiveAuth` 增加 `cookies: Map<String, String>` 与 `cookieFor(platform)` / `headersFor(platform, headers)`；`KernelApi.API_VERSION=3`、`kernel/version.properties` 的 `apiVersion=3`。API 2 的 App 与内核互拒；Cookie 由 App 侧 Keystore 加密保存，只按平台 key 注入推荐/搜索请求，不写日志。
 - **API 4（2026-12-24 2.4.0 登录扩展）**：`LiveAuth` 增加 `tokens`（OAuth access token）与 `clientIds`（公开 OAuth Client-Id），新增 `tokenFor(platform)` / `clientIdFor(platform)`，`toString()` 脱敏；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`。`KernelApi.API_VERSION=4`、`kernel/version.properties` 的 `versionCode=2` / `versionName=1.1.0` / `apiVersion=4`。旧 API 3 内核被拒绝并回退内置内核。OAuth token 由 App 侧 Keystore 加密保存，按平台 key 只注入明确声明的 API 请求；OAuth 与网页登录细节见 [live-login.md](live-login.md)。
 - **同一 API 4 周期追加图文能力（2026-12-24，2.4.0）**：新增 `ImageTextPost` / `ImageTextImage` 模型与 `ImageTextExtractor` 接口；`ImageTextKernel` 是独立可选接口（`imageTextExtractors` 专用 + `imageTextFallback` 通用兜底），内置 `DownloadKernelImpl` 实现它。`ExtractorKernel` 本身不变，API 4 的内核若没有 `ImageTextKernel`，App 自动跳过图文、仅走视频链路；旧 API 3 内核仍被拒绝。`ImageTextError.NOT_IMAGE_TEXT` 只表示「该链接不是图文（视频/直播）」，App 据此回退视频；其它异常按图文错误展示。图文解析器同样随内核热更新，接口约定见 `kernel-api/src/main/java/com/saki/videocut/extract/ImageTextExtractor.kt`。
+- **kernel 1.2.0（versionCode 3，2.4.1 巡检）**：API 仍为 4。修复腾讯视频 `x/page` 短视频的 getkey 返回文件名（`.f622` 等）与档位推导名不一致导致直链 403；虎牙分区 / 搜索 HTML 改用桌面 UA（微信 UA 会被跳手机版）；LOOK / 芒果 TV 的 Base64 改用 okio（不再依赖 `android.util.Base64`，纯 JVM 可测）。稳定通道从残留的 1.0.0（code 1 / API 1）更新到 1.2.0（code 3 / API 4）。
+- 检查顺序：先比较 versionCode 是否高于 max(内置, 生效, pending)，只有更新的包才检查 API 与最低 App 版本；渠道上残留的旧版本 / 旧 API 清单显示「已是最新」，不报「不兼容」。
 - 更新版本必须高于 max(内置 versionCode, 当前生效 versionCode, 已下载 pending versionCode)。
 - App 升级后，若内置内核 versionCode ≥ 更新内核 versionCode，自动丢弃更新并回退内置。
 

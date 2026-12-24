@@ -97,6 +97,7 @@ import com.saki.videocut.kernelhost.KernelError
 import com.saki.videocut.kernelhost.KernelHostState
 import com.saki.videocut.kernelhost.KernelRules
 import com.saki.videocut.kernelhost.KernelStore
+import com.saki.videocut.kernelhost.KernelUpdateCheck
 import com.saki.videocut.kernelhost.KernelUpdateException
 import com.saki.videocut.kernelhost.KernelUpdater
 import com.saki.videocut.update.UpdateManager
@@ -106,6 +107,7 @@ import com.saki.videocut.update.markChecked
 import com.saki.videocut.ui.BackgroundAnalyzer
 import com.saki.videocut.ui.BgPalette
 import com.saki.videocut.ui.ImageCache
+import com.saki.videocut.ui.NavRules
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -860,7 +862,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun goHome() {
         markEnhanceNotice()
-        upd { it.copy(screen = Screen.Home) }
+        upd { it.copy(screen = Screen.Home, profileFromSettings = false) }
+    }
+
+    /**
+     * 统一的后退：按 [NavRules] 定义的层级回上一级，而不是一律回首页。
+     * 系统返回键与各子页左上角箭头都调这里；首页无操作。
+     */
+    fun goBack() {
+        val st = _state.value
+        val target = NavRules.parentOf(st.screen, st.profileFromSettings) ?: return
+        markEnhanceNotice()
+        upd { it.copy(screen = target) }
     }
 
     // ---------- 下载 ----------
@@ -1310,8 +1323,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** 打开「我的」页（v1.8.0 起改由顶栏入口进入，不再是底栏项） */
-    fun openProfile() = upd { it.copy(screen = Screen.Profile) }
+    /** 打开「我的」页（v1.8.0 起改由顶栏入口进入，不再是底栏项）；记住来源以决定返回层级 */
+    fun openProfile() = upd {
+        it.copy(screen = Screen.Profile, profileFromSettings = it.screen is Screen.Settings)
+    }
 
     /** 模式内报底栏角标数；值没变就不写状态，避免宿主在组合里回调时抖动 */
     fun setModeBadge(count: Int) {
@@ -2300,16 +2315,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val channel = store.channel
                 val fetched = KernelUpdater.fetchManifest(preferred, channel)
                 val manifest = fetched.manifest
-                val compat = KernelRules.compatError(manifest, KernelApi.API_VERSION, BuildConfig.VERSION_CODE)
-                if (compat != null) throw KernelUpdateException(compat)
                 val host = ExtractorKernelHost.state()
-                val newer = KernelRules.isNewer(
+                val check = KernelRules.check(
                     manifest,
-                    host.builtinVersionCode,
-                    host.activeVersionCode,
-                    host.pendingVersionCode ?: 0
+                    builtinCode = host.builtinVersionCode,
+                    activeCode = host.activeVersionCode,
+                    pendingCode = host.pendingVersionCode ?: 0,
+                    apiVersion = KernelApi.API_VERSION,
+                    appVersionCode = BuildConfig.VERSION_CODE
                 )
-                if (!newer) {
+                if (check is KernelUpdateCheck.Incompatible) throw KernelUpdateException(check.error)
+                if (check !is KernelUpdateCheck.Available) {
                     store.lastCheckAt = System.currentTimeMillis()
                     upd {
                         it.copy(
@@ -2400,9 +2416,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val store = KernelStore(ctx)
                 val fetched = KernelUpdater.fetchManifest(UpdateManager.preferredSource(ctx), store.channel)
                 val manifest = fetched.manifest
-                if (KernelRules.compatError(manifest, KernelApi.API_VERSION, BuildConfig.VERSION_CODE) != null) return@launch
                 val host = ExtractorKernelHost.state()
-                if (KernelRules.isNewer(manifest, host.builtinVersionCode, host.activeVersionCode, host.pendingVersionCode ?: 0)) {
+                val check = KernelRules.check(
+                    manifest,
+                    builtinCode = host.builtinVersionCode,
+                    activeCode = host.activeVersionCode,
+                    pendingCode = host.pendingVersionCode ?: 0,
+                    apiVersion = KernelApi.API_VERSION,
+                    appVersionCode = BuildConfig.VERSION_CODE
+                )
+                if (check is KernelUpdateCheck.Incompatible) return@launch
+                if (check is KernelUpdateCheck.Available) {
                     upd { it.copy(kernel = it.kernel.copy(retryAvailable = true)) }
                 }
             } catch (_: Exception) {

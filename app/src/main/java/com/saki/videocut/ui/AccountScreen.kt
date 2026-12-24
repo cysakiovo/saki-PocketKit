@@ -138,7 +138,7 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
             TopAppBar(
                 title = { Text(stringResource(R.string.account_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { vm.openSettings() }) {
+                    IconButton(onClick = { vm.goBack() }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.account_back)

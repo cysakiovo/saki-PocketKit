@@ -69,6 +69,47 @@ class TencentExtractorTest {
     }
 
     @Test
+    fun keyResponseFileNameOverridesCandidateWhenSafe() {
+        // 真实 x/page 短视频：请求 f2，getkey 返回 f622；拼直链必须用服务端文件名。
+        assertEquals(
+            "gzc_1000035_0bc3wmaakaaaueafi7q5wzvjlm6dawzqabka.f622.mp4",
+            TencentExtractor.resolvedFileName(
+                "gzc_1000035_0bc3wmaakaaaueafi7q5wzvjlm6dawzqabka.f2.mp4",
+                "gzc_1000035_0bc3wmaakaaaueafi7q5wzvjlm6dawzqabka.f622.mp4"
+            )
+        )
+        // 缺省 / 非法 / 路径穿越 / 非 mp4 一律保留按档位推导的文件名。
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", null))
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", " "))
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", "../a.f622.mp4"))
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", "a/b.f622.mp4"))
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", "a.f622.mp4?x=1"))
+        assertEquals("a.f2.mp4", TencentExtractor.resolvedFileName("a.f2.mp4", "a.f622.m3u8"))
+    }
+
+    @Test
+    fun directUrlsUseResolvedFileNameForNonChunkedVideo() {
+        val json = info()
+        val v = vi(json)
+        val cands = TencentExtractor.buildCandidates(v, formats(json))
+        val hosts = TencentExtractor.hostsOf(v)
+        val name = TencentExtractor.resolvedFileName(cands[0].fileName, "synthetic001.f622.mp4")
+        val urls = hosts.map { "$it$name?vkey=VKEY123" }
+        assertEquals(
+            listOf(
+                "https://example.invalid/cdn1/synthetic001.f622.mp4?vkey=VKEY123",
+                "https://example.invalid/cdn2/synthetic001.f622.mp4?vkey=VKEY123"
+            ),
+            urls
+        )
+        // 原有按档位推导的直链行为不变（fc = 0，文件名带 f1/f2）。
+        assertEquals(
+            "https://example.invalid/cdn1/synthetic001.p1.mp4?vkey=VKEY123",
+            TencentExtractor.directUrls(hosts, 0, cands[0], "VKEY123")[0]
+        )
+    }
+
+    @Test
     fun parseIdsHandlesCoverAndPageUrls() {
         val cover = TencentExtractor.parseIds("https://v.qq.com/x/cover/abc123def/xyz789.html")
         assertEquals("abc123def", cover.cid)

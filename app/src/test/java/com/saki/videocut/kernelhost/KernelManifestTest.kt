@@ -78,6 +78,48 @@ class KernelManifestTest {
     }
 
     @Test
+    fun upToDateOldApiManifestIsLatestNotIncompatible() {
+        // 渠道残留 1.0.0 / API 1，本机内置 1.1.0 / API 4：旧包只是落后，不算不兼容。
+        val stale = KernelManifestParser.parse(json(versionCode = 2, apiVersion = 1))
+        assertEquals(
+            KernelUpdateCheck.UpToDate,
+            KernelRules.check(stale, builtinCode = 2, apiVersion = 4, appVersionCode = 12)
+        )
+        // 已生效 / 待生效版本更高时同理。
+        assertEquals(
+            KernelUpdateCheck.UpToDate,
+            KernelRules.check(stale, builtinCode = 1, activeCode = 3, apiVersion = 4, appVersionCode = 12)
+        )
+        assertEquals(
+            KernelUpdateCheck.UpToDate,
+            KernelRules.check(stale, builtinCode = 1, pendingCode = 3, apiVersion = 4, appVersionCode = 12)
+        )
+    }
+
+    @Test
+    fun newerIncompatibleManifestReportsReason() {
+        val newerApi = KernelManifestParser.parse(json(versionCode = 3, apiVersion = 5))
+        assertEquals(
+            KernelUpdateCheck.Incompatible(KernelError.INCOMPATIBLE_API),
+            KernelRules.check(newerApi, builtinCode = 2, apiVersion = 4, appVersionCode = 12)
+        )
+        val needsApp = KernelManifestParser.parse(json(versionCode = 3, apiVersion = 4, minAppVersionCode = 13))
+        assertEquals(
+            KernelUpdateCheck.Incompatible(KernelError.NEEDS_APP_UPGRADE),
+            KernelRules.check(needsApp, builtinCode = 2, apiVersion = 4, appVersionCode = 12)
+        )
+    }
+
+    @Test
+    fun newerCompatibleManifestIsAvailable() {
+        val m = KernelManifestParser.parse(json(versionCode = 3, apiVersion = 4, minAppVersionCode = 6))
+        assertEquals(
+            KernelUpdateCheck.Available(m),
+            KernelRules.check(m, builtinCode = 2, apiVersion = 4, appVersionCode = 12)
+        )
+    }
+
+    @Test
     fun channelUrlsAreFixedReleaseAssets() {
         val stable = KernelConfig.manifestUrl(KernelChannel.STABLE, com.saki.videocut.update.UpdateSource.DIRECT)
         val preview = KernelConfig.manifestUrl(KernelChannel.PREVIEW, com.saki.videocut.update.UpdateSource.DIRECT)

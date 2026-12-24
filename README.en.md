@@ -28,7 +28,7 @@ See the [user guide (Chinese)](docs/user-guide.md) for details, boundaries, and 
 
 ## Current release and signing migration (read first)
 
-The current official release is **2.4.0** (versionCode 12; the login expansion and image-text extraction are experimental and not yet individually device-verified; includes intermittent cover-loading fixes). The previous official release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current official release is **2.4.1** (versionCode 13; fixes the back hierarchy and first-back behavior on Settings / Personalize / Account / Profile, fixes the Huya / Douyin web-login pages and sign-in popups, and ships kernel 1.2.0 after an online audit with fixes for Tencent short-video URLs and Huya areas / search; the login expansion and image-text extraction remain experimental). The previous official release is **2.4.0** (versionCode 12); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.

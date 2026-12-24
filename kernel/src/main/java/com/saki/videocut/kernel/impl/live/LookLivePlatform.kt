@@ -2,7 +2,6 @@
 // Adapted from pure_live (https://github.com/liuchuancong/pure_live), AGPL-3.0.
 package com.saki.videocut.kernel.impl.live
 
-import android.util.Base64
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.saki.videocut.extract.ExtractHttp
@@ -26,6 +25,7 @@ import com.saki.videocut.live.fieldLong
 import com.saki.videocut.live.fieldObj
 import com.saki.videocut.live.fieldStr
 import com.saki.videocut.live.objAt
+import okio.ByteString
 import java.io.IOException
 import java.math.BigInteger
 import java.net.URI
@@ -133,7 +133,8 @@ object LookLivePlatform : LivePlatform {
             SecretKeySpec(key.toByteArray(Charsets.UTF_8), "AES"),
             IvParameterSpec(AES_IV.toByteArray(Charsets.UTF_8))
         )
-        return Base64.encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+        // 用 OkHttp 自带的 okio Base64，不依赖 android.util.Base64，纯 JVM 单测/巡检也能跑。
+        return ByteString.of(*cipher.doFinal(value.toByteArray(Charsets.UTF_8))).base64()
     }
 
     private fun encryptPayload(payload: JsonObject): Map<String, String> {

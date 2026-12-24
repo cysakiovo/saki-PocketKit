@@ -6,7 +6,10 @@ import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.http.SslError
 import android.os.Bundle
+import android.os.Message
+import android.util.Log
 import android.view.WindowManager
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
@@ -27,7 +30,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -63,15 +65,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.saki.videocut.R
@@ -207,7 +205,8 @@ class LiveWebLoginActivity : ComponentActivity() {
         private const val MOBILE_UA =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36"
-        private val DESKTOP_WIDTH_DP = 1280.dp
+        /** 诊断日志只写平台 / 事件 / 主机名 / 错误码，不写完整 URL、Cookie、页面内容或输入。 */
+        private const val LOG_TAG = "SakiWebLogin"
     }
 
     private class WebViewHolder {
@@ -244,6 +243,11 @@ class LiveWebLoginActivity : ComponentActivity() {
         val notDetectedText = stringResource(R.string.account_web_login_not_detected, platformName)
         val saveFailedText = stringResource(R.string.account_web_login_save_failed)
         val loadFailedText = stringResource(R.string.account_web_login_load_failed)
+        val sslFailedText = stringResource(R.string.account_web_login_ssl_failed)
+        /** 诊断用：只取主机名，日志里不写完整 URL。 */
+        val safeHost: (String?) -> String = { url ->
+            runCatching { java.net.URI(url.orEmpty()).host }.getOrNull().orEmpty()
+        }
 
         BackHandler(enabled = true) { onClose() }
 
@@ -302,6 +306,22 @@ class LiveWebLoginActivity : ComponentActivity() {
                         maxLines = 1
                     )
                 }
+                // 页面空白 / 加载到一半卡住时也能随时重新打开本平台登录入口（不用退出重进）。
+                IconButton(
+                    onClick = {
+                        val wv = holder.webView
+                        if (wv != null) {
+                            failed.value = ""
+                            loading.value = true
+                            wv.loadUrl(config.pageUrl)
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = stringResource(R.string.account_web_login_reload)
+                    )
+                }
                 TextButton(onClick = { onToggleCapture(!allowCapture) }) {
                     Text(
                         text = stringResource(
@@ -337,32 +357,16 @@ class LiveWebLoginActivity : ComponentActivity() {
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            BoxWithConstraints(
+            // 不再把 WebView 撑到 1280dp 再整体缩放（大纹理在部分页面上会白屏 / 触摸错位）：
+            // 用 WebView 自身视口，桌面站点靠 useWideViewPort + loadWithOverviewMode + 双指缩放查看。
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clipToBounds()
+                    .background(Color.White)
             ) {
-                val scale: Float = if (config.desktop) {
-                    (maxWidth.value / DESKTOP_WIDTH_DP.value).coerceAtMost(1f)
-                } else {
-                    1f
-                }
-                val contentWidth: Dp = if (config.desktop) DESKTOP_WIDTH_DP else maxWidth
-                val contentHeight: Dp =
-                    if (config.desktop && scale > 0f) (maxHeight.value / scale).dp else maxHeight
-                Box(
-                    modifier = Modifier
-                        .background(Color.White)
-                        .requiredSize(width = contentWidth, height = contentHeight)
-                        .graphicsLayer(
-                            scaleX = scale,
-                            scaleY = scale,
-                            transformOrigin = TransformOrigin(0f, 0f)
-                        )
-                ) {
-                    AndroidView(
-                        factory = { ctx ->
+                AndroidView(
+                    factory = { ctx ->
                             WebView(ctx).also { wv ->
                                 wv.setBackgroundColor(AndroidColor.WHITE)
                                 wv.settings.apply {
@@ -372,7 +376,7 @@ class LiveWebLoginActivity : ComponentActivity() {
                                     allowFileAccess = false
                                     allowContentAccess = false
                                     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                                    setSupportMultipleWindows(false)
+                                    setSupportMultipleWindows(true)
                                     javaScriptCanOpenWindowsAutomatically = false
                                     setGeolocationEnabled(false)
                                     setSaveFormData(false)
@@ -399,6 +403,80 @@ class LiveWebLoginActivity : ComponentActivity() {
                                     ) {
                                         callback?.invoke(origin, false, false)
                                     }
+
+                                    /**
+                                     * 登录按钮可能用 window.open / target=_blank 打开官方登录页。
+                                     * 不弹出第二个窗口：用临时 WebView 接住第一次导航，白名单内的 https 地址
+                                     * 交给主 WebView 打开（Cookie 同一份，登录态还在）；其它地址直接丢弃。
+                                     */
+                                    override fun onCreateWindow(
+                                        view: WebView?,
+                                        isDialog: Boolean,
+                                        isUserGesture: Boolean,
+                                        resultMsg: Message?
+                                    ): Boolean {
+                                        val opener = view ?: return false
+                                        val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                                        val handled = java.util.concurrent.atomic.AtomicBoolean(false)
+                                        // 新窗口只用来接住第一次导航地址；真正的页面在主导航 WebView 里打开。
+                                        val handoff: (WebView?, String?) -> Unit = { source, target ->
+                                            if (!target.isNullOrBlank() && handled.compareAndSet(false, true)) {
+                                                if (LiveWebLoginPolicy.isAllowedNavigation(target, config)) {
+                                                    opener.post { opener.loadUrl(target) }
+                                                } else {
+                                                    failed.value = blockedText
+                                                    Log.w(
+                                                        LOG_TAG,
+                                                        "platform=${config.platform} event=blocked_popup " +
+                                                            "host=${safeHost(target)}"
+                                                    )
+                                                }
+                                                runCatching { source?.destroy() }
+                                            }
+                                        }
+                                        val popup = WebView(opener.context).apply {
+                                            settings.javaScriptEnabled = false
+                                            settings.allowFileAccess = false
+                                            settings.allowContentAccess = false
+                                            webViewClient = object : WebViewClient() {
+                                                override fun shouldOverrideUrlLoading(
+                                                    v: WebView?,
+                                                    request: WebResourceRequest?
+                                                ): Boolean {
+                                                    handoff(v, request?.url?.toString())
+                                                    return true
+                                                }
+
+                                                override fun onPageStarted(
+                                                    view: WebView?,
+                                                    url: String?,
+                                                    favicon: android.graphics.Bitmap?
+                                                ) {
+                                                    // 某些 WebView 版本对 window.open 的首次地址不回调
+                                                    // shouldOverrideUrlLoading，只在页面开始加载时给出 URL。
+                                                    handoff(view, url)
+                                                }
+                                            }
+                                        }
+                                        transport.webView = popup
+                                        resultMsg.sendToTarget()
+                                        // 兜底：新窗口若一直不导航（about:blank / JS 取消），15 秒后释放临时 WebView。
+                                        opener.postDelayed({ runCatching { popup.destroy() } }, 15_000L)
+                                        return true
+                                    }
+
+                                    override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                                        val msg = consoleMessage ?: return false
+                                        // 只记级别、来源主机与长度；页面 JS 可能把不可见内容放进日志，内容不落盘。
+                                        if (msg.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                                            Log.w(
+                                                LOG_TAG,
+                                                "platform=${config.platform} event=js_error " +
+                                                    "host=${safeHost(msg.sourceId())} len=${msg.message()?.length ?: 0}"
+                                            )
+                                        }
+                                        return true
+                                    }
                                 }
                                 wv.webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(
@@ -407,6 +485,10 @@ class LiveWebLoginActivity : ComponentActivity() {
                                     ): Boolean {
                                         val url = request?.url?.toString() ?: return true
                                         if (LiveWebLoginPolicy.isAllowedNavigation(url, config)) return false
+                                        Log.w(
+                                            LOG_TAG,
+                                            "platform=${config.platform} event=blocked host=${safeHost(url)}"
+                                        )
                                         failed.value = blockedText
                                         return true
                                     }
@@ -414,10 +496,18 @@ class LiveWebLoginActivity : ComponentActivity() {
                                     override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                                         loading.value = true
                                         failed.value = ""
+                                        Log.i(
+                                            LOG_TAG,
+                                            "platform=${config.platform} event=page_start host=${safeHost(url)}"
+                                        )
                                     }
 
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         loading.value = false
+                                        Log.i(
+                                            LOG_TAG,
+                                            "platform=${config.platform} event=page_finished host=${safeHost(url)}"
+                                        )
                                     }
 
                                     override fun onReceivedSslError(
@@ -428,7 +518,11 @@ class LiveWebLoginActivity : ComponentActivity() {
                                         // 不提供「继续访问」：证书异常直接取消，避免凭据发往不可信站点。
                                         handler?.cancel()
                                         loading.value = false
-                                        failed.value = loadFailedText
+                                        failed.value = sslFailedText
+                                        Log.w(
+                                            LOG_TAG,
+                                            "platform=${config.platform} event=ssl_error host=${safeHost(error?.url)}"
+                                        )
                                     }
 
                                     override fun onReceivedError(
@@ -439,6 +533,11 @@ class LiveWebLoginActivity : ComponentActivity() {
                                         if (request?.isForMainFrame == true) {
                                             loading.value = false
                                             failed.value = loadFailedText
+                                            Log.w(
+                                                LOG_TAG,
+                                                "platform=${config.platform} event=main_error " +
+                                                    "host=${safeHost(request.url?.toString())} code=${error?.errorCode}"
+                                            )
                                         }
                                     }
 
@@ -447,11 +546,18 @@ class LiveWebLoginActivity : ComponentActivity() {
                                         request: WebResourceRequest?,
                                         errorResponse: WebResourceResponse?
                                     ) {
-                                        if (request?.isForMainFrame == true &&
-                                            (errorResponse?.statusCode ?: 0) >= 400
-                                        ) {
+                                        val status = errorResponse?.statusCode ?: 0
+                                        if (request?.isForMainFrame == true && status >= 400) {
                                             loading.value = false
-                                            failed.value = loadFailedText
+                                            failed.value = context.getString(
+                                                R.string.account_web_login_http_failed,
+                                                status
+                                            )
+                                            Log.w(
+                                                LOG_TAG,
+                                                "platform=${config.platform} event=http_error " +
+                                                    "host=${safeHost(request.url?.toString())} status=$status"
+                                            )
                                         }
                                     }
                                 }
@@ -477,9 +583,8 @@ class LiveWebLoginActivity : ComponentActivity() {
                                 manager.flush()
                             }
                         },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             Surface(
@@ -496,15 +601,41 @@ class LiveWebLoginActivity : ComponentActivity() {
                         else -> ""
                     }
                     if (status.isNotEmpty()) {
-                        Text(
-                            text = status,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = when {
-                                failed.value.isNotEmpty() -> MaterialTheme.colorScheme.error
-                                detected.value -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = when {
+                                    failed.value.isNotEmpty() -> MaterialTheme.colorScheme.error
+                                    detected.value -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            // 失败后不用关闭重进：从当前平台的登录入口重新加载，登录 Cookie 仍在。
+                            if (failed.value.isNotEmpty() && prepared.value) {
+                                TextButton(
+                                    onClick = {
+                                        val wv = holder.webView
+                                        if (wv == null) {
+                                            onFallback()
+                                        } else {
+                                            failed.value = ""
+                                            loading.value = true
+                                            wv.loadUrl(config.pageUrl)
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.account_web_login_reload),
+                                        maxLines = 1
+                                    )
+                                }
                             }
-                        )
+                        }
                         Spacer(modifier = Modifier.height(6.dp))
                     }
                     Row(
