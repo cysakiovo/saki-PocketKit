@@ -27,6 +27,8 @@ object MediaStoreSaver {
         "jpg", "jpeg" -> "image/jpeg"
         "png" -> "image/png"
         "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "bmp" -> "image/bmp"
         else -> "application/octet-stream"
     }
 

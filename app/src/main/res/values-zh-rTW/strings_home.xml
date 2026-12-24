@@ -2,12 +2,12 @@
 <resources>
     <!-- 解析卡片 -->
     <string name="home_parse_hint_1">把連結丟進來吧</string>
-    <string name="home_parse_hint_2">整段分享文案也能認</string>
+    <string name="home_parse_hint_2">影片、圖文連結都能認</string>
     <string name="home_parse_hint_3">空著怪寂寞的，貼一個</string>
     <string name="home_parse_hint_4">想看什麼，貼過來</string>
     <string name="home_parse_hint_5">連結呢，鍋裡還空著</string>
     <string name="home_parse_hint_6">複製好了就貼這裡</string>
-    <string name="home_paste_link_title">貼上影片連結</string>
+    <string name="home_paste_link_title">貼上影片或圖文連結</string>
     <string name="home_select_platform">選擇平台</string>
     <string name="home_clear">清空</string>
     <string name="home_platform_hint">已指定平台：%1$s（點方塊可改回自動辨識）</string>
@@ -24,7 +24,7 @@
     <!-- 最近解析 / 空狀態 -->
     <string name="home_recent">最近解析</string>
     <string name="home_all">全部</string>
-    <string name="home_empty_hint">還沒有解析過影片，貼上一個連結試試</string>
+    <string name="home_empty_hint">還沒有解析過內容，貼上影片或圖文連結試試</string>
     <!-- 影片詳細資料 -->
     <string name="home_video_detail">影片詳細資料</string>
     <string name="home_pages_count">共 %1$d P</string>

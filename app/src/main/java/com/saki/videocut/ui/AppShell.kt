@@ -322,6 +322,10 @@ fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = tr
                 kernelRetryBusy = state.kernel.retryBusy
             )
         }
+        // 独立图文页：全屏 Dialog，盖在首页 / 历史之上；返回即关闭，不改变所在模式与底栏位置。
+        state.imagePost?.let { post ->
+            ImageTextScreen(post = post, onClose = { vm.closeImagePost() })
+        }
     }
 }
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_text_title">Image post</string>
+    <string name="image_text_header_meta">%1$s · %2$d images</string>
+    <string name="image_text_copy">Copy text</string>
+    <string name="image_text_copied">Text copied</string>
+    <string name="image_text_save_all">Save all (%1$d)</string>
+    <string name="image_text_save_one">Save this image</string>
+    <string name="image_text_saving">Saving %1$d/%2$d…</string>
+    <string name="image_text_saved">Saved %1$d images</string>
+    <string name="image_text_saved_partial">Saved %1$d, %2$d failed</string>
+    <string name="image_text_permission_denied">Storage permission denied; cannot save images</string>
+    <string name="image_text_close">Close</string>
+    <string name="image_text_unknown_author">Unknown author</string>
+    <string name="image_text_image_desc">Image %1$d</string>
+    <string name="image_text_image_failed">Image failed to load</string>
+    <string name="image_text_image_index">Image %1$d of %2$d</string>
+    <string name="history_image_text_badge">Image post · %1$d images</string>
+    <string name="history_image_text_label">Image post</string>
+    <string name="history_view_image_text">View image post</string>
+    <string name="image_text_platform_web">Web</string>
+</resources>

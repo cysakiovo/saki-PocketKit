@@ -27,9 +27,12 @@ import com.saki.videocut.data.LocalStore
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.data.LiveCredentialStore
 import com.saki.videocut.live.LiveHttp
+import com.saki.videocut.live.LiveImageLoader
 import com.saki.videocut.live.login.DeviceLoginStart
 import com.saki.videocut.live.login.LiveOAuthManager
 import com.saki.videocut.live.login.OAuthLoginResult
+import com.saki.videocut.imagetext.ImageTextHub
+import com.saki.videocut.model.ImageTextPost
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.data.MediaStoreSaver
 import com.saki.videocut.media.EditSpec
@@ -48,6 +51,7 @@ import com.saki.videocut.util.LocaleManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -144,6 +148,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val editor by lazy { VideoEditor(ctx) }
     private val historyStore by lazy { HistoryStore(ctx) }
     private val filesRefreshSeq = AtomicLong(0)
+    /** 封面加载序号：快速连续解析或解析器回退时，只允许最新一次结果写回 cover。 */
+    private val coverLoadSeq = AtomicLong(0)
     private val settingsStore by lazy { SettingsStore(ctx) }
     private val liveCredentialStore by lazy { LiveCredentialStore(ctx) }
     private val liveOAuthManager by lazy { LiveOAuthManager(ctx) }
@@ -444,7 +450,47 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         lastInput = input
         val hint = _state.value.platformHint
         forcedPlatform = hint
-        val p = if (hint.isBlank()) pickExtractor(input, 0) else pickForced(input, hint)
+
+        // 先看专用图文解析器：命中且确为图文就直接打开图文页；若它明确表示“不是图文（视频/直播）”，
+        // 再回退原有视频解析。非 NOT_IMAGE_TEXT 的错误原样抛出（多为需要登录/风控/网络）。
+        if (hint.isBlank()) {
+            val imageExtractor = ImageTextHub.detect(input)
+            if (imageExtractor != null) {
+                val post = try {
+                    imageExtractor.fetch(input)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (ImageTextHub.isNotImageText(e)) null else throw e
+                }
+                if (post != null && post.images.isNotEmpty()) {
+                    applyImageText(post, input)
+                    return false
+                }
+            }
+        }
+
+        val p = try {
+            if (hint.isBlank()) pickExtractor(input, 0) else pickForced(input, hint)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 视频解析失败后才用通用网页兜底；只覆盖页面本身不含视频的图文文章，不干扰正常视频链路。
+            if (hint.isBlank()) {
+                val post = try {
+                    ImageTextHub.fetchFallback(input)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    null
+                }
+                if (post != null && post.images.isNotEmpty()) {
+                    applyImageText(post, input)
+                    return false
+                }
+            }
+            throw e
+        }
         resolved = Resolved(p.extractor, p.ref)
         candidatePos = p.pos
         val info = p.info
@@ -455,6 +501,51 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         loadPlay()
         return _state.value.info != null
     }
+
+    /** 展示图文页并写入/更新历史（历史用 imgtext: 前缀标记，点击后重新走图文解析）。 */
+    private fun applyImageText(post: ImageTextPost, input: String) {
+        lastInput = input
+        resolved = null
+        candidatePos = -1
+        forcedPlatform = ""
+        upd {
+            it.copy(
+                info = null,
+                play = null,
+                cover = null,
+                imagePost = post,
+                platformHint = "",
+                message = null
+            )
+        }
+        addImageTextHistory(post, input)
+    }
+
+    private fun addImageTextHistory(post: ImageTextPost, input: String) {
+        val stableId = post.sourceId.ifBlank { post.sourceUrl }.ifBlank { post.title }
+        val entry = HistoryEntry(
+            input = input,
+            bvid = IMAGE_TEXT_BVID_PREFIX + stableId,
+            aid = 0L,
+            title = post.title.ifBlank { errorContext().getString(R.string.image_text_title) },
+            coverUrl = post.images.firstOrNull()?.url.orEmpty(),
+            ownerName = post.author,
+            durationSec = 0,
+            pageCount = post.images.size,
+            timestamp = System.currentTimeMillis(),
+            platform = post.platform.id,
+            url = post.sourceUrl,
+            sizeBytes = 0L
+        )
+        val list = (_state.value.history.filterNot { it.platform == entry.platform && it.bvid == entry.bvid } + entry)
+            .sortedByDescending { it.timestamp }
+            .take(HistoryStore.MAX)
+        historyStore.save(list)
+        upd { it.copy(history = list) }
+    }
+
+    /** 关闭图文页 */
+    fun closeImagePost() = upd { it.copy(imagePost = null) }
 
     private data class Pick(
         val pos: Int,
@@ -557,15 +648,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val res = resolvePlay(info, st.pageIndex, resolved, candidatePos, lastInput, forcedPlatform, st.sessdata)
         resolved = res.resolved
         candidatePos = res.candidatePos
+        val infoChanged = res.info != info
         upd {
             it.copy(
                 info = res.info,
                 pageIndex = res.pageIndex,
                 play = res.play,
                 selectedQn = res.quality,
-                cover = if (res.info != info) null else it.cover
+                cover = if (infoChanged) null else it.cover
             )
         }
+        // 播放回退换了解析器 / 视频信息时，封面 URL/请求头也可能变了，必须按新信息重新加载；
+        // 旧代码只清空 cover 不重载，导致“偶发封面空”。
+        if (infoChanged) loadCover(res.info)
         // 播放地址到手后回填刚写的那条历史的视频大小
         backfillHistorySize(
             res.info,
@@ -583,17 +678,73 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun selectQuality(qn: Int) = upd { it.copy(selectedQn = qn) }
 
     private fun loadCover(info: VideoInfo) {
+        // 每次加载递增序号：连续解析 / 播放回退换解析器时，旧协程晚到的 null 不能覆盖新封面。
+        val seq = coverLoadSeq.incrementAndGet()
+        if (info.coverUrl.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val bmp = runCatching {
-                val req = Request.Builder().url(info.coverUrl).apply {
-                    headersOf(info.headers).forEach { (k, v) -> header(k, v) }
-                }.build()
-                BiliHttp.client.newCall(req).execute().use { resp ->
-                    BitmapFactory.decodeStream(resp.body?.byteStream())
-                }
-            }.getOrNull()
-            upd { it.copy(cover = bmp) }
+            val bytes = fetchCoverBytes(info)
+            val bmp = bytes?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+            if (seq != coverLoadSeq.get()) return@launch
+            upd { st -> if (st.info == info) st.copy(cover = bmp) else st }
         }
+    }
+
+    /** 封面请求候选：带平台 Referer 的 https → 无 Referer → http；只从信息自带/默认 CDN 头取展示头。 */
+    private fun coverCandidates(info: VideoInfo): List<Pair<String, Map<String, String>>> {
+        val base = headersOf(info.headers)
+        val referer = base.entries.firstOrNull { it.key.equals("Referer", ignoreCase = true) }?.value
+        val ua = base.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
+            ?: BiliHttp.cdnHeaders()["User-Agent"].orEmpty()
+        return LiveImageLoader.imageCandidates(info.coverUrl, referer).map { (url, ref) ->
+            val headers = LinkedHashMap(base)
+            headers.keys.removeAll { it.equals("Referer", ignoreCase = true) }
+            if (!ref.isNullOrBlank()) headers["Referer"] = ref
+            if (ua.isNotBlank() && headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
+                headers["User-Agent"] = ua
+            }
+            if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) {
+                headers["Accept"] = "image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5"
+            }
+            url to headers
+        }
+    }
+
+    private fun isDecodableImage(bytes: ByteArray): Boolean {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) }
+        return options.outWidth > 0 && options.outHeight > 0
+    }
+
+    /**
+     * 拉取封面字节：候选逐个尝试 + 整轮重试一次（偶发超时/连接重置/403）。
+     * 只接受真正能解码成图片且不超过 24MB 的响应；全部失败返回 null。
+     */
+    private suspend fun fetchCoverBytes(info: VideoInfo): ByteArray? {
+        val candidates = coverCandidates(info)
+        if (candidates.isEmpty()) return null
+        repeat(2) { attempt ->
+            for ((url, headers) in candidates) {
+                val bytes = try {
+                    val req = Request.Builder().url(url).apply {
+                        headers.forEach { (k, v) -> header(k, v) }
+                    }.build()
+                    BiliHttp.client.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use null
+                        val body = resp.body ?: return@use null
+                        if (body.contentLength() > 24L * 1024 * 1024) return@use null
+                        val data = body.bytes()
+                        if (data.isEmpty() || data.size > 24 * 1024 * 1024) null else data
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                if (bytes != null && isDecodableImage(bytes)) return bytes
+            }
+            if (attempt == 0) delay(350)
+        }
+        return null
     }
 
     /** 流或视频信息自带的请求头优先，缺失时回落到 B 站 CDN 头 */
@@ -969,8 +1120,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun downloadCover() {
         val info = _state.value.info ?: return
-        val coverUrl = info.coverUrl
-        val coverHeaders = info.headers
         launchTask(errorContext().getString(R.string.vm_task_download_cover), TaskKind.DOWNLOAD) {
             val saved = withContext(Dispatchers.IO) {
                 val out = LocalStore.uniqueFile(
@@ -979,16 +1128,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 val tmp = File(LocalStore.temp(ctx), "cover_" + System.nanoTime() + ".part")
                 try {
-                    val req = Request.Builder().url(coverUrl).apply {
-                        headersOf(coverHeaders).forEach { (k, v) -> header(k, v) }
-                    }.build()
-                    BiliHttp.client.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) {
-                            throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
-                        }
-                        val body = resp.body ?: throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
-                        tmp.outputStream().use { body.byteStream().copyTo(it) }
-                    }
+                    val bytes = fetchCoverBytes(info)
+                        ?: throw ExtractException(errorContext().getString(R.string.vm_err_cover_download_failed))
+                    tmp.outputStream().use { it.write(bytes) }
                     publishTempFile(tmp, out)
                     out
                 } finally {
@@ -1216,8 +1358,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         upd {
             it.copy(
                 input = entry.input.ifBlank { entry.url },
-                platformHint = entry.platform,
+                // 图文历史不能用视频平台强制解析；清掉提示，让图文/视频各自自动识别。
+                platformHint = if (entry.isImageText) "" else entry.platform,
                 tab = Tab.HOME,
+                imagePost = null,
                 // 任务 H1：回到首页时同步视频模式的 tab 表
                 tabIdByMode = it.tabIdByMode + (AppMode.VIDEO.id to Tab.HOME.modeTabId),
                 screen = Screen.Home
@@ -1235,6 +1379,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 历史里点「在线预览」：回到首页重新解析，解析成功后直接进播放器 */
     fun previewHistory(entry: HistoryEntry) {
+        // 图文没有视频播放器，直接重新打开图文页
+        if (entry.isImageText) {
+            openRecent(entry)
+            return
+        }
         applyHistoryEntry(entry)
         launchTask(errorContext().getString(R.string.vm_task_parse), TaskKind.PARSE, true) {
             if (doParse()) {
@@ -1306,12 +1455,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         upd { it.copy(history = list) }
     }
 
-    /** 从历史里点一条：填回输入、回到首页并重新解析 */
+    /** 从历史里点一条：填回输入、回到首页并重新解析（图文历史同样走自动识别） */
     fun openHistory(entry: HistoryEntry) {
         upd {
             it.copy(
-                input = entry.url.ifBlank { entry.bvid }.ifBlank { entry.input },
+                input = if (entry.isImageText) {
+                    entry.url.ifBlank { entry.input }
+                } else {
+                    entry.url.ifBlank { entry.bvid }.ifBlank { entry.input }
+                },
+                platformHint = if (entry.isImageText) "" else it.platformHint,
                 tab = Tab.HOME,
+                imagePost = null,
                 // 任务 H1：重新解析回到首页时同步视频模式的 tab 表
                 tabIdByMode = it.tabIdByMode + (AppMode.VIDEO.id to Tab.HOME.modeTabId),
                 screen = Screen.Home

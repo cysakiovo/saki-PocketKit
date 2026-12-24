@@ -2,6 +2,7 @@ package com.saki.videocut.kernel.impl
 
 import com.saki.videocut.live.LiveCapability
 import com.saki.videocut.live.LiveHttp
+import com.saki.videocut.extract.ImageTextKernel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +51,24 @@ class DownloadKernelImplTest {
         // 除直链外每个已注册平台都必须声明 PLAY（Bigo / niconico 为 B 档，不注册）
         assertTrue(kernel.livePlatforms.dropLast(1).all { LiveCapability.PLAY in it.capabilities })
         assertEquals(32, kernel.livePlatforms.size - 1)
+    }
+
+    @Test
+    fun registersImageTextExtractorsAndGenericFallback() {
+        // 图文能力是 API 4 的可选接口：内置 kernel 必须实现，且专用在前、通用兜底单独暴露。
+        assertEquals(
+            listOf("xhs", "bili", "zhihu", "douyin", "kuaishou", "weibo"),
+            (kernel as ImageTextKernel).imageTextExtractors.map { it.platform.id }
+        )
+        assertEquals("generic", kernel.imageTextFallback?.platform?.id)
+        assertEquals(
+            listOf("xhs", "bili", "zhihu", "douyin", "kuaishou", "weibo", "generic"),
+            kernel.imageTextExtractors.map { it.platform.id } +
+                listOfNotNull(kernel.imageTextFallback?.platform?.id)
+        )
+        // 图文注册不能改变原视频解析器顺序 / 数量
+        assertEquals(20, kernel.specific.size)
+        assertEquals(3, kernel.generic.size)
     }
 
     @Test

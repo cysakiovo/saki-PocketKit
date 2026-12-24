@@ -10,6 +10,7 @@ import com.saki.videocut.data.HistoryQuery
 import com.saki.videocut.enhance.BenchmarkResult
 import com.saki.videocut.enhance.SourceInfo
 import com.saki.videocut.enhance.EnhanceTuning
+import com.saki.videocut.model.ImageTextPost
 import com.saki.videocut.model.PlayResult
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.ui.BgPalette
@@ -102,6 +103,9 @@ enum class Tab(val modeTabId: String) {
     HISTORY("history")
 }
 
+/** 图文历史在 [HistoryEntry.bvid] 里的前缀；带此前缀的记录点击后走图文重解析，不走视频。 */
+const val IMAGE_TEXT_BVID_PREFIX = "imgtext:"
+
 /** 一条解析历史 */
 data class HistoryEntry(
     val input: String,
@@ -119,7 +123,10 @@ data class HistoryEntry(
     val url: String = "",
     /** 视频大小（字节）；<= 0 表示未知（旧存档缺字段 / 解析结果里拿不到） */
     val sizeBytes: Long = 0L
-)
+) {
+    /** 这条历史是图文帖（bvid 带 [IMAGE_TEXT_BVID_PREFIX] 前缀）。 */
+    val isImageText: Boolean get() = bvid.startsWith(IMAGE_TEXT_BVID_PREFIX)
+}
 
 /**
  * 外观设置。
@@ -203,6 +210,8 @@ data class UiState(
     val liveCookies: Map<String, String> = emptyMap(),
     /** 各直播平台的 OAuth 账号状态（只用于账号页展示；token 由凭据管理器单独持有） */
     val liveOAuthAccounts: Map<String, LiveOAuthAccount> = emptyMap(),
+    /** 当前展示的图文帖（独立图文页）；null 表示没有打开 */
+    val imagePost: ImageTextPost? = null,
     val info: VideoInfo? = null,
     val pageIndex: Int = 0,
     val play: PlayResult? = null,

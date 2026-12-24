@@ -19,7 +19,7 @@ One app with four tools: **VideoCut (video)**, **FileGet (files)**, **Livehub (l
 
 | Mode | Tabs | What it does |
 | --- | --- | --- |
-| VideoCut | Home / Local / History | Link parsing, online preview, complete MP4 download, subtitles, editing, frame interpolation, enhancement |
+| VideoCut | Home / Local / History | Video link parsing, image-text post extraction (dedicated page / save images), online preview, complete MP4 download, subtitles, editing, frame interpolation, enhancement |
 | FileGet | Extract / Downloads / History | Extract direct links, queued downloads, pause/resume/retry, resumable transfer, download history |
 | Livehub | Discover / Favorites / History | 34 live sources with recommendations / search / areas; official web login, Cookie and OAuth accounts; M3U import and m3u8 / flv playback |
 | PicLab | Gallery / Edit / Batch | Crop, rotate, flip, resize, convert, clear EXIF, batch processing |
@@ -28,7 +28,7 @@ See the [user guide (Chinese)](docs/user-guide.md) for details, boundaries, and 
 
 ## Current release and signing migration (read first)
 
-The current source version is **2.4.0** (versionCode 12; the login expansion is experimental and not yet device-verified, so it is not released). The latest published release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current source version is **2.4.0** (versionCode 12; the login and image-text additions are experimental and not yet individually device-verified, so it is not released; includes intermittent cover-loading fixes). The latest published release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.

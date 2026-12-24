@@ -2,12 +2,12 @@
 <resources>
     <!-- Parse card -->
     <string name="home_parse_hint_1">Drop a link here</string>
-    <string name="home_parse_hint_2">Share text with extra words works too</string>
+    <string name="home_parse_hint_2">Video and image-text links both work</string>
     <string name="home_parse_hint_3">Looks lonely in here, paste one</string>
     <string name="home_parse_hint_4">Paste what you want to watch</string>
     <string name="home_parse_hint_5">Where is the link? Still empty</string>
     <string name="home_parse_hint_6">Copied it? Paste it here</string>
-    <string name="home_paste_link_title">Paste video link</string>
+    <string name="home_paste_link_title">Paste a video or image-text link</string>
     <string name="home_select_platform">Select platform</string>
     <string name="home_clear">Clear</string>
     <string name="home_platform_hint">Platform set: %1$s (tap the tile to switch back to auto-detect)</string>
@@ -24,7 +24,7 @@
     <!-- Recent / empty state -->
     <string name="home_recent">Recent</string>
     <string name="home_all">All</string>
-    <string name="home_empty_hint">No videos parsed yet, paste a link to try</string>
+    <string name="home_empty_hint">Nothing parsed yet; paste a video or image-text link to try</string>
     <!-- Video detail -->
     <string name="home_video_detail">Video details</string>
     <string name="home_pages_count">%1$d parts</string>

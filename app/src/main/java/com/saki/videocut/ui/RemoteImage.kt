@@ -27,6 +27,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.saki.videocut.bili.BiliHttp
+import com.saki.videocut.live.LiveImageLoader
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,22 +138,47 @@ object ImageCache {
     private fun loadBlocking(context: Context, url: String, maxWidth: Int, key: String): Bitmap? {
         mem.get(key)?.let { return it }
         val file = diskFile(context, url)
-        if (!file.exists() || file.length() <= 0L) {
-            runCatching {
-                val req = Request.Builder().url(url).apply {
-                    BiliHttp.cdnHeaders().forEach { (k, v) -> header(k, v) }
-                }.build()
-                BiliHttp.client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) return@runCatching
-                    val tmp = File(file.parentFile, file.name + ".tmp")
-                    resp.body?.byteStream()?.use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                    if (tmp.length() > 0L) tmp.renameTo(file) else tmp.delete()
-                }
+        if (!file.exists() || file.length() <= 0L) downloadToCache(file, url)
+        var bmp = runCatching { decodeSampled({ file.inputStream() }, maxWidth) }.getOrNull()
+        if (bmp == null) {
+            // 缓存文件可能是截断/错误页/内容不完整：删掉重新下载一次，避免坏缓存一直失配。
+            runCatching { file.delete() }
+            if (downloadToCache(file, url)) {
+                bmp = runCatching { decodeSampled({ file.inputStream() }, maxWidth) }.getOrNull()
             }
         }
-        val bmp = runCatching { decodeSampled({ file.inputStream() }, maxWidth) }.getOrNull()
         if (bmp != null) mem.put(key, bmp)
         return bmp
+    }
+
+    /** 图片下载：https + Referer → 无 Referer → http，最多 4 个候选；全部失败才返回 false。 */
+    private fun downloadToCache(file: File, url: String): Boolean {
+        val base = BiliHttp.cdnHeaders()
+        val referer = base.entries.firstOrNull { it.key.equals("Referer", ignoreCase = true) }?.value
+        val candidates = LiveImageLoader.imageCandidates(url, referer)
+        for ((candidate, ref) in candidates) {
+            val ok = runCatching {
+                val req = Request.Builder().url(candidate).apply {
+                    base.forEach { (k, v) ->
+                        if (!k.equals("Referer", ignoreCase = true)) header(k, v)
+                    }
+                    header("Accept", "image/avif,image/webp,image/png,image/*;q=0.8,*/*;q=0.5")
+                    if (!ref.isNullOrBlank()) header("Referer", ref)
+                }.build()
+                BiliHttp.client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use false
+                    val body = resp.body ?: return@use false
+                    val tmp = File(file.parentFile, file.name + ".tmp")
+                    body.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    if (tmp.length() > 0L) tmp.renameTo(file) else {
+                        tmp.delete()
+                        false
+                    }
+                }
+            }.getOrDefault(false)
+            if (ok && file.exists() && file.length() > 0L) return true
+        }
+        return false
     }
 
     /** 本地图片（背景用），按 maxWidth 降采样，避免大图 OOM；同一 uri + 尺寸只解码一次。 */
@@ -180,7 +207,12 @@ fun RemoteImage(
     var bmp by remember(url, maxWidth) { mutableStateOf(url?.let { ImageCache.peek(it, maxWidth) }) }
     LaunchedEffect(url, maxWidth) {
         if (url.isNullOrBlank() || bmp != null) return@LaunchedEffect
-        bmp = ImageCache.load(context, url, maxWidth)
+        // 偶发失败（连接重置 / CDN 5xx）自动隔 500ms 重试一次，避免卡片永久停在占位图。
+        val first = runCatching { ImageCache.load(context, url, maxWidth) }.getOrNull()
+        bmp = if (first != null) first else {
+            delay(500)
+            runCatching { ImageCache.load(context, url, maxWidth) }.getOrNull()
+        }
     }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),

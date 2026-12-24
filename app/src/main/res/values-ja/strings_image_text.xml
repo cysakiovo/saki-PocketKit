@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_text_title">画像付き投稿</string>
+    <string name="image_text_header_meta">%1$s · %2$d 枚の画像</string>
+    <string name="image_text_copy">テキストをコピー</string>
+    <string name="image_text_copied">テキストをコピーしました</string>
+    <string name="image_text_save_all">すべて保存（%1$d）</string>
+    <string name="image_text_save_one">この画像を保存</string>
+    <string name="image_text_saving">保存中 %1$d/%2$d…</string>
+    <string name="image_text_saved">%1$d 枚の画像を保存しました</string>
+    <string name="image_text_saved_partial">%1$d 枚保存、%2$d 枚失敗</string>
+    <string name="image_text_permission_denied">ストレージ権限がないため画像を保存できません</string>
+    <string name="image_text_close">閉じる</string>
+    <string name="image_text_unknown_author">作者不明</string>
+    <string name="image_text_image_desc">%1$d 枚目の画像</string>
+    <string name="image_text_image_failed">画像を読み込めませんでした</string>
+    <string name="image_text_image_index">%1$d / %2$d 枚目</string>
+    <string name="history_image_text_badge">画像付き投稿 · %1$d 枚</string>
+    <string name="history_image_text_label">画像付き投稿</string>
+    <string name="history_view_image_text">画像付き投稿を見る</string>
+    <string name="image_text_platform_web">ウェブ</string>
+</resources>

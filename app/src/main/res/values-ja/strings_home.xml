@@ -2,12 +2,12 @@
 <resources>
     <!-- 解析カード -->
     <string name="home_parse_hint_1">リンクを貼り付けてね</string>
-    <string name="home_parse_hint_2">共有テキストが混ざっていても大丈夫</string>
+    <string name="home_parse_hint_2">動画も画像付き投稿も認識できます</string>
     <string name="home_parse_hint_3">空だと寂しいから、1つ貼って</string>
     <string name="home_parse_hint_4">見たいものを貼り付けて</string>
     <string name="home_parse_hint_5">リンクは？まだ空っぽです</string>
     <string name="home_parse_hint_6">コピーしたらここに貼り付けて</string>
-    <string name="home_paste_link_title">動画リンクを貼り付け</string>
+    <string name="home_paste_link_title">動画または画像付き投稿のリンクを貼り付け</string>
     <string name="home_select_platform">プラットフォームを選択</string>
     <string name="home_clear">クリア</string>
     <string name="home_platform_hint">プラットフォーム指定：%1$s（タイルをタップで自動判別に戻せます）</string>
@@ -24,7 +24,7 @@
     <!-- 最近の解析 / 空状態 -->
     <string name="home_recent">最近の解析</string>
     <string name="home_all">すべて</string>
-    <string name="home_empty_hint">まだ解析した動画がありません。リンクを貼り付けて試してください</string>
+    <string name="home_empty_hint">まだ何も解析していません。動画か画像付き投稿のリンクを貼ってみてください</string>
     <!-- 動画の詳細 -->
     <string name="home_video_detail">動画の詳細</string>
     <string name="home_pages_count">全%1$dパート</string>

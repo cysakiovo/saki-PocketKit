@@ -301,7 +301,11 @@ private fun HistoryRow(
                         .padding(4.dp)
                 ) {
                     Text(
-                        text = formatDuration(entry.durationSec * 1000L),
+                        text = if (entry.isImageText) {
+                            stringResource(R.string.history_image_text_badge, entry.pageCount)
+                        } else {
+                            formatDuration(entry.durationSec * 1000L)
+                        },
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -318,20 +322,31 @@ private fun HistoryRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val platformName = Platform.fromId(entry.platform).displayName()
+                val platformName = if (entry.platform == Platform.GENERIC.id) {
+                    stringResource(R.string.image_text_platform_web)
+                } else {
+                    Platform.fromId(entry.platform).displayName()
+                }
+                val idLabel = if (entry.isImageText) {
+                    stringResource(R.string.history_image_text_label)
+                } else {
+                    entry.bvid
+                }
                 Text(
                     text = buildString {
-                        append(entry.ownerName)
-                        append(" · ")
+                        if (entry.ownerName.isNotBlank()) {
+                            append(entry.ownerName)
+                            append(" · ")
+                        }
                         append(platformName)
                         append(" · ")
-                        append(entry.bvid)
-                        if (entry.pageCount > 1) {
+                        append(idLabel)
+                        if (!entry.isImageText && entry.pageCount > 1) {
                             append(" · ")
                             append(entry.pageCount)
                             append("P")
                         }
-                        if (entry.sizeBytes > 0) {
+                        if (!entry.isImageText && entry.sizeBytes > 0) {
                             append(" · ")
                             append(formatBytes(entry.sizeBytes))
                         }
@@ -364,7 +379,13 @@ private fun HistoryRow(
                 modifier = Modifier.height(32.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
-                Text(stringResource(R.string.history_preview_online), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    text = stringResource(
+                        if (entry.isImageText) R.string.history_view_image_text
+                        else R.string.history_preview_online
+                    ),
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
             Spacer(modifier = Modifier.weight(1f))
             TextButton(
