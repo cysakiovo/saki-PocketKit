@@ -16,6 +16,7 @@
 
 - 内核 versionCode / versionName / apiVersion / minAppVersionCode 在 `kernel/version.properties`；`apiVersion` 与 `KernelApi.API_VERSION` 必须相等，`minAppVersionCode` 不能高于 App 的 versionCode。
 - **API 2（阶段 0 直播）**：`ExtractorKernel.livePlatforms` 是新增 ABI；`KernelApi.API_VERSION=2` 且 `kernel/version.properties` 的 `apiVersion=2`，旧 `apiVersion=1` 的更新内核会被拒绝。发布新的签名内核前，App 自带 kernel 仍可直接使用内置直播平台。
+- **API 3（2026-12-24 直播账号凭据）**：`LiveAuth` 增加 `cookies: Map<String, String>` 与 `cookieFor(platform)` / `headersFor(platform, headers)`；`KernelApi.API_VERSION=3`、`kernel/version.properties` 的 `apiVersion=3`。API 2 的 App 与内核互拒；Cookie 由 App 侧 Keystore 加密保存，只按平台 key 注入推荐/搜索请求，不写日志。
 - 更新版本必须高于 max(内置 versionCode, 当前生效 versionCode, 已下载 pending versionCode)。
 - App 升级后，若内置内核 versionCode ≥ 更新内核 versionCode，自动丢弃更新并回退内置。
 

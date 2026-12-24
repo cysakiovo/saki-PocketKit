@@ -3,11 +3,9 @@
     <string name="account_back">設定に戻る</string>
     <string name="account_authorized_section">連携済みアカウント</string>
     <string name="account_empty_hint">連携済みのアカウントはまだありません。下からログインを追加してください。</string>
-    <string name="account_platform_bilibili">ビリビリ</string>
     <string name="account_status_logged_in">ログイン済み</string>
     <string name="account_status_not_logged_in">未ログイン</string>
     <string name="account_action_remove">ログインを解除</string>
-    <string name="account_add_section">認証情報の追加・更新</string>
     <string name="account_bili_section">ビリビリ</string>
     <string name="account_live_section">その他のライブ配信プラットフォーム</string>
     <string name="account_live_desc">ログインすると、ライブ広場のおすすめと検索でそのアカウントの個別化された結果を優先して使います。ログインしなくても公開コンテンツは閲覧できます。</string>

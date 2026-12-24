@@ -3,18 +3,16 @@
     <string name="account_back">Back to settings</string>
     <string name="account_authorized_section">Authorized accounts</string>
     <string name="account_empty_hint">No authorized account yet. Add a sign-in below.</string>
-    <string name="account_platform_bilibili">Bilibili</string>
     <string name="account_status_logged_in">Signed in</string>
     <string name="account_status_not_logged_in">Not signed in</string>
     <string name="account_action_remove">Remove</string>
-    <string name="account_add_section">Add or update credential</string>
     <string name="account_bili_section">Bilibili</string>
     <string name="account_live_section">Other live platforms</string>
-    <string name="account_live_desc">After signing in, the live discovery page uses that account's personalized recommendations and search results first; public content still works without signing in.</string>
+    <string name="account_live_desc">After signing in, the live discovery page uses that account\'s personalized recommendations and search results first; public content still works without signing in.</string>
     <string name="account_cookie_open">Add sign-in</string>
     <string name="account_cookie_update">Update sign-in</string>
     <string name="account_cookie_title">Sign in to %1$s</string>
-    <string name="account_cookie_body">Sign in to %1$s in a browser, open developer tools, copy the whole Cookie request header, and paste it below. The credential stays on this device and is only used for this platform's recommendations and search requests.</string>
+    <string name="account_cookie_body">Sign in to %1$s in a browser, open developer tools, copy the whole Cookie request header, and paste it below. The credential stays on this device and is only used for this platform\'s recommendations and search requests.</string>
     <string name="account_cookie_label">Cookie</string>
     <string name="account_cookie_placeholder">Paste the full Cookie, e.g. name=value; name2=value2</string>
     <string name="account_cookie_save">Save</string>

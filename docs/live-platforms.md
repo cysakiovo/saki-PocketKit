@@ -1,6 +1,6 @@
 # 直播平台支持状态表
 
-> 最后更新：2026-12-23（阶段 1–4 代码已接入；待统一真机验收）
+> 最后更新：2026-12-24（新增 YouTube 推荐/搜索、账号 Cookie 登录态与默认源收紧；待统一真机验收）
 >
 > 口径：**实验性（待真机验证）** = 源码已接入并在 CI 编译/单测通过，但尚未在真机实测出画面和声音；**不可用（跳浏览器）** = 站内不解析，点击平台入口用系统浏览器打开。
 > 「已联网验证」只指接口/签名在开发机上用 curl 或等价 Python 逻辑核对过，不等于真机验收；真机验收前任何 A 档平台都不得写成「可用」。
@@ -13,17 +13,17 @@
 | 平台（key） | 阶段 | 状态 | 能力 | 验证记录 / 限制与备注 |
 |---|---|---|---|---|
 | 哔哩哔哩（bilibili） | 0 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 0 迁入 kernel；保留 SESSDATA（只发 B 站域名）；真机回归未做 |
-| 斗鱼（douyu） | 0→1 | 实验性（待真机验证） | 列 区 搜 播 | 阶段 1 接入 `DouyuSigner` 签名取流（参考 `douyu_utils.dart` / `douyu_site.dart`）；CI 单测覆盖签名与平台纯函数；真机未验证 |
-| 虎牙（huya） | 0 | 实验性（待真机验证） | 列 区 搜 播 | 阶段 0 迁入 kernel；微信 UA；真机回归未做 |
+| 斗鱼（douyu） | 0→1 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 1 接入 `DouyuSigner` 签名取流（参考 `douyu_utils.dart` / `douyu_site.dart`）；CI 单测覆盖签名与平台纯函数；真机未验证 |
+| 虎牙（huya） | 0 | 实验性（待真机验证） | 列 区 搜 播 登 | 阶段 0 迁入 kernel；微信 UA；真机回归未做 |
 | 直链（direct） | 0 | 待真机验证 | 播 | `.m3u8` / `.flv` 直链透传；注册在最后，避免吞掉平台地址 |
-| 抖音（douyin） | 1 | 实验性（待真机验证） | 列 区 搜 播 | 匿名 `webcast/room/web/enter` + `a_bogus`（`DouyinSign`，参考 pure_live `douyin_*`）；ttwid 匿名 cookie、http→https 归一化；Python 等价逻辑实测 `status_code=0`；搜索走分区兜底（仅按分区名匹配）；`v.douyin.com` 短链缺真实样例未实测；单测见 `DouyinSignTest` / `DouyinLivePlatformTest` |
-| 快手（kuaishou） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考 pure_live 移植；公开房间页 `__INITIAL_STATE__`；未记录本机联网验证 |
+| 抖音（douyin） | 1 | 实验性（待真机验证） | 列 区 搜 播 登 | 匿名 `webcast/room/web/enter` + `a_bogus`（`DouyinSign`，参考 pure_live `douyin_*`）；ttwid 匿名 cookie、http→https 归一化；Python 等价逻辑实测 `status_code=0`；搜索走分区兜底（仅按分区名匹配）；`v.douyin.com` 短链缺真实样例未实测；单测见 `DouyinSignTest` / `DouyinLivePlatformTest` |
+| 快手（kuaishou） | 2 | 实验性（待真机验证） | 列 区 搜 播 登 | 参考 pure_live 移植；公开房间页 `__INITIAL_STATE__`；未记录本机联网验证 |
 | 网易 CC（neteasecc） | 2 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开接口；流地址多为 `http://cgi.v.cc.163.com` → `http://alipullhls.cc.netease.com`，已加入明文白名单并实测可跟随重定向拿到 m3u8 |
-| YY（yy） | 2 | 实验性（待真机验证） | 列 搜 播 | 参考移植；公开 `liveInfoDetail`；部分官方频道被平台拒绝（沿用参考处理）；未记录本机联网验证 |
+| YY（yy） | 2 | 实验性（待真机验证） | 列 搜 播 登 | 参考移植；公开 `liveInfoDetail`；部分官方频道被平台拒绝（沿用参考处理）；未记录本机联网验证 |
 | AcFun（acfun） | 2 | 实验性（待真机验证） | 列 区 播 | 参考移植；公开接口；未记录本机联网验证 |
-| Twitch（twitch） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植 GQL persisted query；本机 DNS 不可达未实测；未移植 Client-Integrity/TLS/Chromium 兜底，触发时抛 `SIGN_REQUIRED` |
-| SOOP（soop） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 本机真实接口端到端验证：`player_live_api` → `broad_stream_assign` → `aid` → m3u8 HTTP 200 |
-| YouTube Live（youtube） | 2 | 实验性（待真机验证） | 播 | 参考移植 `youtubei` + ANDROID client；本机 DNS 不可达未实测；只有 PLAY，不显示列表/搜索/分区入口 |
+| Twitch（twitch） | 2 | 实验性（待真机验证） | 列 区 搜 播 登 | 参考移植 GQL persisted query；本机 DNS 不可达未实测；未移植 Client-Integrity/TLS/Chromium 兜底，触发时抛 `SIGN_REQUIRED` |
+| SOOP（soop） | 2 | 实验性（待真机验证） | 列 区 搜 播 登 | 本机真实接口端到端验证：`player_live_api` → `broad_stream_assign` → `aid` → m3u8 HTTP 200 |
+| YouTube Live（youtube） | 2 | 实验性（待真机验证） | 列 搜 播 登 | 参考移植 `youtubei` + ANDROID client；新增 `/live` 推荐（只留 Live Now 货架条目）与直播筛选搜索（续页走 `youtubei/search`），只保留 `LIVE_NOW` 条目；Cookie 只发 `youtube.com`；本机未做带登录态实测，仍为实验性 |
 | Kick（kick） | 2 | 实验性（待真机验证） | 列 区 搜 播 | 参考历史提交 `8435e9e2` 的 `lib/core/site/kick/*`；本机 curl 验证频道/目录/搜索/master/子变体 200；若设备被 Cloudflare 403 会抛 `SIGN_REQUIRED`，真机失败则按 B 档处理并写明 |
 | 猫耳 FM（maoyin） | 3 | 实验性（待真机验证） | 列 区 搜 播 | 参考移植；公开 API；未记录本机联网验证 |
 | 小红书（xiaohongshu） | 3 | 实验性（待真机验证） | 播 | 参考移植；SSR 分享页 `__INITIAL_STATE__`；只有 PLAY，不显示列表/搜索/分区；无稳定站内房间模板 |
@@ -57,9 +57,10 @@
 
 ## 三、能力与入口规则
 
-- A 档平台在「管理直播源」默认可见，切换菜单与首页共用；B 档默认隐藏，由「显示不可播放源」开关控制。
-- **只有 PLAY 能力的平台**（YouTube Live、TikTok、小红书）不显示搜索框、分区按钮或推荐列表：选到它时显示「该平台不提供站内列表，请用粘贴链接打开直播间」，用顶部「粘贴链接」粘贴房间链接播放。
+- 切换菜单默认只列 12 个「可发现」平台：B 站、斗鱼、虎牙、抖音、快手、YY、网易 CC、Twitch、SOOP、YouTube、Kick、CHZZK（要求站内可播且同时具备 `RECOMMEND` + `SEARCH`）。AcFun（无搜索）、TikTok / 小红书（只有 PLAY）以及其它平台**源码保留**，只是不默认显示；在「管理直播源」里启用或打开「显示全部平台」即可选到。B 档（Bigo、niconico）仍默认隐藏，由「显示不可播放源」开关控制。
+- 只有 PLAY 能力的平台（TikTok、小红书）不显示搜索框、分区按钮或推荐列表：选到它时显示「该平台不提供站内列表，请用粘贴链接打开直播间」，用顶部「粘贴链接」粘贴房间链接播放。YouTube 已补齐推荐 / 搜索，不再属于这一类。
 - 搜索 / 分区入口只在 kernel 实现声明了对应能力时显示；不支持的平台不会出现空入口或「加载失败」。
+- 账号页可为 B 站、斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch、YouTube 添加登录态（B 站走 SESSDATA / 扫码，其余粘贴 Cookie）；直播广场的推荐与搜索按当前账号凭据发起请求，支持个性化的平台会返回账号相关结果。
 - 海外平台在中国大陆通常需要代理；本机 DNS 不可达或被地区限制时，界面应按网络/地区错误提示，而不是「解析失败」。
 - 所有 A 档平台在被真机实测前保持「实验性（待真机验证）」；真机确认播不出的平台降为 B 档（保留浏览器入口并写明原因）。
 
@@ -74,3 +75,10 @@
 - 未开播、房间不存在、需要登录、地区限制、DRM、需要签名、网络不可达分别用独立错误码提示，不用一个「解析失败」覆盖。
 - 新增平台交付时同步更新本表：阶段、能力、状态、验证记录、测试入口或测试房间链接。
 - 参考实现 `liuchuancong/pure_live` 为 AGPL-3.0；移植文件保留 `SPDX-License-Identifier: AGPL-3.0-only` 与来源 commit，登记见 [BORROWED.md](BORROWED.md)、[THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) 与 [licenses/AGPL-3.0.txt](../licenses/AGPL-3.0.txt)。
+
+## 六、账号登录态与推荐/搜索（2026-12-24）
+
+- B 站：沿用 SESSDATA（扫码登录或手动录入，Android Keystore 加密）；登录后推荐优先取 `get_user_recommend`，为空再退回公开列表 / 推荐位接口；直播播放取流继续带 SESSDATA，只发 B 站域名。
+- 其它平台：账号页粘贴浏览器 Cookie，整表用 Android Keystore 加密后只存本机；平台实现通过 `LiveAuth.cookieFor(platform)` 读取，并通过 `headersFor` 只注入自己的推荐 / 搜索请求。Cookie 不回显、不写日志、不进入媒体地址请求头。
+- 已接 Cookie 的平台：斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch（`auth-token` 还会转成 `Authorization: OAuth`）、YouTube（页头与 `youtubei` 请求；实验功能）。
+- 个性化边界：能否真正返回账号相关结果取决于各平台后端；本次只保证「请求携带当前账号凭据」并优先走平台的用户推荐接口（如 B 站），未对每个平台验证登录态返回差异。YouTube 的推荐来自 `/live` 页而非首页算法信息流，登录态效果未实测。

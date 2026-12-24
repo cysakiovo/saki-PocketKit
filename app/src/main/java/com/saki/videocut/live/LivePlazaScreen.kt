@@ -150,8 +150,9 @@ private fun LivePlazaContent(
     val search = remember(scope, auth) { LiveSearchState(scope, auth) }
     val searchTarget = search.target()
 
-    // 必须先同步平台，否则换源后的第一次检索还会带着旧平台的过滤条件
-    LaunchedEffect(platformKey) { search.syncPlatform(platformKey) }
+    // 必须先同步平台，否则换源后的第一次检索还会带着旧平台的过滤条件；
+    // search 会随账号凭据重建，所以把 search 也作为 key，避免登录后新实例的 platformKey 还是空串。
+    LaunchedEffect(platformKey, search) { search.syncPlatform(platformKey) }
 
     LaunchedEffect(platformKey, searchTarget, search.reloadToken) {
         if (searchTarget == null || !LiveSearchApi.supports(platformKey)) {

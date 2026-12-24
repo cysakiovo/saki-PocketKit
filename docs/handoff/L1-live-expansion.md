@@ -121,3 +121,16 @@
 - **测试**：新增清晰度去重测试、常用平台测试、封面候选地址测试；原有注册表/能力测试保留。
 
 未验证 / 待主人复测：上述 UI 改动与封面/CC 线路修复尚未在真机复测；若仍有「主播当前未开播」的房间，请记录平台名与房间链接，便于按平台排查开播状态字段。
+
+## 2026-12-24 第二轮：YouTube 发现、账号登录态与默认源收紧
+
+对应提交：`2d5d6a9`（WIP 检查点，未推送）、`ac1bf05`。CI 结果以 Actions 最新为准。
+
+- **YouTube 推荐 / 搜索**：`/live` 页解析 Live Now 货架（排除预约、回放）；搜索用直播筛选页 `results?search_query=..&sp=EgJAAQ%3D%3D`，只保留 `BADGE_STYLE_TYPE_LIVE_NOW` 条目，续页用页内 `continuationCommand.token` + `youtubei/v1/search`。新增合成样本单测 `YoutubeLivePlatformTest`。
+- **账号页多平台登录**：B 站保留扫码 / SESSDATA；斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch、YouTube 增加 Cookie 登录（弹窗粘贴，格式校验，列表不回显 Cookie）。新增 `LiveCredentialStore`（Android Keystore 加密，整表单键）与 `UiState.liveCookies`；`LiveAuth` 增加 `cookies`、`cookieFor`、`headersFor`，`KernelApi.API_VERSION` / `kernel/version.properties` 升到 3。
+- **账号驱动推荐 / 搜索**：`LiveCatalog.load`、`LiveSearchApi`、`LiveSearchState`、`LivePlazaScreen` 全链路传入 `LiveAuth`；登录态变化会重建搜索状态并重新拉取推荐。B 站登录后优先 `get_user_recommend`；Twitch 把 Cookie 中的 `auth-token` 转成 `Authorization: OAuth`；其它平台仅把 Cookie 注入各自的推荐 / 搜索请求。
+- **默认直播源**：`FEATURED_KEYS` 收紧为 12 个「可播 + 有推荐 + 有搜索」平台（B 站、斗鱼、虎牙、抖音、快手、YY、网易 CC、Twitch、SOOP、YouTube、Kick、CHZZK）。AcFun（无搜索）、TikTok / 小红书（只有 PLAY）等**源码保留**，默认不显示；仍可在「管理直播源」或「显示全部平台」中找到。
+- **横屏侧栏**：删除 `LaunchedEffect` 自动改偏好；横屏默认收起、展开只记本页临时状态；展开宽度上限横屏 220dp / 竖屏 260dp；选中底色改到 `RailItem` 内绘制，去掉坐标叠块与 `positionInParent` 偏移，解决选中块错位 / 闪烁。
+- **开屏**：字标三张 PNG 改在 IO 线程按 1/2 采样预解码，解码完成后才开始计时；标题改用 `Image + graphicsLayer` 做位移 / 透明度；副标四语言更新，中文为 `多功能聚合工具箱-saki`。
+- **文件 / 视频入口**：文件模式提取页文案补引导（分享文案 / 网页 / 整段文本），多行框从 4 行降到 2–3 行、字号收小、圆角收小；首页移除 B 站专属提示与 `BV/av` 占位文案，字幕按钮只在 B 站视频显示。
+- **待真机确认**：YouTube 推荐 / 搜索（含海外网络）；各平台 Cookie 登录后的推荐差异；横屏侧栏、开屏流畅度；文件提取页和首页新文案。所有平台仍按「实验性（待真机验证）」对待。

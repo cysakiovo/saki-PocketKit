@@ -3,11 +3,9 @@
     <string name="account_back">返回设置</string>
     <string name="account_authorized_section">已授权账号</string>
     <string name="account_empty_hint">还没有已授权的账号。在下方添加登录即可。</string>
-    <string name="account_platform_bilibili">哔哩哔哩</string>
     <string name="account_status_logged_in">已登录</string>
     <string name="account_status_not_logged_in">未登录</string>
     <string name="account_action_remove">移除登录</string>
-    <string name="account_add_section">添加或更新凭证</string>
     <string name="account_bili_section">哔哩哔哩</string>
     <string name="account_live_section">其它直播平台</string>
     <string name="account_live_desc">登录后，直播广场的推荐与搜索会优先使用该账号的个性化结果；不登录也能看公开内容。</string>

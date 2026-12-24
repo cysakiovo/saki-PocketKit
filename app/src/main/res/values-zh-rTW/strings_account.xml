@@ -3,11 +3,9 @@
     <string name="account_back">返回設定</string>
     <string name="account_authorized_section">已授權帳號</string>
     <string name="account_empty_hint">還沒有已授權的帳號。在下方新增登入即可。</string>
-    <string name="account_platform_bilibili">嗶哩嗶哩</string>
     <string name="account_status_logged_in">已登入</string>
     <string name="account_status_not_logged_in">未登入</string>
     <string name="account_action_remove">移除登入</string>
-    <string name="account_add_section">新增或更新憑證</string>
     <string name="account_bili_section">嗶哩嗶哩</string>
     <string name="account_live_section">其它直播平台</string>
     <string name="account_live_desc">登入後，直播廣場的推薦與搜尋會優先使用該帳號的個人化結果；不登入也能看公開內容。</string>
