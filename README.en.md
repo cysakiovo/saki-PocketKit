@@ -28,7 +28,7 @@ See the [user guide (Chinese)](docs/user-guide.md) for details, boundaries, and 
 
 ## Current release and signing migration (read first)
 
-The current release is **2.2.0** (versionCode 10); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.
@@ -44,7 +44,8 @@ The current release is **2.2.0** (versionCode 10); 2.1.3 was the transition rele
 
 ## Support scope
 
-- 20 dedicated parser implementations: **14 verified mainland-China platforms** plus **6 experimental overseas platforms** (YouTube, X, TikTok, Instagram, Facebook, Vimeo; all require your own proxy).
+- Video mode: 20 dedicated parser implementations: **14 verified mainland-China platforms** plus **6 experimental overseas platforms** (YouTube, X, TikTok, Instagram, Facebook, Vimeo; all require your own proxy).
+- Live mode: 34 live sources (32 in-app + 2 browser-only), with recommendations, search, areas, account sign-in, M3U import and direct streams; newly added platforms remain experimental.
 - YouTube's `n` parameter and PO token are not implemented; overseas parsers have not been verified on real-device networks. Do not treat experimental parsers as verified features.
 - See the [support matrix (Chinese)](docs/support-matrix.md) and [FAQ (Chinese)](docs/faq.md).
 
