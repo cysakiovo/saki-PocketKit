@@ -2,7 +2,7 @@
 
 本文件记录 saki-PocketKit（原 VideoCut / saki-VideoCut）的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
 
-## 2.4.0（未发布，待真机验收）
+## 2.4.0（2026-12-24）
 
 版本号 2.4.0 / versionCode 12。直播账号登录扩展：国内平台官方网页登录、YouTube Google OAuth、Twitch OAuth；新增图文提取（小红书 / 微博 / 抖音 / 快手 / B 站 / 知乎 + 通用网页兜底）与独立图文页；内核升到 API 4。
 
@@ -46,7 +46,7 @@
 - 所有网页登录与 OAuth 均为**实验性**：已通过 CI 单测与静态检查，但尚未用真实账号在真机逐项完成登录 / 刷新 / 退出验收；页面地址、Cookie 名与平台拦截情况可能随改版变化。
 - Google OAuth 需要 Google Cloud 项目、YouTube Data API v3、TV / Limited-Input 客户端、同意屏幕与（公开分发时）应用验证；默认配额由所有用户共享。Twitch 需要 Public 应用 Client ID。这些由维护者配置，不随仓库提供。
 - YouTube 的 Google 登录效果限于「订阅直播」，不会替换 `/live` 的 Cookie 个性化，也不承诺与网页端一致；Twitch 仍不移植 Client-Integrity / TLS 兜底。
-- 本轮不自动发布 APK；发布前需主人确认真机验收结果或明确接受实验状态。
+- 登录扩展与图文提取为实验性功能，尚未逐项真机验收；已发布为正式版，遇到问题请按设置 → 诊断反馈。
 
 ## 2.3.0（2026-12-24）
 
