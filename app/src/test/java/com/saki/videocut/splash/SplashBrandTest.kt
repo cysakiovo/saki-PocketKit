@@ -19,10 +19,10 @@ class SplashBrandTest {
     @Test
     fun taglineExistsInEveryLanguage() {
         val expected = mapOf(
-            "values" to "全渠道链接解析与下载工具箱",
-            "values-en" to "All-in-one link parsing and download toolkit",
-            "values-ja" to "リンク解析・ダウンロードツールキット",
-            "values-zh-rTW" to "全渠道連結解析與下載工具箱"
+            "values" to "多功能聚合工具箱-saki",
+            "values-en" to "All-in-one toolbox-saki",
+            "values-ja" to "多機能ツールボックス-saki",
+            "values-zh-rTW" to "多功能聚合工具箱-saki"
         )
         for (dir in languages) {
             val text = resFile("$dir/strings_splash_ui.xml").readText()

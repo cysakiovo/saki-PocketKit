@@ -1,9 +1,11 @@
 package com.saki.videocut.splash
 
 import android.content.Context
+import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.provider.Settings
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,24 +32,64 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.em
 import com.saki.videocut.R
 import java.util.Calendar
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
+
+/** 开屏字标三段的预解码结果；动画只在 Ready 时启动时钟。 */
+private sealed interface SplashWordmarks {
+    data object Loading : SplashWordmarks
+    data object Unavailable : SplashWordmarks
+    data class Ready(val frames: List<ImageBitmap>, val aspect: Float) : SplashWordmarks
+}
+
+private val WORDMARK_RES_IDS = intArrayOf(
+    R.drawable.ic_splash_wordmark_0,
+    R.drawable.ic_splash_wordmark_1,
+    R.drawable.ic_splash_wordmark_2
+)
+
+/**
+ * 在 IO 线程按 1/2 采样解码三张字标（原图 2366x293，开屏最大只画 300dp 宽，降采样后仍足够清晰）。
+ * 首帧只画底色；解码完成才开始计时，避免第一帧主线程解码造成标题「突然蹦出来」。
+ */
+private fun decodeSplashWordmarks(resources: Resources): SplashWordmarks {
+    return try {
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = 2
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val frames = ArrayList<ImageBitmap>(WORDMARK_RES_IDS.size)
+        for (id in WORDMARK_RES_IDS) {
+            val bitmap = BitmapFactory.decodeResource(resources, id, options)
+            if (bitmap == null) return SplashWordmarks.Unavailable
+            frames.add(bitmap.asImageBitmap())
+        }
+        if (frames.any { it.width != frames[0].width || it.height != frames[0].height }) {
+            SplashWordmarks.Unavailable
+        } else {
+            SplashWordmarks.Ready(frames, frames[0].height.toFloat() / frames[0].width.toFloat())
+        }
+    } catch (t: Throwable) {
+        SplashWordmarks.Unavailable
+    }
+}
 
 /**
  * H4：开屏闸门（v1.8.0 静态版 / v1.9.0 完整动画版）。
@@ -80,12 +122,17 @@ fun SplashGate(
     // 首帧就已经是开屏，不需要等 effect 跑起来再显示，避免中间露出 content 一帧
     var visible by remember { mutableStateOf(showSplash) }
     var elapsedMs by remember { mutableStateOf(0L) }
+    var wordmarks by remember { mutableStateOf<SplashWordmarks>(SplashWordmarks.Loading) }
     val frameReported = remember { AtomicBoolean(false) }
     val notifyFirstFrame: () -> Unit = remember(onFirstFrame) {
         { if (frameReported.compareAndSet(false, true)) onFirstFrame() }
     }
 
     if (showSplash) {
+        // 字标预解码放到 IO 线程；解码完成后下面的时间轴才启动。
+        LaunchedEffect(Unit) {
+            wordmarks = withContext(Dispatchers.IO) { decodeSplashWordmarks(context.resources) }
+        }
         LaunchedEffect(Unit) {
             // 兜底上报：draw 回调在个别机型/极端卡顿下可能赶不上系统开屏的放行判断，
             // 这里最多再等 FIRST_FRAME_FALLBACK_MS 就强制上报一次（draw 正常时不会重复上报）。
@@ -93,11 +140,16 @@ fun SplashGate(
                 delay(SplashTiming.FIRST_FRAME_FALLBACK_MS)
                 notifyFirstFrame()
             }
+        }
+        LaunchedEffect(wordmarks) {
+            if (!visible) return@LaunchedEffect
             if (SplashTiming.animationsDisabled(context)) {
                 visible = false
                 onFinish()
                 return@LaunchedEffect
             }
+            // Loading 期间只显示底色，不推进时间轴；Ready / Unavailable 才开始计时。
+            if (wordmarks === SplashWordmarks.Loading) return@LaunchedEffect
             val startNanos = withFrameNanos { it }
             while (visible) {
                 val nowNanos = withFrameNanos { it }
@@ -116,6 +168,7 @@ fun SplashGate(
         if (visible) {
             SplashStage(
                 elapsedMs = elapsedMs,
+                wordmarks = wordmarks,
                 modifier = Modifier.fillMaxSize().reportFirstDraw(notifyFirstFrame)
             )
         }
@@ -124,17 +177,14 @@ fun SplashGate(
 
 /** 时间轴每一步对应的画面。全部只读 [elapsedMs]，没有内部动画状态。 */
 @Composable
-private fun SplashStage(elapsedMs: Long, modifier: Modifier = Modifier) {
+private fun SplashStage(
+    elapsedMs: Long,
+    wordmarks: SplashWordmarks,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val line = remember { SplashLine.resolve(context) }
     val pageAlpha = SplashTimeline.pageAlpha(elapsedMs)
-    val wordmark = remember {
-        listOf(
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_0),
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_1),
-            BitmapFactory.decodeResource(context.resources, R.drawable.ic_splash_wordmark_2)
-        ).map { it.asImageBitmap() }
-    }
     val foreground = colorResource(R.color.splash_foreground)
     val underlineBrush = Brush.horizontalGradient(
         listOf(
@@ -144,7 +194,7 @@ private fun SplashStage(elapsedMs: Long, modifier: Modifier = Modifier) {
         )
     )
     val tagline = stringResource(R.string.splash_tagline)
-    val markRatio = wordmark[0].height.toFloat() / wordmark[0].width.toFloat()
+    val markRatio = (wordmarks as? SplashWordmarks.Ready)?.aspect ?: (293f / 2366f)
 
     BoxWithConstraints(
         modifier = modifier
@@ -161,15 +211,25 @@ private fun SplashStage(elapsedMs: Long, modifier: Modifier = Modifier) {
             modifier = Modifier.align(Alignment.Center).offset(y = (-28).dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 新字标三段（saki- / Pocket / Kit）：三张同画布 PNG 叠画，各自按时间轴上浮淡入
-            Canvas(modifier = Modifier.size(markWidth, markHeight)) {
-                val dst = IntSize(size.width.roundToInt(), size.height.roundToInt())
-                for (index in 0 until SplashTimeline.WORDMARK_COUNT) {
-                    val t = SplashTimeline.wordmarkT(elapsedMs, index)
-                    if (t <= 0f) continue
-                    val rise = SplashTimeline.wordmarkRiseDp(elapsedMs, index).dp.toPx()
-                    translate(top = rise) {
-                        drawImage(image = wordmark[index], dstSize = dst, alpha = t)
+            // 新字标三段（saki- / Pocket / Kit）：三张同画布 PNG 叠画，各自按时间轴上浮淡入。
+            // 用 Image + graphicsLayer 让位移 / 透明度在合成层完成，不必每帧重绘整张位图。
+            Box(modifier = Modifier.size(markWidth, markHeight)) {
+                val ready = wordmarks as? SplashWordmarks.Ready
+                if (ready != null) {
+                    for (index in 0 until SplashTimeline.WORDMARK_COUNT) {
+                        val t = SplashTimeline.wordmarkT(elapsedMs, index)
+                        if (t <= 0f) continue
+                        Image(
+                            bitmap = ready.frames[index],
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer {
+                                    alpha = t
+                                    translationY = SplashTimeline.wordmarkRiseDp(elapsedMs, index).dp.toPx()
+                                }
+                        )
                     }
                 }
             }

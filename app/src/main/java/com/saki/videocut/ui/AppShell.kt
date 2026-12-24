@@ -64,7 +64,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,11 +72,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
@@ -154,11 +151,8 @@ fun AppShell(state: UiState, vm: AppViewModel, allowStartupDialogs: Boolean = tr
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 横屏手机：宽明显大于高且高度吃紧，用宽高比判断而不是写死尺寸
         val landscape = maxWidth > maxHeight * 1.15f && maxHeight < 480.dp
-        // 宽屏或横屏都走侧边栏；横屏时自动收起侧栏，把宽度留给内容（顶栏保留，否则模式切不了）
+        // 宽屏或横屏都走侧边栏；横屏默认收起，把宽度留给内容（顶栏保留，否则模式切不了）
         val useRail = maxWidth >= 600.dp || landscape || state.appearance.navStyle == 1
-        LaunchedEffect(landscape) {
-            if (landscape && useRail && !state.railCollapsed) vm.toggleRail()
-        }
         val shellWidth = maxWidth
         when (val s = state.screen) {
             // 首页 / 个性化 / 设置共用一次共享轴过渡：设置页原来硬切，新页首帧直接顶掉旧页，观感生硬
@@ -719,15 +713,15 @@ private fun TabScaffold(
 private fun SideRail(state: UiState, vm: AppViewModel, landscape: Boolean = false, availableWidth: Dp = 360.dp) {
     val spec = ModeSpecs.of(AppMode.fromId(state.modeId))
     val tabIndex = spec.tabs.indexOfFirst { it.id == state.tabIdByMode[spec.mode.id] }.coerceAtLeast(0)
-    val collapsed = state.railCollapsed
-    val expandedWidth = (availableWidth * 0.30f).coerceIn(150.dp, 260.dp)
+    // 横屏的收起 / 展开只记在本页的临时状态里，不改用户的竖屏偏好，也不靠 LaunchedEffect 追赶状态。
+    // 这样旋转后首帧就是确定的收起态，不会出现「先展开一格再收回」的闪烁。
+    var landscapeExpanded by remember(landscape) { mutableStateOf(false) }
+    val collapsed = if (landscape) !landscapeExpanded else state.railCollapsed
+    val expandedWidth = (availableWidth * 0.30f).coerceIn(150.dp, if (landscape) 220.dp else 260.dp)
     val width by animateDpAsState(if (collapsed) 56.dp else expandedWidth, label = "railWidth")
-    val density = LocalDensity.current
     val hint = LocalHintColor.current
-    // 当前模式 3 项 + 「我的」
-    val itemCount = spec.tabs.size + 1
-    val itemBounds = remember(itemCount) {
-        mutableStateListOf<Rect>().apply { repeat(itemCount) { add(Rect.Zero) } }
+    val toggleRail = {
+        if (landscape) landscapeExpanded = !landscapeExpanded else vm.toggleRail()
     }
     Surface(
         modifier = Modifier
@@ -736,98 +730,75 @@ private fun SideRail(state: UiState, vm: AppViewModel, landscape: Boolean = fals
         color = barSurfaceColor(state.appearance.barAlpha),
         contentColor = LocalOnBar.current
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // 选中块先画在底层，图标文字叠在上面
-            val sel = itemBounds[tabIndex]
-            if (sel.height > 0f) {
-                Box(
-                    modifier = Modifier
-                        .offset(
-                            x = with(density) { (sel.left + 6.dp.toPx()).toDp() },
-                            y = with(density) { (sel.top + 2.dp.toPx()).toDp() }
-                        )
-                        .width(with(density) { (sel.width - 12.dp.toPx()).toDp() })
-                        .height(with(density) { (sel.height - 4.dp.toPx()).toDp() })
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(hint)
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(vertical = 6.dp),
+            horizontalAlignment = if (collapsed) Alignment.CenterHorizontally else Alignment.Start
+        ) {
+            IconButton(onClick = toggleRail) {
+                Icon(
+                    imageVector = if (collapsed) {
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    } else {
+                        Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                    },
+                    contentDescription = stringResource(
+                        if (collapsed) R.string.app_rail_expand else R.string.app_rail_collapse
+                    )
                 )
             }
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = if (collapsed) Alignment.CenterHorizontally else Alignment.Start
-            ) {
-                IconButton(onClick = { vm.toggleRail() }) {
-                    Icon(
-                        imageVector = if (collapsed) {
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight
-                        } else {
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                        },
-                        contentDescription = stringResource(
-                            if (collapsed) R.string.app_rail_expand else R.string.app_rail_collapse
-                        )
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                spec.tabs.forEachIndexed { index, tab ->
-                    val selected = index == tabIndex
-                    RailItem(
-                        selected = selected,
-                        collapsed = collapsed,
-                        label = stringResource(tab.label),
-                        onClick = { vm.setModeTab(spec.mode.id, tab.id) },
-                        onBounds = { itemBounds[index] = it }
-                    ) {
-                        Icon(
-                            painter = painterResource(if (selected) tab.iconSelected else tab.icon),
-                            contentDescription = stringResource(tab.label),
-                            tint = if (selected) onAccentColor(hint) else LocalOnBar.current.copy(alpha = 0.6f),
-                            modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                // 「设置」固定在页签下面：与底栏末尾同一入口，四个模式进入同一个设置页
+            Spacer(modifier = Modifier.height(4.dp))
+            spec.tabs.forEachIndexed { index, tab ->
+                val selected = index == tabIndex
                 RailItem(
-                    selected = false,
+                    selected = selected,
                     collapsed = collapsed,
-                    label = stringResource(R.string.app_nav_settings),
-                    onClick = { vm.openSettings() },
-                    onBounds = { }
+                    label = stringResource(tab.label),
+                    onClick = { vm.setModeTab(spec.mode.id, tab.id) }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_tab_settings),
-                        contentDescription = stringResource(R.string.app_nav_settings),
-                        tint = LocalOnBar.current.copy(alpha = 0.6f),
+                        painter = painterResource(if (selected) tab.iconSelected else tab.icon),
+                        contentDescription = stringResource(tab.label),
+                        tint = if (selected) onAccentColor(hint) else LocalOnBar.current.copy(alpha = 0.6f),
                         modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
                     )
                 }
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            // 「设置」固定在页签下面：与底栏末尾同一入口，四个模式进入同一个设置页
+            RailItem(
+                selected = false,
+                collapsed = collapsed,
+                label = stringResource(R.string.app_nav_settings),
+                onClick = { vm.openSettings() }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tab_settings),
+                    contentDescription = stringResource(R.string.app_nav_settings),
+                    tint = LocalOnBar.current.copy(alpha = 0.6f),
+                    modifier = Modifier.size(if (collapsed) 22.dp else 24.dp)
+                )
             }
         }
     }
 }
 
-/** 侧边栏单项：图标 +（展开时）文字，选中底色由 [SideRail] 在底层画 */
+/** 侧边栏单项：图标 +（展开时）文字；选中底色就在本项内绘制，不再用坐标叠块。 */
 @Composable
 private fun RailItem(
     selected: Boolean,
     collapsed: Boolean,
     label: String,
     onClick: () -> Unit,
-    onBounds: (Rect) -> Unit,
     content: @Composable () -> Unit
 ) {
     val fg = if (selected) onAccentColor(LocalHintColor.current) else LocalOnBar.current.copy(alpha = 0.6f)
     Row(
         modifier = Modifier
             .padding(horizontal = 6.dp, vertical = 2.dp)
-            .onGloballyPositioned {
-                val pos = it.positionInParent()
-                onBounds(Rect(pos.x, pos.y, pos.x + it.size.width, pos.y + it.size.height))
-            }
             .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) LocalHintColor.current else Color.Transparent)
             .semantics { this.selected = selected }
             .clickable(onClick = onClick)
             .then(if (collapsed) Modifier.width(44.dp) else Modifier.fillMaxWidth())

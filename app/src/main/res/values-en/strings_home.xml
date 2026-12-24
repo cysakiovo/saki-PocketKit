@@ -2,7 +2,7 @@
 <resources>
     <!-- Parse card -->
     <string name="home_parse_hint_1">Drop a link here</string>
-    <string name="home_parse_hint_2">BV and av IDs work too</string>
+    <string name="home_parse_hint_2">Share text with extra words works too</string>
     <string name="home_parse_hint_3">Looks lonely in here, paste one</string>
     <string name="home_parse_hint_4">Paste what you want to watch</string>
     <string name="home_parse_hint_5">Where is the link? Still empty</string>
@@ -13,7 +13,6 @@
     <string name="home_platform_hint">Platform set: %1$s (tap the tile to switch back to auto-detect)</string>
     <string name="home_paste">Paste</string>
     <string name="home_parse">Parse</string>
-    <string name="home_bili_hint">B 站 also supports BV / av IDs, b23.tv short links and multi-part links</string>
     <string name="home_overseas_hint">Parsing overseas videos needs your own proxy</string>
     <!-- Platforms card -->
     <string name="home_supported_platforms">Supported platforms</string>
@@ -32,7 +31,7 @@
     <string name="home_preview_online">Preview</string>
     <string name="home_download_mp4">Download MP4</string>
     <string name="home_download_cover">Download cover</string>
-    <string name="home_extract_subtitles">Extract subtitles (B 站 only for now)</string>
+    <string name="home_extract_subtitles">Extract subtitles</string>
     <!-- Parts -->
     <string name="home_pages_title">Parts</string>
     <string name="home_deselect_all">Deselect all</string>
@@ -43,7 +42,6 @@
     <string name="home_quality_title">Quality</string>
     <string name="home_quality_login_required">%1$s (login required)</string>
     <string name="home_estimated_size">%1$s · approx. %2$s</string>
-    <string name="home_sessdata_hint">Higher quality on B 站 needs SESSDATA. Fill it in on the Profile tab (tap here for a guide)</string>
 
     <!-- Local files -->
     <string name="files_delete_title">Delete file</string>

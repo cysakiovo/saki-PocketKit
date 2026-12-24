@@ -119,6 +119,20 @@ object BiliLivePlatform : LivePlatform {
 
     override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
         val safePage = page.coerceAtLeast(1)
+        // 已登录时先取「用户推荐」：返回结构与推荐位接口一致，带 SESSDATA 时按账号个性化。
+        if (!auth.sessdataOrNull.isNullOrEmpty()) {
+            val personal = try {
+                parseBiliRecommend(
+                    biliAuthedJson(RECOMMEND_URL + safePage + "&page_size=" + PAGE_SIZE, auth)
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                emptyList()
+            }
+            if (personal.isNotEmpty()) return LivePage(personal, true)
+        }
+
         val primary = try {
             Result.success(parseBiliList(biliAuthedJson(LIST_URL + safePage, auth)))
         } catch (e: CancellationException) {
@@ -129,7 +143,7 @@ object BiliLivePlatform : LivePlatform {
         val primaryCards = primary.getOrNull().orEmpty()
         if (primaryCards.isNotEmpty()) return LivePage(primaryCards, true)
 
-        // 主接口被风控（-352）或返回空：退到推荐位接口，字段兼容
+        // 未登录或用户推荐为空时用推荐位兜底；主接口被风控（-352）或返回空也走这里
         val fallback = try {
             Result.success(
                 parseBiliRecommend(

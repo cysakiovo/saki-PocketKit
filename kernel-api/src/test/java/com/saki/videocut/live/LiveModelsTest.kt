@@ -16,6 +16,30 @@ class LiveModelsTest {
     }
 
     @Test
+    fun liveAuthCookiesAreScopedAndSanitized() {
+        val auth = LiveAuth(
+            cookies = mapOf(
+                "twitch" to "auth-token=abc; other=1",
+                "douyu" to "good=1\r\nX-Evil: 1",
+                "youtube" to "   "
+            )
+        )
+        assertEquals("auth-token=abc; other=1", auth.cookieFor("twitch"))
+        assertNull("CR/LF must be rejected", auth.cookieFor("douyu"))
+        assertNull(auth.cookieFor("youtube"))
+        assertNull(auth.cookieFor("missing"))
+
+        val headers = auth.headersFor("twitch", mapOf("Referer" to "https://www.twitch.tv/"))
+        assertEquals("auth-token=abc; other=1", headers["Cookie"])
+        assertNull(auth.headersFor("douyu", emptyMap())["Cookie"])
+        // 调用方已有 Cookie 时不覆盖
+        assertEquals(
+            "keep=me",
+            auth.headersFor("twitch", mapOf("Cookie" to "keep=me"))["Cookie"]
+        )
+    }
+
+    @Test
     fun liveQualityAllIsAll() {
         assertTrue(LiveQuality.ALL.isAll)
         assertTrue(!LiveQuality("hd", "高清").isAll)

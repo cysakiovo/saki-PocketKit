@@ -165,8 +165,7 @@ object YoutubeLivePlatform : LivePlatform {
             pageHeaders("", auth)
         )
         val data = embeddedObject(html, "ytInitialData")
-        val cards = collectVideoRenderers(data) { renderer -> isLiveNow(renderer) }
-        return LivePage(cards, false)
+        return LivePage(parseRecommendCards(data), false)
     }
 
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
@@ -213,7 +212,7 @@ object YoutubeLivePlatform : LivePlatform {
         } else {
             searchSessions.remove(query)
         }
-        val cards = collectVideoRenderers(data) { renderer -> isLiveNowForSearch(renderer) }
+        val cards = parseSearchCards(data)
         return LivePage(cards, next != null)
     }
 
@@ -236,7 +235,7 @@ object YoutubeLivePlatform : LivePlatform {
         return SearchPage(
             data = data to apiKey,
             clientVersion = clientVersion,
-            cards = collectVideoRenderers(data) { renderer -> isLiveNowForSearch(renderer) }
+            cards = parseSearchCards(data)
         )
     }
 
@@ -275,7 +274,10 @@ object YoutubeLivePlatform : LivePlatform {
     private fun rememberSearchSession(query: String, session: SearchSession) {
         val now = System.currentTimeMillis()
         if (searchSessions.size > 12) {
-            searchSessions.entries.removeIf { now - it.value.createdAt > SEARCH_SESSION_TTL_MS }
+            for (key in searchSessions.keys.toList()) {
+                val value = searchSessions[key] ?: continue
+                if (now - value.createdAt > SEARCH_SESSION_TTL_MS) searchSessions.remove(key)
+            }
             if (searchSessions.size > 24) searchSessions.clear()
         }
         searchSessions[query] = session
@@ -375,6 +377,17 @@ object YoutubeLivePlatform : LivePlatform {
     }
 
     private fun isLiveNowForSearch(renderer: JsonObject): Boolean = hasLiveBadge(renderer)
+
+    /** 供 JVM 单测直接喂 /live 的 ytInitialData，验证直播条目的筛选。 */
+    internal fun parseRecommendCards(data: JsonObject): List<LiveCard> =
+        collectVideoRenderers(data) { renderer -> isLiveNow(renderer) }
+
+    /** 供 JVM 单测直接喂直播搜索的 ytInitialData。 */
+    internal fun parseSearchCards(data: JsonObject): List<LiveCard> =
+        collectVideoRenderers(data) { renderer -> isLiveNowForSearch(renderer) }
+
+    /** 搜索页 / 续页响应里的下一段令牌；没有更多时为 null。 */
+    internal fun parseSearchToken(data: JsonObject): String? = findContinuationToken(data)
 
     override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> {
         if (!room.isLiving) return emptyList()

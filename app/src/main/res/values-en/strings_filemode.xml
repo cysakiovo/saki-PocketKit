@@ -2,8 +2,8 @@
 <resources>
     <!-- H6: FileGet (extract / download / history) -->
     <string name="filemode_extract_title">Link extraction</string>
-    <string name="filemode_extract_desc">Paste text that contains links to extract direct URLs automatically</string>
-    <string name="filemode_extract_hint">Paste text with links…</string>
+    <string name="filemode_extract_desc">Paste share text, a web page, or any paragraph and let it pick out the http/https links for preview and batch download.</string>
+    <string name="filemode_extract_hint">Paste share text or a link, e.g. https://example.com/video.m3u8</string>
     <string name="filemode_extract_paste">Paste</string>
     <string name="filemode_extract_clear">Clear</string>
     <string name="filemode_extract_scan">Extract links</string>

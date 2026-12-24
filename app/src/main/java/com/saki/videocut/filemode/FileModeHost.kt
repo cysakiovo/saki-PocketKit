@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
@@ -158,7 +159,10 @@ private fun ExtractTab() {
                     value = raw,
                     onValueChange = { raw = it },
                     modifier = Modifier.fillMaxWidth(),
-                    minLines = 4,
+                    minLines = 2,
+                    maxLines = 3,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    shape = RoundedCornerShape(12.dp),
                     placeholder = { Text(stringResource(R.string.filemode_extract_hint)) }
                 )
                 Spacer(Modifier.height(8.dp))

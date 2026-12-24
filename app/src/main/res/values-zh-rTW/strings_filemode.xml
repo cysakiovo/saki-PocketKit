@@ -2,8 +2,8 @@
 <resources>
     <!-- H6: 檔案模式 FileGet（提取 / 下載 / 歷史） -->
     <string name="filemode_extract_title">連結提取</string>
-    <string name="filemode_extract_desc">貼上含連結的文字，自動抽取其中的直連</string>
-    <string name="filemode_extract_hint">貼上含連結的文字…</string>
+    <string name="filemode_extract_desc">把分享文案、網頁或整段文字貼進來，自動找出其中的 http/https 連結，再逐一預覽、批次下載。</string>
+    <string name="filemode_extract_hint">貼上分享文案或連結，例如 https://example.com/video.m3u8</string>
     <string name="filemode_extract_paste">貼上</string>
     <string name="filemode_extract_clear">清空</string>
     <string name="filemode_extract_scan">提取連結</string>

@@ -2,7 +2,7 @@
 <resources>
     <!-- 解析卡片 -->
     <string name="home_parse_hint_1">把链接丢进来吧</string>
-    <string name="home_parse_hint_2">BV 号、av 号也认</string>
+    <string name="home_parse_hint_2">整段分享文案也能认</string>
     <string name="home_parse_hint_3">空着怪寂寞的，贴一个</string>
     <string name="home_parse_hint_4">想看什么，粘过来</string>
     <string name="home_parse_hint_5">链接呢，锅里还空着</string>
@@ -13,7 +13,6 @@
     <string name="home_platform_hint">已指定平台：%1$s（点方块可改回自动识别）</string>
     <string name="home_paste">粘贴</string>
     <string name="home_parse">解析</string>
-    <string name="home_bili_hint">B 站另支持 BV 号 / av 号 / b23.tv 短链 / 分P 链接</string>
     <string name="home_overseas_hint">解析境外视频需自行准备梯子</string>
     <!-- 平台卡片 -->
     <string name="home_supported_platforms">支持的平台</string>
@@ -32,7 +31,7 @@
     <string name="home_preview_online">在线预览</string>
     <string name="home_download_mp4">下载 MP4</string>
     <string name="home_download_cover">下载封面</string>
-    <string name="home_extract_subtitles">提取字幕（目前仅支持 B 站）</string>
+    <string name="home_extract_subtitles">提取字幕</string>
     <!-- 分P -->
     <string name="home_pages_title">分P</string>
     <string name="home_deselect_all">取消全选</string>
@@ -43,7 +42,6 @@
     <string name="home_quality_title">清晰度</string>
     <string name="home_quality_login_required">%1$s（需登录）</string>
     <string name="home_estimated_size">%1$s · 预计 %2$s</string>
-    <string name="home_sessdata_hint">B 站更高清晰度需要 SESSDATA，去「我的」页填写（点这里看获取教程）</string>
 
     <!-- 本地文件 -->
     <string name="files_delete_title">删除文件</string>

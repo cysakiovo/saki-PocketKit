@@ -317,13 +317,6 @@ private fun ParseCard(state: UiState, vm: AppViewModel, modifier: Modifier = Mod
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.home_bili_hint),
-            modifier = Modifier.textPlateBackground(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
             text = stringResource(R.string.home_overseas_hint),
             modifier = Modifier.textPlateBackground(),
             style = MaterialTheme.typography.bodySmall,
@@ -715,18 +708,25 @@ private fun VideoDetailCard(state: UiState, vm: AppViewModel, info: VideoInfo) {
                 Text(stringResource(R.string.home_download_cover), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { vm.openSubtitles() },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Subtitles,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(stringResource(R.string.home_extract_subtitles), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        // 字幕目前只有 B 站解析链路支持，其它平台不显示无效入口
+        if (info.platform == Platform.BILI) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { vm.openSubtitles() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Subtitles,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.home_extract_subtitles),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
