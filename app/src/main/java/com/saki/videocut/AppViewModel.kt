@@ -453,6 +453,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
         // 先看专用图文解析器：命中且确为图文就直接打开图文页；若它明确表示“不是图文（视频/直播）”，
         // 再回退原有视频解析。非 NOT_IMAGE_TEXT 的错误原样抛出（多为需要登录/风控/网络）。
+        var dedicatedNotImage = false
         if (hint.isBlank()) {
             val imageExtractor = ImageTextHub.detect(input)
             if (imageExtractor != null) {
@@ -467,6 +468,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     applyImageText(post, input)
                     return false
                 }
+                // 专用解析器已确认命中平台但不是图文：视频链路失败时也不该让通用兜底把视频页当图文。
+                dedicatedNotImage = true
             }
         }
 
@@ -476,7 +479,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             throw e
         } catch (e: Exception) {
             // 视频解析失败后才用通用网页兜底；只覆盖页面本身不含视频的图文文章，不干扰正常视频链路。
-            if (hint.isBlank()) {
+            if (hint.isBlank() && !dedicatedNotImage) {
                 val post = try {
                     ImageTextHub.fetchFallback(input)
                 } catch (ce: CancellationException) {
