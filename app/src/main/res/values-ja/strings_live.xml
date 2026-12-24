@@ -57,4 +57,5 @@
     <string name="live_player_fullscreen">全画面</string>
     <string name="live_player_exit_fullscreen">全画面解除</string>
     <string name="live_player_pause">一時停止</string>
+    <string name="live_error_rate_limited">アカウント API が一時的に制限されているため、公開ライブを表示しています。後で自動的に再試行します</string>
 </resources>

@@ -62,8 +62,13 @@ import kotlin.coroutines.resumeWithException
  *   响应为 master playlist，按 #EXT-X-STREAM-INF 展开各档，Source（VIDEO=chunked）排最前。
  * - 设备号 Device-Id 按参考随机生成；参考在 GraphQL 返回 integrity 错误时的
  *   Client-Integrity 令牌 / Android 原生 TLS / Chromium 兜底（twitch_web_integrity.dart）
- *   本实现不复制。公开请求直接失败时抛 SIGN_REQUIRED，不绕过；不携带 Cookie/Authorization。
- * - 只读公开接口，不碰订阅/付费内容，不登录、不破解。
+ *   本实现不复制。公开请求直接失败时抛 SIGN_REQUIRED，不绕过。
+ * - OAuth：auth.tokenFor("twitch") 存在时，GraphQL 请求带 Authorization: OAuth <token>；
+ *   没有 token 时沿用 cookies["twitch"] 里的 auth-token。token/Cookie 只发 gql.twitch.tv，
+ *   usher 与媒体请求头不带它们。
+ * - Helix 关注直播暂未接入：kernel 里只有公开 Web GQL 的 Client-ID（不是 Helix App Client-Id），
+ *   需要 App 侧注入 Twitch Helix Client-Id 的后续接口；本实现不把 Web Client-ID 冒充 Helix 凭据。
+ * - 只读接口；不绕过订阅/付费/DRM，不破解；OAuth 只代表用户本人已有的访问权限。
  */
 object TwitchLivePlatform : LivePlatform {
 
@@ -131,13 +136,13 @@ object TwitchLivePlatform : LivePlatform {
         ExtractHttp.hostMatches(LiveHttp.asUrl(url), "twitch.tv")
 
     override suspend fun room(url: String, auth: LiveAuth): LiveRoom =
-        loadRoom(loginFromUrl(url) ?: throw LiveException(LiveErrorCode.URL_INVALID))
+        loadRoom(loginFromUrl(url) ?: throw LiveException(LiveErrorCode.URL_INVALID), auth)
 
     override suspend fun loadSession(url: String, auth: LiveAuth): LiveSession {
         val login = loginFromUrl(url) ?: throw LiveException(LiveErrorCode.URL_INVALID)
-        val room = loadRoom(login)
+        val room = loadRoom(login, auth)
         if (!room.isLiving) return LiveSession(room, emptyList(), LiveErrorCode.OFFLINE)
-        val streams = fetchStreams(login)
+        val streams = fetchStreams(login, auth)
         val labels = streams.map { it.quality }.distinct()
         return LiveSession(
             room.copy(nativeQualities = labels),
@@ -149,7 +154,7 @@ object TwitchLivePlatform : LivePlatform {
     override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> {
         if (!room.isLiving) return emptyList()
         val labels = room.nativeQualities.ifEmpty {
-            fetchStreams(room.roomId).map { it.quality }.distinct()
+            fetchStreams(room.roomId, auth).map { it.quality }.distinct()
         }
         return labels.map { LiveQuality(id = it, label = it) }
     }
@@ -160,7 +165,7 @@ object TwitchLivePlatform : LivePlatform {
         auth: LiveAuth
     ): List<LiveStream> {
         if (!room.isLiving) return emptyList()
-        val all = fetchStreams(room.roomId)
+        val all = fetchStreams(room.roomId, auth)
         if (quality.isAll) return all
         return all.filter { it.quality == quality.label || it.quality == quality.id }
     }
@@ -194,7 +199,7 @@ object TwitchLivePlatform : LivePlatform {
             categories.map { (id, name) ->
                 async {
                     try {
-                        val areas = subCategories(id, name)
+                        val areas = subCategories(id, name, auth)
                         if (areas.isEmpty()) null else LiveAreaGroup(name = name, areas = areas)
                     } catch (e: CancellationException) {
                         throw e
@@ -266,11 +271,12 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 房间 */
 
-    private suspend fun loadRoom(login: String): LiveRoom {
+    private suspend fun loadRoom(login: String, auth: LiveAuth = LiveAuth.NONE): LiveRoom {
         val shell = gql(
             "ChannelShell",
             HASH_CHANNEL_SHELL,
-            JsonObject().apply { addProperty("login", login) }
+            JsonObject().apply { addProperty("login", login) },
+            auth
         )
         val userOrError = shell.fieldObj("data")?.fieldObj("userOrError")
             ?: throw LiveException(LiveErrorCode.ROOM_MISSING)
@@ -280,7 +286,8 @@ object TwitchLivePlatform : LivePlatform {
             JsonObject().apply {
                 addProperty("channelLogin", login)
                 addProperty("includeIsDJ", true)
-            }
+            },
+            auth
         )
         val user = meta.fieldObj("data")?.fieldObj("user")
             ?: throw LiveException(LiveErrorCode.ROOM_MISSING)
@@ -312,7 +319,7 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 线路 */
 
-    private suspend fun fetchStreams(login: String): List<LiveStream> {
+    private suspend fun fetchStreams(login: String, auth: LiveAuth = LiveAuth.NONE): List<LiveStream> {
         val tokenRoot = gql(
             "PlaybackAccessToken",
             HASH_PLAYBACK,
@@ -325,14 +332,16 @@ object TwitchLivePlatform : LivePlatform {
                 addProperty("isClip", false)
                 addProperty("clipID", "")
                 addProperty("platform", "site")
-            }
+            },
+            auth
         )
         val tokenObj = tokenRoot.fieldObj("data")?.fieldObj("streamPlaybackAccessToken")
         val token = tokenObj?.fieldStr("value").orEmpty()
         val signature = tokenObj?.fieldStr("signature").orEmpty()
         if (token.isEmpty() || signature.isEmpty()) return emptyList()
         val url = usherUrl(login, token, signature)
-        val text = getText(url, gqlHeaders())
+        // usher 不是 twitch.tv GraphQL：不带 Authorization / Cookie / OAuth token。
+        val text = getText(url, usherHeaders())
         return parseMaster(url, text, login)
     }
 
@@ -509,7 +518,11 @@ object TwitchLivePlatform : LivePlatform {
         return LivePage(cards.distinctBy { it.roomId }, hasNext)
     }
 
-    private suspend fun subCategories(categoryId: String, categoryName: String): List<LiveAreaItem> {
+    private suspend fun subCategories(
+        categoryId: String,
+        categoryName: String,
+        auth: LiveAuth = LiveAuth.NONE
+    ): List<LiveAreaItem> {
         val variables = JsonObject().apply {
             addProperty("limit", 100)
             add(
@@ -528,7 +541,7 @@ object TwitchLivePlatform : LivePlatform {
                 }
             )
         }
-        val root = gql("BrowsePage_AllDirectories", HASH_BROWSE_ALL_DIRECTORIES, variables)
+        val root = gql("BrowsePage_AllDirectories", HASH_BROWSE_ALL_DIRECTORIES, variables, auth)
         val connection = root.fieldObj("data")?.fieldObj("directoriesWithTags") ?: return emptyList()
         val edges = connection.fieldArr("edges") ?: return emptyList()
         val out = ArrayList<LiveAreaItem>()
@@ -667,31 +680,40 @@ object TwitchLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 请求头 / URL */
 
-    private fun gqlHeaders(auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
-        val base = auth.headersFor(
-            key,
-            mapOf(
-                "User-Agent" to UA,
-                "Accept-Language" to "en-US,en;q=0.9",
-                "Accept" to "application/vnd.twitchtv.v5+json",
-                "Client-ID" to CLIENT_ID,
-                "Origin" to ORIGIN,
-                "Referer" to "$ORIGIN/",
-                "Device-Id" to deviceId
-            )
-        )
-        // 参考 CookieSettingsController：auth-token 以 Authorization: OAuth 发给 GraphQL。
-        val token = auth.cookieFor(key)
+    private fun baseGqlHeaders(): Map<String, String> = mapOf(
+        "User-Agent" to UA,
+        "Accept-Language" to "en-US,en;q=0.9",
+        "Accept" to "application/vnd.twitchtv.v5+json",
+        "Client-ID" to CLIENT_ID,
+        "Origin" to ORIGIN,
+        "Referer" to "$ORIGIN/",
+        "Device-Id" to deviceId
+    )
+
+    /**
+     * OAuth token 优先，只用于 GraphQL；没有 token 时保持旧的 cookies["twitch"] auth-token 路径。
+     * 带 token 时不再附加 Cookie，避免与旧会话混用。
+     */
+    internal fun gqlHeaders(auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
+        val token = auth.tokenFor(key)
+        if (token != null) {
+            return baseGqlHeaders() + ("Authorization" to "OAuth $token")
+        }
+        val base = auth.headersFor(key, baseGqlHeaders())
+        val cookieToken = auth.cookieFor(key)
             ?.split(';')
             ?.asSequence()
             ?.map { it.trim() }
             ?.firstOrNull { it.startsWith("auth-token=", ignoreCase = true) }
             ?.substringAfter('=')
             ?.takeIf { it.isNotBlank() }
-        return if (token == null) base else base + ("Authorization" to "OAuth $token")
+        return if (cookieToken == null) base else base + ("Authorization" to "OAuth $cookieToken")
     }
 
-    private fun mediaHeaders(login: String): Map<String, String> = mapOf(
+    /** usher 播放列表请求头：不带 Authorization / Cookie / OAuth token。 */
+    internal fun usherHeaders(): Map<String, String> = baseGqlHeaders()
+
+    internal fun mediaHeaders(login: String): Map<String, String> = mapOf(
         "User-Agent" to UA,
         "Origin" to ORIGIN,
         "Referer" to roomUrl(login)

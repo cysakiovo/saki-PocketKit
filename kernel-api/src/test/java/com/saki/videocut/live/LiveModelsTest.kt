@@ -1,6 +1,7 @@
 package com.saki.videocut.live
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +37,67 @@ class LiveModelsTest {
         assertEquals(
             "keep=me",
             auth.headersFor("twitch", mapOf("Cookie" to "keep=me"))["Cookie"]
+        )
+    }
+
+    @Test
+    fun liveAuthTokensAreScopedAndSanitized() {
+        val auth = LiveAuth(
+            tokens = mapOf(
+                "youtube" to "  ya29.valid  ",
+                "twitch" to "bad\r\nX-Evil: 1",
+                "kick" to "   ",
+                "soop" to "A".repeat(8193),
+                "bigo" to "ok-token",
+                "x" to "a\u0001b",
+                "y" to "caf\u00e9"
+            )
+        )
+        assertEquals("ya29.valid", auth.tokenFor("youtube"))
+        assertEquals("ok-token", auth.tokenFor("bigo"))
+        assertNull("CR/LF must be rejected", auth.tokenFor("twitch"))
+        assertNull(auth.tokenFor("kick"))
+        assertNull("over 8192 chars must be rejected", auth.tokenFor("soop"))
+        assertNull("control chars must be rejected", auth.tokenFor("x"))
+        assertNull("non-ASCII must be rejected", auth.tokenFor("y"))
+        assertNull(auth.tokenFor("missing"))
+        assertNull(LiveAuth.NONE.tokenFor("youtube"))
+        // 8192 长度边界仍允许，8193 拒绝
+        val maxLength = LiveAuth(tokens = mapOf("youtube" to "A".repeat(8192))).tokenFor("youtube")?.length ?: -1
+        assertEquals(8192, maxLength)
+    }
+
+    @Test
+    fun liveAuthToStringNeverLeaksCredentials() {
+        val auth = LiveAuth(
+            sessdata = "SESSDATA-secret-value",
+            cookies = mapOf(
+                "twitch" to "auth-token=cookie-secret-value",
+                "youtube" to "SID=youtube-cookie-secret"
+            ),
+            tokens = mapOf(
+                "youtube" to "ya29-token-secret-value",
+                "twitch" to "oauth-twitch-secret-value"
+            )
+        )
+        val text = auth.toString()
+        assertFalse(text.contains("SESSDATA-secret-value"))
+        assertFalse(text.contains("cookie-secret-value"))
+        assertFalse(text.contains("youtube-cookie-secret"))
+        assertFalse(text.contains("ya29-token-secret-value"))
+        assertFalse(text.contains("oauth-twitch-secret-value"))
+        assertTrue(text.contains("sessdata=<redacted>"))
+        assertTrue(text.contains("cookies=[twitch,youtube]"))
+        assertTrue(text.contains("tokens=[twitch,youtube]"))
+        assertTrue(LiveAuth.NONE.toString().contains("sessdata=null"))
+    }
+
+    @Test
+    fun livePageNoteCodeDefaultsToNull() {
+        assertNull(LivePage(emptyList(), false).noteCode)
+        assertEquals(
+            LiveErrorCode.RATE_LIMITED,
+            LivePage(emptyList(), false, LiveErrorCode.RATE_LIMITED).noteCode
         )
     }
 

@@ -26,6 +26,7 @@ internal fun liveErrorRes(code: LiveErrorCode): Int = when (code) {
     LiveErrorCode.DRM -> R.string.live_error_drm
     LiveErrorCode.SEARCH_GENERIC -> R.string.live_search_error_generic
     LiveErrorCode.SEARCH_BUSY -> R.string.live_search_error_busy
+    LiveErrorCode.RATE_LIMITED -> R.string.live_error_rate_limited
     LiveErrorCode.SEARCH_UNSUPPORTED -> R.string.live_search_unsupported
     LiveErrorCode.PLAZA_LOAD_FAILED -> R.string.live_plaza_error_load
     LiveErrorCode.UNKNOWN -> R.string.live_error_network

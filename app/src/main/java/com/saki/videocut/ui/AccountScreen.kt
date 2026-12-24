@@ -1,8 +1,13 @@
 package com.saki.videocut.ui
 
+import android.app.Activity
+import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,16 +54,22 @@ import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.live.LiveCapability
 import com.saki.videocut.live.LiveHttp
 import com.saki.videocut.live.LiveRegistry
+import com.saki.videocut.live.login.LiveOAuthConfig
+import com.saki.videocut.live.login.LiveOAuthDialog
+import com.saki.videocut.live.login.LiveWebLoginActivity
+import com.saki.videocut.live.login.LiveWebLoginPolicy
+import com.saki.videocut.live.login.oauthProviderNameRes
+import com.saki.videocut.live.login.oauthShortLabelRes
 import com.saki.videocut.live.login.BiliQrLoginDialog
 import com.saki.videocut.live.source.LiveSourceRegistry
 
 /**
  * 账号管理页：全应用唯一的凭证管理入口。
  *
- * - B 站：扫码登录或手动粘贴 SESSDATA（高清晰度、直播登录态）；
- * - 其它直播平台：粘贴浏览器 Cookie 添加登录，推荐 / 搜索会使用该账号的个性化结果。
- *
- * 所有凭证都只保存在本机（Android Keystore 加密），可一键移除；移除不影响平台账号。
+ * - B 站：原生扫码、官方网页登录（密码/短信）、手动粘贴 SESSDATA；
+ * - 斗鱼/虎牙/抖音/快手/YY：官方网页登录（页面内提供的扫码/验证码/密码）或粘贴 Cookie；
+ * - YouTube：Google OAuth（配置后显示）或粘贴 Cookie；Twitch：Twitch OAuth 或粘贴 Cookie；
+ * - 所有凭据只保存在本机（Android Keystore 加密），可一键移除；移除不影响平台账号。
  */
 @Composable
 fun AccountScreen(state: UiState, vm: AppViewModel) {
@@ -72,6 +84,41 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
     var showQrLogin by remember { mutableStateOf(false) }
     var cookieTarget by remember { mutableStateOf<String?>(null) }
     var removeTarget by remember { mutableStateOf<String?>(null) }
+    var webLoginPlatform by remember { mutableStateOf<String?>(null) }
+    var webLoginName by remember { mutableStateOf("") }
+    var oauthPlatform by remember { mutableStateOf<String?>(null) }
+
+    val webLoginLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val platform = result.data?.getStringExtra(LiveWebLoginActivity.EXTRA_PLATFORM)
+            ?: webLoginPlatform
+        webLoginPlatform = null
+        if (platform == null) return@rememberLauncherForActivityResult
+        if (result.resultCode == Activity.RESULT_OK) {
+            credentialIssue = settingsStore.sessdataStatus()
+            vm.reloadLiveCredentials()
+            Toast.makeText(
+                context,
+                context.getString(R.string.account_web_login_saved, webLoginName),
+                Toast.LENGTH_SHORT
+            ).show()
+        } else if (result.resultCode == LiveWebLoginActivity.RESULT_FALLBACK) {
+            // 网页被平台拦截时退回粘贴 Cookie；B 站的手动 SESSDATA 输入框就在本页上方。
+            if (platform != LiveHttp.PLATFORM_BILIBILI) cookieTarget = platform
+        }
+    }
+
+    fun openWebLogin(platform: String) {
+        webLoginPlatform = platform
+        webLoginName = context.getString(
+            LiveSourceRegistry.byKey(platform)?.nameRes ?: R.string.live_platform_unknown
+        )
+        webLoginLauncher.launch(
+            Intent(context, LiveWebLoginActivity::class.java)
+                .putExtra(LiveWebLoginActivity.EXTRA_PLATFORM, platform)
+        )
+    }
 
     // 只列出内核声明了 LOGIN 能力的平台，未接入的实现不会出现在账号页
     val liveLoginKeys = remember {
@@ -82,7 +129,7 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
     val authorized = buildList {
         if (state.sessdata.isNotBlank()) add(LiveHttp.PLATFORM_BILIBILI)
         liveLoginKeys.forEach { key ->
-            if (!state.liveCookies[key].isNullOrBlank()) add(key)
+            if (!state.liveCookies[key].isNullOrBlank() || state.liveOAuthAccounts[key] != null) add(key)
         }
     }
 
@@ -121,6 +168,7 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
                             if (index > 0) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             }
+                            val oauth = state.liveOAuthAccounts[key]
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -131,7 +179,7 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                     Text(
-                                        text = stringResource(R.string.account_status_logged_in),
+                                        text = authorizedStatusText(oauth),
                                         style = hintStyle,
                                         color = hintColor
                                     )
@@ -147,7 +195,7 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
 
             item {
                 SectionCard(stringResource(R.string.account_bili_section)) {
-                    // 扫码入口放在最上面，手动粘贴 SESSDATA 的路径保留在下方
+                    // 扫码入口保持最上面；密码/短信验证码走官方网页登录。
                     Button(
                         onClick = { showQrLogin = true },
                         modifier = Modifier.fillMaxWidth()
@@ -157,6 +205,19 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.account_qr_open_desc),
+                        style = hintStyle,
+                        color = hintColor
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { openWebLogin(LiveHttp.PLATFORM_BILIBILI) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.account_web_login_open_bili))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.account_web_login_bili_desc),
                         style = hintStyle,
                         color = hintColor
                     )
@@ -230,39 +291,54 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
                             if (index > 0) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             }
-                            val logged = !state.liveCookies[key].isNullOrBlank()
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                            val oauth = state.liveOAuthAccounts[key]
+                            val cookieLogged = !state.liveCookies[key].isNullOrBlank()
+                            val logged = cookieLogged || oauth != null
+                            val webConfig = LiveWebLoginPolicy.configFor(key)
+                            val oauthConfigured = LiveOAuthConfig.isConfigured(key)
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = livePlatformName(key),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = signInStatusText(oauth, cookieLogged),
+                                    style = hintStyle,
+                                    color = if (oauth?.needsReconnect == true) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        hintColor
+                                    }
+                                )
+                                if (key == LiveHttp.PLATFORM_YOUTUBE || key == LiveHttp.PLATFORM_TWITCH) {
                                     Text(
-                                        text = livePlatformName(key),
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            if (logged) R.string.account_status_logged_in
-                                            else R.string.account_status_not_logged_in
-                                        ),
+                                        text = stringResource(R.string.account_cookie_experimental),
                                         style = hintStyle,
                                         color = hintColor
                                     )
-                                    if (key == LiveHttp.PLATFORM_YOUTUBE) {
+                                }
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    if (webConfig != null) {
+                                        TextButton(onClick = { openWebLogin(key) }) {
+                                            Text(stringResource(R.string.account_web_login_open))
+                                        }
+                                    }
+                                    if (oauthConfigured) {
+                                        TextButton(onClick = { oauthPlatform = key }) {
+                                            Text(stringResource(oauthShortLabelRes(key)))
+                                        }
+                                    }
+                                    TextButton(onClick = { cookieTarget = key }) {
                                         Text(
-                                            text = stringResource(R.string.account_cookie_experimental),
-                                            style = hintStyle,
-                                            color = hintColor
+                                            stringResource(
+                                                if (logged) R.string.account_cookie_update
+                                                else R.string.account_cookie_open
+                                            )
                                         )
                                     }
-                                }
-                                TextButton(onClick = { cookieTarget = key }) {
-                                    Text(
-                                        stringResource(
-                                            if (logged) R.string.account_cookie_update
-                                            else R.string.account_cookie_open
-                                        )
-                                    )
                                 }
                             }
                         }
@@ -317,6 +393,24 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
         )
     }
 
+    val oauthKey = oauthPlatform
+    if (oauthKey != null) {
+        LiveOAuthDialog(
+            platform = oauthKey,
+            vm = vm,
+            onDismiss = { oauthPlatform = null },
+            onLoggedIn = {
+                val provider = context.getString(oauthProviderNameRes(oauthKey))
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.account_oauth_saved, provider),
+                    Toast.LENGTH_SHORT
+                ).show()
+                oauthPlatform = null
+            }
+        )
+    }
+
     val removeKey = removeTarget
     if (removeKey != null) {
         val platformName = livePlatformName(removeKey)
@@ -327,12 +421,8 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (removeKey == LiveHttp.PLATFORM_BILIBILI) {
-                            vm.setSessdata("")
-                            credentialIssue = settingsStore.sessdataStatus()
-                        } else {
-                            vm.removeLiveCookie(removeKey)
-                        }
+                        vm.removeLiveAccount(removeKey)
+                        credentialIssue = settingsStore.sessdataStatus()
                         Toast.makeText(
                             context,
                             context.getString(R.string.account_cookie_removed, platformName),
@@ -353,7 +443,34 @@ fun AccountScreen(state: UiState, vm: AppViewModel) {
     }
 }
 
-/** 可通过浏览器 Cookie 添加登录态的直播平台（B 站另走 SESSDATA 加密链路）。 */
+/** 已授权列表里的状态：OAuth 显示账号名；失效时提示重连。 */
+@Composable
+private fun authorizedStatusText(oauth: com.saki.videocut.LiveOAuthAccount?): String {
+    return when {
+        oauth?.needsReconnect == true -> stringResource(R.string.account_oauth_reauth)
+        oauth != null && oauth.displayName.isNotBlank() ->
+            stringResource(R.string.account_status_logged_in_named, oauth.displayName)
+        else -> stringResource(R.string.account_status_logged_in)
+    }
+}
+
+/** 平台行里的状态：OAuth 账号名、失效提示或普通的已登录/未登录。 */
+@Composable
+private fun signInStatusText(
+    oauth: com.saki.videocut.LiveOAuthAccount?,
+    cookieLogged: Boolean
+): String {
+    return when {
+        oauth?.needsReconnect == true -> stringResource(R.string.account_oauth_reauth)
+        oauth != null && oauth.displayName.isNotBlank() ->
+            stringResource(R.string.account_status_logged_in_named, oauth.displayName)
+        oauth != null -> stringResource(R.string.account_status_logged_in)
+        cookieLogged -> stringResource(R.string.account_status_logged_in)
+        else -> stringResource(R.string.account_status_not_logged_in)
+    }
+}
+
+/** 可通过浏览器 Cookie 添加登录态的直播平台（B 站另走 SESSDATA / 网页登录）。 */
 private val LIVE_LOGIN_KEYS = listOf(
     LiveHttp.PLATFORM_DOUYU,
     LiveHttp.PLATFORM_HUYA,

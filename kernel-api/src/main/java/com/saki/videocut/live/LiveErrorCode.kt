@@ -26,7 +26,9 @@ enum class LiveErrorCode {
     SEARCH_BUSY,
     SEARCH_UNSUPPORTED,
     PLAZA_LOAD_FAILED,
-    UNKNOWN
+    UNKNOWN,
+    /** OAuth / 平台 API 限流、配额耗尽或无权限，已降级到匿名路径。 */
+    RATE_LIMITED
 }
 
 /**

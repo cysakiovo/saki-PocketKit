@@ -13,14 +13,17 @@ enum class LiveCapability {
  * 一次直播请求的登录凭据。
  *
  * - [sessdata]：B 站 SESSDATA（扫码登录 / 手动录入），只交给 BiliHttp 的 host 白名单拦截器；
- * - [cookies]：其它平台的 Cookie 请求头原文，按平台 key 存放，由各平台实现只发往自己的域名。
+ * - [cookies]：其它平台的 Cookie 请求头原文，按平台 key 存放，由各平台实现只发往自己的域名；
+ * - [tokens]：OAuth access token，按平台 key 存放；只有平台明确声明的 API / 请求才可使用，
+ *   不允许当作站内 Cookie 或塞进媒体地址请求头。
  *
- * 两类凭据都只存本机，不打印、不写日志。平台实现必须在发出前避免换行注入，
- * 且不得把某个平台的 Cookie 发到别的域名。
+ * 三类凭据都只存本机，不打印、不写日志；[toString] 也已脱敏。平台实现必须在发出前避免换行注入，
+ * 且不得把某个平台的凭据发到别的域名。
  */
 data class LiveAuth(
     val sessdata: String? = null,
-    val cookies: Map<String, String> = emptyMap()
+    val cookies: Map<String, String> = emptyMap(),
+    val tokens: Map<String, String> = emptyMap()
 ) {
     val sessdataOrNull: String? get() = sessdata?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -32,11 +35,30 @@ data class LiveAuth(
         return raw
     }
 
+    /**
+     * 某平台的 OAuth access token；空值 / 超长 / 含 CR、LF、控制字符或非 ASCII 时返回 null，
+     * 避免把非法值拼进 Authorization 头。token 只允许发给平台声明的 API 域名。
+     */
+    fun tokenFor(platform: String): String? {
+        val raw = tokens[platform]?.trim() ?: return null
+        if (raw.isEmpty() || raw.length > 8192) return null
+        if (raw.any { it == '\r' || it == '\n' || it.code < 0x20 || it.code > 0x7e }) return null
+        return raw
+    }
+
     /** 把该平台的 Cookie 合并进请求头；已有 Cookie 时以调用方为准，不覆盖。 */
     fun headersFor(platform: String, headers: Map<String, String>): Map<String, String> {
         val cookie = cookieFor(platform) ?: return headers
         if (headers.keys.any { it.equals("Cookie", ignoreCase = true) }) return headers
         return headers + ("Cookie" to cookie)
+    }
+
+    /** 不输出任何凭据值，只有平台 key 与覆盖状态；避免日志 / 异常信息泄漏。 */
+    override fun toString(): String {
+        val cookieKeys = cookies.keys.sorted().joinToString(",")
+        val tokenKeys = tokens.keys.sorted().joinToString(",")
+        return "LiveAuth(sessdata=${if (sessdataOrNull == null) "null" else "<redacted>"}, " +
+            "cookies=[$cookieKeys], tokens=[$tokenKeys])"
     }
 
     companion object {
@@ -132,8 +154,14 @@ data class LiveAreaGroup(
     val areas: List<LiveAreaItem>
 )
 
-/** 一页直播列表 / 搜索结果。 */
+/**
+ * 一页直播列表 / 搜索结果。
+ *
+ * @param noteCode 可选降级提示（例如带 OAuth token 的订阅直播拉取失败、已退回匿名列表）；
+ *   App 可以按错误码映射文案；为 null 时行为与旧版一致。
+ */
 data class LivePage(
     val cards: List<LiveCard>,
-    val hasMore: Boolean
+    val hasMore: Boolean,
+    val noteCode: LiveErrorCode? = null
 )

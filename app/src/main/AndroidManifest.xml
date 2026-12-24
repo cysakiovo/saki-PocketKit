@@ -43,6 +43,16 @@
             </intent-filter>
         </activity>
 
+        <!-- 官方网页登录窗口：只由账号页启动，不导出；退出时清空 WebView 数据。 -->
+        <activity
+            android:name=".live.login.LiveWebLoginActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.SakiVideoCut"
+            android:label="@string/account_title" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

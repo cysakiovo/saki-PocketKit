@@ -22,9 +22,13 @@ import com.saki.videocut.live.fieldObj
 import com.saki.videocut.live.fieldStr
 import com.saki.videocut.live.objAt
 import java.net.URI
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * YouTube Live（watch?v=、youtu.be/、/live/<id>、/@handle/live、/channel/<UC...>/live）。
@@ -48,6 +52,13 @@ import kotlinx.coroutines.CancellationException
  *   走 youtubei/v1/search，令牌按关键词缓存在内存里。
  * - 带 Cookie 时页头和 youtubei 请求都会带登录态，推荐 / 搜索按账号结果返回；Cookie 只发往
  *   youtube.com，不进入媒体地址请求头。
+ * 订阅直播（OAuth，实验性，2026-12-24）：
+ * - auth.tokenFor("youtube") 只用于 Google Data API subscriptions（Authorization: Bearer），
+ *   最多 2 页 / 100 个订阅，最多检查 20 个频道（4 个一批并发），结果按 token 哈希缓存 5 分钟；
+ *   token 不进入 URL、媒体请求头，也不当作 YouTube 站内 Cookie。
+ * - 用公开频道 /live 页确认正在直播的订阅并置顶合并进 recommend(page=1)；Data API 失败/无权限/
+ *   配额时退回匿名 /live，并在 LivePage.noteCode 标 RATE_LIMITED；空订阅不算失败。
+ * - token 不能解锁年龄限制、频道会员或 DRM；需要登录的播放器状态仍走原有 NEED_LOGIN 分支。
  */
 object YoutubeLivePlatform : LivePlatform {
 
@@ -69,6 +80,14 @@ object YoutubeLivePlatform : LivePlatform {
     private const val MANIFEST_LIMIT = 4 * 1024 * 1024
     private const val LIVE_SEARCH_FILTER = "EgJAAQ%3D%3D"
     private const val SEARCH_SESSION_TTL_MS = 30 * 60 * 1000L
+    private const val DATA_API_SUBSCRIPTIONS = "https://www.googleapis.com/youtube/v3/subscriptions"
+    internal const val SUBSCRIPTION_PAGE_SIZE = 50
+    internal const val SUBSCRIPTION_MAX_PAGES = 2
+    internal const val SUBSCRIPTION_MAX_CHANNELS = 100
+    internal const val SUBSCRIPTION_MAX_CHECKS = 20
+    private const val SUBSCRIPTION_CHECK_CONCURRENCY = 4
+    private const val SUBSCRIPTION_CACHE_TTL_MS = 5 * 60 * 1000L
+    private const val SUBSCRIPTION_FAILURE_TTL_MS = 60 * 1000L
 
     private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
     private val HANDLE_RE = Regex("^[A-Za-z0-9_.-]{3,30}$")
@@ -99,6 +118,26 @@ object YoutubeLivePlatform : LivePlatform {
     )
 
     private val searchSessions = ConcurrentHashMap<String, SearchSession>()
+    private val subscriptionCaches = ConcurrentHashMap<String, SubscriptionCacheEntry>()
+
+    /** 订阅列表里的频道条目；只使用频道 id / 标题 / 头像，不保存 OAuth token。 */
+    internal data class SubscribedChannel(
+        val channelId: String,
+        val title: String,
+        val avatarUrl: String? = null
+    )
+
+    /** YouTube Data API subscriptions 的一页：频道与下一页 token。 */
+    internal data class SubscriptionPage(
+        val channels: List<SubscribedChannel>,
+        val nextPageToken: String?
+    )
+
+    private data class SubscriptionCacheEntry(
+        val createdAt: Long,
+        val cards: List<LiveCard>?,
+        val failed: Boolean
+    )
 
     private sealed interface Ref {
         data class Video(val id: String) : Ref
@@ -164,8 +203,13 @@ object YoutubeLivePlatform : LivePlatform {
             "$ORIGIN/live?hl=en&gl=US",
             pageHeaders("", auth)
         )
-        val data = embeddedObject(html, "ytInitialData")
-        return LivePage(parseRecommendCards(data), false)
+        val base = parseRecommendCards(embeddedObject(html, "ytInitialData"))
+        // Google OAuth token 只用于 Data API；公开 /live 页仍走 Cookie 路径，token 不当站内 Cookie。
+        if (!subscriptionsEnabled(auth)) return LivePage(base, false)
+        val token = auth.tokenFor(key) ?: return LivePage(base, false)
+        val subscribed = loadSubscribedLiveCards(token, auth)
+            ?: return LivePage(base, false, LiveErrorCode.RATE_LIMITED)
+        return LivePage(mergeSubscriptionCards(subscribed, base), false)
     }
 
     override suspend fun search(keyword: String, page: Int, auth: LiveAuth): LivePage {
@@ -388,6 +432,247 @@ object YoutubeLivePlatform : LivePlatform {
 
     /** 搜索页 / 续页响应里的下一段令牌；没有更多时为 null。 */
     internal fun parseSearchToken(data: JsonObject): String? = findContinuationToken(data)
+
+
+    /* ------------------------------------------------------------ 订阅直播（OAuth，实验性） */
+
+    /** token 存在才启用订阅直播；无 token 时 recommend 的路径与旧版完全一致。 */
+    internal fun subscriptionsEnabled(auth: LiveAuth): Boolean = auth.tokenFor(key) != null
+
+    /**
+     * 订阅直播：按 token 隔离缓存 5 分钟。返回 null 表示拉取失败（已在缓存里记短失败态），
+     * 调用方应静默退回匿名 /live，并在 LivePage.noteCode 标注 RATE_LIMITED。
+     */
+    private suspend fun loadSubscribedLiveCards(token: String, auth: LiveAuth): List<LiveCard>? {
+        val cacheKey = subscriptionCacheKey(token)
+        val now = System.currentTimeMillis()
+        subscriptionCaches[cacheKey]?.let { entry ->
+            val ttl = if (entry.failed) SUBSCRIPTION_FAILURE_TTL_MS else SUBSCRIPTION_CACHE_TTL_MS
+            if (now - entry.createdAt < ttl) return entry.cards
+        }
+        val cards = try {
+            val channels = fetchSubscribedChannels(token)
+            if (channels.isEmpty()) emptyList() else detectSubscribedLiveCards(channels, auth)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            rememberSubscriptionCache(
+                cacheKey,
+                SubscriptionCacheEntry(createdAt = now, cards = null, failed = true)
+            )
+            return null
+        }
+        rememberSubscriptionCache(
+            cacheKey,
+            SubscriptionCacheEntry(createdAt = now, cards = cards, failed = false)
+        )
+        return cards
+    }
+
+    /**
+     * 最多 2 页（每页 50）拿订阅频道。Authorization: Bearer 只在这里发送，
+     * 且 URL 必须通过 [tokenHostAllowed] 的白名单检查；token 不进入 URL。
+     */
+    private suspend fun fetchSubscribedChannels(token: String): List<SubscribedChannel> {
+        val pages = ArrayList<SubscriptionPage>()
+        var pageToken: String? = null
+        var pageIndex = 0
+        while (pageIndex < SUBSCRIPTION_MAX_PAGES) {
+            val url = subscriptionApiUrl(pageToken)
+            if (!tokenHostAllowed(url)) throw LiveException(LiveErrorCode.PLATFORM_CHANGED)
+            val text = getText(url, dataApiHeaders(token))
+            val root = runCatching { JsonParser.parseString(text).asJsonObject }.getOrNull()
+                ?: throw LiveException(LiveErrorCode.RATE_LIMITED)
+            val page = parseSubscriptionPage(root) ?: throw LiveException(LiveErrorCode.RATE_LIMITED)
+            pages.add(page)
+            pageIndex += 1
+            val next = page.nextPageToken
+            if (next.isNullOrBlank()) break
+            pageToken = next
+        }
+        return collectSubscriptionChannels(pages)
+    }
+
+    /** 用公开频道 /live 页检测直播；最多检查 20 个，4 个一批并发。 */
+    private suspend fun detectSubscribedLiveCards(
+        channels: List<SubscribedChannel>,
+        auth: LiveAuth
+    ): List<LiveCard> {
+        val limited = channels.take(SUBSCRIPTION_MAX_CHECKS)
+        val liveVideoIds = LinkedHashMap<String, String>()
+        for (chunk in limited.chunked(SUBSCRIPTION_CHECK_CONCURRENCY)) {
+            val found = coroutineScope {
+                chunk.map { channel ->
+                    async {
+                        val videoId = try {
+                            liveVideoIdForChannel(channel.channelId, auth)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                        channel.channelId to videoId
+                    }
+                }.awaitAll()
+            }
+            for ((channelId, videoId) in found) {
+                if (videoId != null && videoId.isNotBlank()) liveVideoIds[channelId] = videoId
+            }
+        }
+        return subscribedLiveCards(limited, liveVideoIds)
+    }
+
+    /** 复用现有公开频道 /live 解析：expand → parseRef → videoIdFromPage。 */
+    private suspend fun liveVideoIdForChannel(channelId: String, auth: LiveAuth): String? {
+        if (!CHANNEL_ID_RE.matches(channelId)) return null
+        val url = "$ORIGIN/channel/$channelId/live"
+        val finalUrl = try {
+            ExtractHttp.expand(url, pageHeaders("", auth))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            url
+        }
+        val ref = parseRef(finalUrl)
+        if (ref is Ref.Video) return ref.id
+        val body = getText(finalUrl, pageHeaders("", auth))
+        return videoIdFromPage(body)
+    }
+
+    /** 解析 subscriptions API 一页；error 响应返回 null（由调用方降级）。 */
+    internal fun parseSubscriptionPage(root: JsonObject): SubscriptionPage? {
+        if (root.fieldObj("error") != null) return null
+        val items = root.fieldArr("items")
+            ?: return SubscriptionPage(emptyList(), nextSubscriptionPageToken(root))
+        if (items.size() > 100) return null
+        val channels = ArrayList<SubscribedChannel>()
+        for (index in 0 until items.size()) {
+            val snippet = items.objAt(index)?.fieldObj("snippet") ?: continue
+            val resourceId = snippet.fieldObj("resourceId")
+            val channelId = resourceId?.fieldStr("channelId").orEmpty().trim()
+            if (!CHANNEL_ID_RE.matches(channelId)) continue
+            val title = snippet.fieldStr("title").trim().ifEmpty { channelId }
+            channels.add(
+                SubscribedChannel(
+                    channelId = channelId,
+                    title = title,
+                    avatarUrl = thumbnailFrom(snippet.get("thumbnails"))
+                )
+            )
+        }
+        return SubscriptionPage(channels, nextSubscriptionPageToken(root))
+    }
+
+    /** 订阅分页上限（2 页 / 100 个）与去重；顺序按接口返回。 */
+    internal fun collectSubscriptionChannels(pages: List<SubscriptionPage>): List<SubscribedChannel> {
+        val out = LinkedHashMap<String, SubscribedChannel>()
+        for (page in pages.take(SUBSCRIPTION_MAX_PAGES)) {
+            for (channel in page.channels) {
+                if (out.size >= SUBSCRIPTION_MAX_CHANNELS) return out.values.toList()
+                out.putIfAbsent(channel.channelId, channel)
+            }
+        }
+        return out.values.toList()
+    }
+
+    /** 只保留已确认直播的订阅频道；卡片 sourceUrl 走 /live/<videoId>，可被现有解析器识别。 */
+    internal fun subscribedLiveCards(
+        subscribed: List<SubscribedChannel>,
+        liveVideoIds: Map<String, String>
+    ): List<LiveCard> {
+        val out = LinkedHashMap<String, LiveCard>()
+        for (channel in subscribed) {
+            val videoId = liveVideoIds[channel.channelId]?.trim() ?: continue
+            if (!VIDEO_ID_RE.matches(videoId)) continue
+            val title = channel.title.ifBlank { videoId }
+            out.putIfAbsent(
+                videoId,
+                LiveCard(
+                    platform = key,
+                    roomId = videoId,
+                    title = title,
+                    anchor = title,
+                    sourceUrl = "$ORIGIN/live/$videoId",
+                    coverUrl = channel.avatarUrl,
+                    avatarUrl = channel.avatarUrl
+                )
+            )
+        }
+        return out.values.toList()
+    }
+
+    /** 订阅卡片置顶，后面接匿名 /live；按 roomId（videoId）去重。 */
+    internal fun mergeSubscriptionCards(subscribed: List<LiveCard>, base: List<LiveCard>): List<LiveCard> {
+        val out = LinkedHashMap<String, LiveCard>()
+        for (card in subscribed) out.putIfAbsent(card.roomId, card)
+        for (card in base) out.putIfAbsent(card.roomId, card)
+        return out.values.toList()
+    }
+
+    internal fun subscriptionApiUrl(pageToken: String? = null): String {
+        val base = "$DATA_API_SUBSCRIPTIONS?part=snippet&mine=true" +
+            "&maxResults=$SUBSCRIPTION_PAGE_SIZE&order=alphabetical"
+        return if (pageToken.isNullOrBlank()) base else "$base&pageToken=${encodeUrl(pageToken)}"
+    }
+
+    /** 只有 Data API 域名才允许带 Bearer token。 */
+    internal fun tokenHostAllowed(url: String): Boolean {
+        val uri = parseUri(url) ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        val scheme = uri.scheme ?: return false
+        return scheme.equals("https", true) && host == "www.googleapis.com"
+    }
+
+    /** Data API 请求头；非法 token 不生成 Authorization，token 不进 URL。 */
+    internal fun dataApiHeaders(token: String): Map<String, String> {
+        val headers = LinkedHashMap<String, String>()
+        headers["Accept"] = "application/json"
+        headers["User-Agent"] = UA
+        val safe = safeBearerToken(token)
+        if (safe != null) headers["Authorization"] = "Bearer $safe"
+        return headers
+    }
+
+    private fun safeBearerToken(raw: String): String? {
+        val value = raw.trim()
+        if (value.isEmpty() || value.length > 8192) return null
+        if (value.any { it == '\r' || it == '\n' || it.code < 0x20 || it.code > 0x7e }) return null
+        return value
+    }
+
+    /** 缓存 key 用 token 的 SHA-256，避免把 token 本身放进内存 key / 日志。 */
+    internal fun subscriptionCacheKey(token: String): String {
+        val digest = runCatching {
+            MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
+        }.getOrNull() ?: return "len-${token.length}"
+        val builder = StringBuilder(digest.size * 2)
+        for (byte in digest) {
+            val value = byte.toInt() and 0xff
+            builder.append("0123456789abcdef"[value ushr 4])
+            builder.append("0123456789abcdef"[value and 0x0f])
+        }
+        return builder.toString()
+    }
+
+    private fun rememberSubscriptionCache(key: String, entry: SubscriptionCacheEntry) {
+        val now = System.currentTimeMillis()
+        if (subscriptionCaches.size > 12) {
+            for (existingKey in subscriptionCaches.keys.toList()) {
+                val existing = subscriptionCaches[existingKey] ?: continue
+                val ttl = if (existing.failed) SUBSCRIPTION_FAILURE_TTL_MS else SUBSCRIPTION_CACHE_TTL_MS
+                if (now - existing.createdAt > ttl) subscriptionCaches.remove(existingKey)
+            }
+            if (subscriptionCaches.size > 24) subscriptionCaches.clear()
+        }
+        subscriptionCaches[key] = entry
+    }
+
+    private fun nextSubscriptionPageToken(root: JsonObject): String? {
+        val raw = root.fieldStr("nextPageToken").trim()
+        if (raw.isEmpty() || raw.length > 4096) return null
+        if (raw.any { it.isWhitespace() || it.code < 0x20 }) return null
+        return raw
+    }
 
     override suspend fun qualities(room: LiveRoom, auth: LiveAuth): List<LiveQuality> {
         if (!room.isLiving) return emptyList()
@@ -957,7 +1242,7 @@ object YoutubeLivePlatform : LivePlatform {
 
     /* ------------------------------------------------------------ 请求 / 小工具 */
 
-    private fun pageHeaders(videoId: String, auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
+    internal fun pageHeaders(videoId: String, auth: LiveAuth = LiveAuth.NONE): Map<String, String> {
         val cookie = auth.cookieFor(key)
         return mapOf(
             "User-Agent" to UA,
@@ -968,7 +1253,7 @@ object YoutubeLivePlatform : LivePlatform {
         )
     }
 
-    private fun mediaHeaders(videoId: String): Map<String, String> = mapOf(
+    internal fun mediaHeaders(videoId: String): Map<String, String> = mapOf(
         "User-Agent" to UA,
         "Referer" to videoUrl(videoId),
         "Origin" to ORIGIN

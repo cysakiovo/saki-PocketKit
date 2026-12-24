@@ -18,6 +18,11 @@ jobs:
     name: 构建 unsigned release APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # OAuth 公开客户端配置（可选）：仓库 Secrets 未配置时为空，对应登录入口在 APK 中隐藏。
+    env:
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      TWITCH_OAUTH_CLIENT_ID: ${{ secrets.TWITCH_OAUTH_CLIENT_ID }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v4

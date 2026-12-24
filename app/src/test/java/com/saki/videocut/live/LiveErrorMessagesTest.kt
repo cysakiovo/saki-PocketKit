@@ -27,6 +27,7 @@ class LiveErrorMessagesTest {
         assertEquals(R.string.live_error_drm, liveErrorRes(LiveErrorCode.DRM))
         assertEquals(R.string.live_search_error_generic, liveErrorRes(LiveErrorCode.SEARCH_GENERIC))
         assertEquals(R.string.live_search_error_busy, liveErrorRes(LiveErrorCode.SEARCH_BUSY))
+        assertEquals(R.string.live_error_rate_limited, liveErrorRes(LiveErrorCode.RATE_LIMITED))
         assertEquals(R.string.live_search_unsupported, liveErrorRes(LiveErrorCode.SEARCH_UNSUPPORTED))
         assertEquals(R.string.live_plaza_error_load, liveErrorRes(LiveErrorCode.PLAZA_LOAD_FAILED))
         assertEquals(R.string.live_error_network, liveErrorRes(LiveErrorCode.UNKNOWN))

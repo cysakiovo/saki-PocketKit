@@ -57,4 +57,5 @@
     <string name="live_player_fullscreen">Fullscreen</string>
     <string name="live_player_exit_fullscreen">Exit fullscreen</string>
     <string name="live_player_pause">Pause</string>
+    <string name="live_error_rate_limited">Account API is temporarily rate limited; showing public streams and will retry later</string>
 </resources>

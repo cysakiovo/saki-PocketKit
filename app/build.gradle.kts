@@ -20,6 +20,16 @@ val updateHost: String = ((project.findProperty("update.host") as String?) ?: ""
 // 协议：自建 nginx 用 http，对象存储用 https
 val updateScheme: String = ((project.findProperty("update.scheme") as String?) ?: "http").trim().ifEmpty { "http" }
 
+// ---- OAuth 公开客户端配置（YouTube=Google，Twitch） ----
+// 优先 local.properties，其次 CI 环境变量；不进仓库。未配置时对应 OAuth 入口隐藏。
+// 注意：这些值会被打进 APK，无法保密，按公开客户端处理；Google 需 TV/Limited-Input 客户端。
+val googleOAuthClientId: String = secret("googleOAuthClientId", "GOOGLE_OAUTH_CLIENT_ID") ?: ""
+val googleOAuthClientSecret: String = secret("googleOAuthClientSecret", "GOOGLE_OAUTH_CLIENT_SECRET") ?: ""
+val twitchOAuthClientId: String = secret("twitchOAuthClientId", "TWITCH_OAUTH_CLIENT_ID") ?: ""
+
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 /**
  * 生成 network_security_config.xml：
  * base-config 一律禁止明文（cleartextTrafficPermitted="false"），
@@ -95,12 +105,15 @@ android {
         minSdk = 24
         targetSdk = 35
         // 2.0.0：换安装标识，版本号从 1 重新计（旧包名的 21 不再对齐）。
-        versionCode = 11
-        versionName = "2.3.0"
+        versionCode = 12
+        versionName = "2.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "UPDATE_HOST", "\"$updateHost\"")
         buildConfigField("String", "UPDATE_SCHEME", "\"$updateScheme\"")
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", buildConfigString(googleOAuthClientId))
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_SECRET", buildConfigString(googleOAuthClientSecret))
+        buildConfigField("String", "TWITCH_OAUTH_CLIENT_ID", buildConfigString(twitchOAuthClientId))
 
         ndk {
             // 预编译 ncnn 只带了 arm64-v8a

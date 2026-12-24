@@ -26,6 +26,9 @@ import com.saki.videocut.data.selectSortKey
 import com.saki.videocut.data.LocalStore
 import com.saki.videocut.data.SettingsStore
 import com.saki.videocut.data.LiveCredentialStore
+import com.saki.videocut.live.login.DeviceLoginStart
+import com.saki.videocut.live.login.LiveOAuthManager
+import com.saki.videocut.live.login.OAuthLoginResult
 import com.saki.videocut.model.VideoInfo
 import com.saki.videocut.data.MediaStoreSaver
 import com.saki.videocut.media.EditSpec
@@ -142,6 +145,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val filesRefreshSeq = AtomicLong(0)
     private val settingsStore by lazy { SettingsStore(ctx) }
     private val liveCredentialStore by lazy { LiveCredentialStore(ctx) }
+    private val liveOAuthManager by lazy { LiveOAuthManager(ctx) }
+
+    /** OAuth access token（平台 key → token）；只给 LiveModeHost 构造 LiveAuth，绝不放进 UiState。 */
+    val liveOAuthTokens: StateFlow<Map<String, String>>
+        get() = liveOAuthManager.tokens
 
     init {
         // WebView 兜底解析器需要 Application Context（抖音/西瓜/小红书/快手走 WebView 嗅探）
@@ -156,6 +164,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     activeCode = builtinKernel.versionCode
                 )
             )
+        }
+        // OAuth 账号状态只把显示名/重连提示同步到 UiState；token 仍由凭据管理器单独持有。
+        viewModelScope.launch {
+            liveOAuthManager.accounts.collect { accounts ->
+                upd { it.copy(liveOAuthAccounts = accounts) }
+            }
         }
         refreshFiles()
         // 目录扫描、SharedPreferences 读取与 Gson 解析都放到 IO 线程，别拖慢首帧
@@ -369,6 +383,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         liveCredentialStore.removeCookie(platform)
         upd { it.copy(liveCookies = it.liveCookies - platform) }
     }
+
+    /** 账号页「移除登录」：Cookie、OAuth 凭据和 B 站 SESSDATA 一并清除。 */
+    fun removeLiveAccount(platform: String) {
+        if (platform == LiveHttp.PLATFORM_BILIBILI) {
+            setSessdata("")
+        } else {
+            liveCredentialStore.removeCookie(platform)
+            upd { it.copy(liveCookies = it.liveCookies - platform) }
+        }
+        liveOAuthManager.logout(platform)
+        upd { it.copy(liveOAuthAccounts = it.liveOAuthAccounts - platform) }
+    }
+
+    /** 网页登录页/账号页写入仓库后重新读取，让账号状态和直播请求立刻用上新凭据。 */
+    fun reloadLiveCredentials() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val sessdata = settingsStore.sessdata
+            val liveCookies = liveCredentialStore.readAll()
+            upd { it.copy(sessdata = sessdata, liveCookies = liveCookies) }
+        }
+    }
+
+    suspend fun beginLiveOAuth(platform: String): DeviceLoginStart? =
+        liveOAuthManager.beginDeviceLogin(platform)
+
+    suspend fun pollLiveOAuth(platform: String): OAuthLoginResult =
+        liveOAuthManager.pollDeviceLogin(platform)
+
+    fun cancelLiveOAuth(platform: String) {
+        liveOAuthManager.cancelDeviceLogin(platform)
+    }
+
     fun clearMessage() = upd { it.copy(message = null) }
 
     /** 手动指定解析平台（Platform.id），传空串恢复自动识别 */
@@ -2231,6 +2277,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         pendingCode = host.pendingVersionCode,
         warning = host.warning?.let { context.getString(R.string.settings_kernel_warning_fallback) }
     )
+
+    override fun onCleared() {
+        liveOAuthManager.close()
+        super.onCleared()
+    }
 
 }
 

@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,8 +70,14 @@ fun LiveModeHost(env: ModeEnv) {
 
     var playing by remember { mutableStateOf<LiveSession?>(null) }
     var playingIndex by remember { mutableIntStateOf(0) }
-    // 直播取流只把既有 SESSDATA 交给 B 站解析器（平台实现内部再限定域名 / https）；其它平台不用。
-    val liveAuth = LiveAuth(sessdata = env.state.sessdata, cookies = env.state.liveCookies)
+    // 凭据只按平台交给内核：SESSDATA 只给 B 站、Cookie 只给对应平台、OAuth token 只给对应平台。
+    // access token 由 OAuth 管理器单独持有，不放进 UiState；这里 collected 后构造 LiveAuth。
+    val liveOAuthTokens by env.vm.liveOAuthTokens.collectAsState()
+    val liveAuth = LiveAuth(
+        sessdata = env.state.sessdata,
+        cookies = env.state.liveCookies,
+        tokens = liveOAuthTokens
+    )
     // C-egg: EggScene.LIVE_MODE_ENTER —— 进入直播模式时的一次性提示，4 秒后自动消失
     var eggEnterHint by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {

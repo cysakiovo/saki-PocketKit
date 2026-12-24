@@ -129,6 +129,8 @@ private fun LivePlazaContent(
     var platformMenuOpen by remember { mutableStateOf(false) }
     var sourceManageOpen by remember { mutableStateOf(false) }
     var cards by remember { mutableStateOf<List<LiveCard>>(emptyList()) }
+    // OAuth 订阅/关注直播降级时的非阻断提示（只对成功返回第一页的结果生效）。
+    var noteRes by remember { mutableStateOf<Int?>(null) }
     var nextPage by remember { mutableIntStateOf(2) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -177,6 +179,7 @@ private fun LivePlazaContent(
     // 首屏 / 换平台 / 重试：都回到第一页
     LaunchedEffect(platformKey, refreshToken, auth) {
         cards = emptyList()
+        noteRes = null
         nextPage = 2
         failed = false
         endReached = false
@@ -186,13 +189,14 @@ private fun LivePlazaContent(
             return@LaunchedEffect
         }
         loading = true
-        val result = fetchPage(platformKey, 1, auth)
+        val result = fetchPageFull(platformKey, 1, auth)
         loading = false
         result.fold(
-            onSuccess = { list ->
-                cards = list
+            onSuccess = { page ->
+                cards = page.cards
+                noteRes = page.noteCode?.let { liveErrorRes(it) }
                 nextPage = 2
-                endReached = list.isEmpty()
+                endReached = page.cards.isEmpty()
             },
             onFailure = { failed = true }
         )
@@ -431,6 +435,19 @@ private fun LivePlazaContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    val note = noteRes
+                    if (note != null) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     items(items = cards, key = { it.roomId + "@" + it.platform }) { card ->
                         LivePlazaCard(card = card, onClick = { open(card) })
                     }
@@ -1063,6 +1080,18 @@ private suspend fun fetchPage(
     auth: LiveAuth
 ): Result<List<LiveCard>> = try {
     Result.success(LiveCatalog.load(platform, page, auth))
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Result.failure(e)
+}
+
+private suspend fun fetchPageFull(
+    platform: String,
+    page: Int,
+    auth: LiveAuth
+): Result<com.saki.videocut.live.LivePage> = try {
+    Result.success(LiveCatalog.loadPage(platform, page, auth))
 } catch (e: CancellationException) {
     throw e
 } catch (e: Throwable) {

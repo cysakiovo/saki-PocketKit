@@ -189,12 +189,20 @@ data class ErrorInfo(
     val steps: List<String> = emptyList()
 )
 
+/** 账号页展示用的 OAuth 状态（只含显示名/是否需要重连，绝不含 token）。 */
+data class LiveOAuthAccount(
+    val displayName: String = "",
+    val needsReconnect: Boolean = false
+)
+
 data class UiState(
     val screen: Screen = Screen.Home,
     val input: String = "",
     val sessdata: String = "",
     /** 各直播平台的 Cookie 登录态（平台 key → Cookie 请求头原文）；B 站仍用 sessdata */
     val liveCookies: Map<String, String> = emptyMap(),
+    /** 各直播平台的 OAuth 账号状态（只用于账号页展示；token 由凭据管理器单独持有） */
+    val liveOAuthAccounts: Map<String, LiveOAuthAccount> = emptyMap(),
     val info: VideoInfo? = null,
     val pageIndex: Int = 0,
     val play: PlayResult? = null,
