@@ -31,8 +31,11 @@ import kotlinx.coroutines.CancellationException
  *   [ImageTextError.NOT_IMAGE_TEXT]。
  *
  * `t.cn` 短链先用 [ExtractHttp.expand] 展开（必要时从 passport 访客页的 `url` 参数还原），
- * 展开后不是微博内容就抛普通异常；`weibo.com/tv/show`、`video.weibo.com/show?fid=` 是视频页，
+ * 展开后不是微博内容或不是正文页就抛 NOT_IMAGE_TEXT；`weibo.com/tv/show`、`video.weibo.com/show?fid=` 是视频页，
  * 直接抛 NOT_IMAGE_TEXT 交回视频解析。仅使用公开接口，不绕过登录/验证码。
+ * 限制：只取当前微博自身的 `pics` / `pic_infos`，不展开 `retweeted_status` 的图片；
+ * 纯文字、纯视频和只有转发的微博都会抛 NOT_IMAGE_TEXT；只用 m.weibo.cn 接口，未接 PC
+ * ajax / 访客 Cookie 兜底。
  */
 object WeiboImageTextExtractor : ImageTextExtractor {
 

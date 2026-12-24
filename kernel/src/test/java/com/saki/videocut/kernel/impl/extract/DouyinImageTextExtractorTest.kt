@@ -70,6 +70,7 @@ class DouyinImageTextExtractorTest {
         assertFalse(DouyinImageTextExtractor.matches("https://www.douyin.com/"))
         assertFalse(DouyinImageTextExtractor.matches("https://example.invalid/note/$id"))
         assertFalse(DouyinImageTextExtractor.matches("https://notdouyin.com/video/7300000000000000001"))
+        assertFalse(DouyinImageTextExtractor.matches("https://v.douyin.com/"))
         assertFalse(DouyinImageTextExtractor.matches("没有链接的普通文字"))
     }
 
@@ -155,6 +156,16 @@ class DouyinImageTextExtractorTest {
         }
         val post = DouyinImageTextExtractor.parseItem(item, id)
         assertEquals(1, post.images.size)
+    }
+
+    @Test
+    fun unusableImagesWithVideoFallsBackToVideo() {
+        val item = baseItem().withImages(image("ftp://example.invalid/bad.jpg")).apply {
+            add("video", JsonObject().apply { addProperty("duration", 1000) })
+        }
+        val error = runCatching { DouyinImageTextExtractor.parseItem(item, id) }.exceptionOrNull()
+        assertTrue(error is ExtractException)
+        assertEquals(ImageTextError.NOT_IMAGE_TEXT, (error as ExtractException).code)
     }
 
     @Test

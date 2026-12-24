@@ -38,7 +38,7 @@ import okhttp3.Request
  * 取 `url_list[0]` 原图（带签名），没有时才退 `download_url_list`。视频作品只有 `video`
  * 而没有 `images`，此时抛 [ImageTextError.NOT_IMAGE_TEXT] 交回视频解析；图文作品同时带
  * `video` 对象时仍按图文返回。仅使用公开分享页，不需要登录；分享页被风控拦截时抛普通
- * [ExtractException]。
+ * [ExtractException]。限制：仅使用公开分享页，不处理登录/私密/付费作品；分享页风控时无法取数。
  */
 object DouyinImageTextExtractor : ImageTextExtractor {
 
@@ -53,7 +53,7 @@ object DouyinImageTextExtractor : ImageTextExtractor {
 
     private val URL_RE = Regex("""https?://[^\s"'<>]+""")
     private val BARE_RE = Regex(
-        """(?<![\w./])(?:v\.douyin\.com|m\.douyin\.com|www\.douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s"'<>]*"""
+        """(?<![\w./])(?:v\.douyin\.com|m\.douyin\.com|(?:www\.)?douyin\.com|(?:www\.)?iesdouyin\.com)/[^\s"'<>]*"""
     )
     private val PATH_ID_RE = Regex("""/(?:video|note|light|slides)/(\d{15,25})""")
     private val QUERY_ID_RE = Regex("""[?&](?:modal_id|aweme_id|item_ids)=(\d{15,25})""")
@@ -231,6 +231,9 @@ object DouyinImageTextExtractor : ImageTextExtractor {
         if (imagesArray != null && imagesArray.size() > 0) {
             val images = parseImages(item)
             if (images.isEmpty()) {
+                if (item.obj("video") != null) {
+                    throw ExtractException("这是抖音视频作品，不是图文", ImageTextError.NOT_IMAGE_TEXT)
+                }
                 throw ExtractException("抖音图文作品没有返回可用的图片地址，请稍后重试")
             }
             val desc = cleanCaption(item.str("desc").orEmpty())
@@ -347,7 +350,11 @@ object DouyinImageTextExtractor : ImageTextExtractor {
     private fun isDouyin(url: String): Boolean =
         ExtractHttp.hostMatches(url, "douyin.com", "iesdouyin.com")
 
-    private fun isShortLink(url: String): Boolean = ExtractHttp.hostOf(url) == "v.douyin.com"
+    private fun isShortLink(url: String): Boolean {
+        if (ExtractHttp.hostOf(url) != "v.douyin.com") return false
+        val path = runCatching { URI(url).path.orEmpty() }.getOrDefault("")
+        return path.trim('/').isNotEmpty()
+    }
 
     private fun idOf(url: String): String? {
         PATH_ID_RE.find(url)?.groupValues?.getOrNull(1)?.let { return it }

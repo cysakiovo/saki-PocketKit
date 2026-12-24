@@ -35,6 +35,7 @@ import okhttp3.Request
  * `list` 是相对路径（或完整 URL），`cdn` / `cdnList[].cdn` 是图片域名前缀；
  * 优先选择 `.webp` 变体。视频作品只有 `photoUrl` / `mainMvUrls` / `manifest` 而没有 atlas，
  * 此时抛 [ImageTextError.NOT_IMAGE_TEXT] 交回视频解析。仅使用公开页面/接口，不需要登录。
+ * 限制：作品页被风控时依赖 GraphQL 兜底；只有视频字段、没有 atlas 的作品一律按视频处理。
  */
 object KuaishouImageTextExtractor : ImageTextExtractor {
 
@@ -217,8 +218,9 @@ object KuaishouImageTextExtractor : ImageTextExtractor {
             val root = runCatching { JsonParser.parseString(jsonText).asJsonObject }.getOrNull() ?: continue
             val store = root.ksObj("defaultClient") ?: root
             val entity = store.photoEntity(photoId)
-            val photo = entity?.takeIf { pickAtlas(it) != null } ?: findAtlasPhoto(store, 0) ?: entity ?: continue
-            val author = store.authorEntity() ?: photo.obj("author")
+            val preferred = entity?.takeIf { pickAtlas(it) != null } ?: findAtlasPhoto(store, 0)
+            val photo: JsonObject = preferred ?: entity ?: continue
+            val author = store.authorEntity() ?: photo.ksObj("author")
             return buildKsPost(photo, author, photoId)
         }
         return null
