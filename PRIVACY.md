@@ -64,5 +64,5 @@ AndroidX Media3、OkHttp、Gson、kotlinx.coroutines、Jetpack Compose、android
 
 ## 10. 联系方式
 
-QQ 群 1139161107（进群验证请完整填写应用名称：saki-VideoCut，注意区分大小写）。
+QQ 群 1139161107（进群验证请完整填写应用名称：saki-PocketKit，注意区分大小写）。
 也可以在仓库提 Issue：https://github.com/cysakiovo/saki-PocketKit/issues
