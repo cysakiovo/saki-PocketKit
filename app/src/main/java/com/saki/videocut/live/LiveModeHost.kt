@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.saki.videocut.R
 import com.saki.videocut.egg.EggLines
 import com.saki.videocut.egg.EggScene
+import com.saki.videocut.live.login.LiveOAuthConfig
 import com.saki.videocut.live.player.LivePlayerScreen
 import com.saki.videocut.mode.ModeEnv
 import kotlinx.coroutines.CancellationException
@@ -73,10 +74,18 @@ fun LiveModeHost(env: ModeEnv) {
     // 凭据只按平台交给内核：SESSDATA 只给 B 站、Cookie 只给对应平台、OAuth token 只给对应平台。
     // access token 由 OAuth 管理器单独持有，不放进 UiState；这里 collected 后构造 LiveAuth。
     val liveOAuthTokens by env.vm.liveOAuthTokens.collectAsState()
+    // Twitch Helix 需要 App 的 Client-Id（公开值）；未配置 OAuth 时不传，OAuth 入口也不显示。
+    val oauthClientIds = remember {
+        buildMap {
+            val twitch = LiveOAuthConfig.twitchClientId
+            if (twitch.isNotBlank()) put(LiveHttp.PLATFORM_TWITCH, twitch)
+        }
+    }
     val liveAuth = LiveAuth(
         sessdata = env.state.sessdata,
         cookies = env.state.liveCookies,
-        tokens = liveOAuthTokens
+        tokens = liveOAuthTokens,
+        clientIds = oauthClientIds
     )
     // C-egg: EggScene.LIVE_MODE_ENTER —— 进入直播模式时的一次性提示，4 秒后自动消失
     var eggEnterHint by remember { mutableStateOf(true) }

@@ -21,14 +21,14 @@ One app with four tools: **VideoCut (video)**, **FileGet (files)**, **Livehub (l
 | --- | --- | --- |
 | VideoCut | Home / Local / History | Link parsing, online preview, complete MP4 download, subtitles, editing, frame interpolation, enhancement |
 | FileGet | Extract / Downloads / History | Extract direct links, queued downloads, pause/resume/retry, resumable transfer, download history |
-| Livehub | Discover / Favorites / History | Parse Bilibili / Huya / Douyu rooms and m3u8 or flv direct links and play them |
+| Livehub | Discover / Favorites / History | 34 live sources with recommendations / search / areas; official web login, Cookie and OAuth accounts; M3U import and m3u8 / flv playback |
 | PicLab | Gallery / Edit / Batch | Crop, rotate, flip, resize, convert, clear EXIF, batch processing |
 
 See the [user guide (Chinese)](docs/user-guide.md) for details, boundaries, and unsupported cases.
 
 ## Current release and signing migration (read first)
 
-The current release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current source version is **2.4.0** (versionCode 12; the login expansion is experimental and not yet device-verified, so it is not released). The latest published release is **2.3.0** (versionCode 11); 2.1.3 was the transition release for the signing migration. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 - Releases up to 2.1.2 were signed with a publicly known debug test key. **Do not trust that legacy signing identity**; do not install old builds or modified packages from group chats, file-sharing sites, or third-party mirrors.
 - Starting with 2.1.3, in-app updates verify an offline-signed update manifest and recognise the new release certificate. 2.1.3 itself is still signed by the legacy key so that it can overwrite 2.1.2.
@@ -45,7 +45,7 @@ The current release is **2.3.0** (versionCode 11); 2.1.3 was the transition rele
 ## Support scope
 
 - Video mode: 20 dedicated parser implementations: **14 verified mainland-China platforms** plus **6 experimental overseas platforms** (YouTube, X, TikTok, Instagram, Facebook, Vimeo; all require your own proxy).
-- Live mode: 34 live sources (32 in-app + 2 browser-only), with recommendations, search, areas, account sign-in, M3U import and direct streams; newly added platforms remain experimental.
+- Live mode: 34 live sources (32 in-app + 2 browser-only), with recommendations, search, areas, M3U import and direct streams. The Accounts page offers official web login for Bilibili / Douyu / Huya / Douyin / Kuaishou / YY (Bilibili keeps native QR), Google OAuth for YouTube and Twitch OAuth for Twitch when the maintainer configures OAuth clients, and pasted Cookies as fallback. See [Live account login (Chinese)](docs/live-login.md) for capabilities, configuration and limits; newly added platforms remain experimental.
 - YouTube's `n` parameter and PO token are not implemented; overseas parsers have not been verified on real-device networks. Do not treat experimental parsers as verified features.
 - See the [support matrix (Chinese)](docs/support-matrix.md) and [FAQ (Chinese)](docs/faq.md).
 

@@ -66,8 +66,10 @@ import kotlin.coroutines.resumeWithException
  * - OAuth：auth.tokenFor("twitch") 存在时，GraphQL 请求带 Authorization: OAuth <token>；
  *   没有 token 时沿用 cookies["twitch"] 里的 auth-token。token/Cookie 只发 gql.twitch.tv，
  *   usher 与媒体请求头不带它们。
- * - Helix 关注直播暂未接入：kernel 里只有公开 Web GQL 的 Client-ID（不是 Helix App Client-Id），
- *   需要 App 侧注入 Twitch Helix Client-Id 的后续接口；本实现不把 Web Client-ID 冒充 Helix 凭据。
+ * - 关注直播：OAuth token + App 注入的公开 Helix Client-Id 可用时，调用 Helix /users 与
+ *   /streams/followed 取关注频道正在直播的列表，置顶合并进推荐第一页；Helix 失败/无权限时
+ *   退回 GQL 推荐并把 LivePage.noteCode 标为 RATE_LIMITED。token 只发 api.twitch.tv / gql.twitch.tv，
+ *   不进入 usher 或媒体请求头。
  * - 只读接口；不绕过订阅/付费/DRM，不破解；OAuth 只代表用户本人已有的访问权限。
  */
 object TwitchLivePlatform : LivePlatform {
@@ -84,6 +86,8 @@ object TwitchLivePlatform : LivePlatform {
 
     private const val ORIGIN = "https://www.twitch.tv"
     private const val GQL = "https://gql.twitch.tv/gql"
+    private const val HELIX_USERS = "https://api.twitch.tv/helix/users"
+    private const val HELIX_FOLLOWED = "https://api.twitch.tv/helix/streams/followed"
     private const val USHER = "https://usher.ttvnw.net/api/channel/hls/"
     private const val CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
     private const val UA =
@@ -104,6 +108,7 @@ object TwitchLivePlatform : LivePlatform {
 
     private val PLAY_SESSION_IDS = listOf("bdd22331a986c7f1073628f2fc5b19da", "064bc3ff1722b6f53b0b5b8c01e46ca5")
     private val LOGIN_RE = Regex("^[a-z0-9_]{1,25}$")
+    private val HELIX_USER_ID_RE = Regex("^[0-9]{1,20}$")
     private val RESOLUTION_RE = Regex("^(\\d+)x(\\d+)$")
     private val PLAYLIST_ATTRIBUTE_RE = Regex("""([A-Z0-9-]+)=("[^"]*"|[^,]*)""")
     private val RESERVED_LOGINS = setOf(
@@ -170,8 +175,90 @@ object TwitchLivePlatform : LivePlatform {
         return all.filter { it.quality == quality.label || it.quality == quality.id }
     }
 
-    override suspend fun recommend(page: Int, auth: LiveAuth): LivePage =
-        directory("just-chatting", page.coerceAtLeast(1), auth)
+    override suspend fun recommend(page: Int, auth: LiveAuth): LivePage {
+        val safePage = page.coerceAtLeast(1)
+        val base = directory("just-chatting", safePage, auth)
+        if (safePage != 1) return base
+        // 只有 OAuth token 与 App 注入的公开 Helix Client-Id 都在时才查关注直播。
+        val token = auth.tokenFor(key) ?: return base
+        val clientId = auth.clientIdFor(key) ?: return base
+        val followed = try {
+            fetchFollowedLiveCards(token, clientId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } ?: return base.copy(noteCode = LiveErrorCode.RATE_LIMITED)
+        if (followed.isEmpty()) return base
+        return base.copy(cards = mergeFollowedCards(followed, base.cards))
+    }
+
+    /**
+     * Helix 关注直播：先用 /users 取当前用户 id，再取 /streams/followed（最多 20 条）。
+     * 返回 null 表示失败/无权限（调用方退回推荐）；空列表表示暂无关注直播。
+     * token 只放 Authorization: Bearer，Client-Id 是 App 注入的公开值；不进 URL。
+     */
+    private suspend fun fetchFollowedLiveCards(token: String, clientId: String): List<LiveCard>? {
+        val headers = helixHeaders(token, clientId)
+        val userRoot = ExtractHttp.getJson(HELIX_USERS, headers)
+        val userData = userRoot.fieldArr("data") ?: return null
+        val userId = userData.objAt(0)?.fieldStr("id")?.trim().orEmpty()
+        if (!HELIX_USER_ID_RE.matches(userId)) return null
+        val followedRoot = ExtractHttp.getJson("$HELIX_FOLLOWED?user_id=$userId&first=20", headers)
+        return parseFollowedLiveCards(followedRoot)
+    }
+
+    /** Helix 请求头：OAuth token + 公开 Client-Id；只用于 api.twitch.tv，不用于 GQL/usher/媒体。 */
+    internal fun helixHeaders(token: String, clientId: String): Map<String, String> = mapOf(
+        "Client-Id" to clientId,
+        "Authorization" to "Bearer $token",
+        "Accept" to "application/json",
+        "User-Agent" to UA
+    )
+
+    /** 解析 /helix/streams/followed；没有 data 字段视为失败（null），data 为空表示暂无直播。 */
+    internal fun parseFollowedLiveCards(root: JsonObject): List<LiveCard>? {
+        val data = root.fieldArr("data") ?: return null
+        val out = LinkedHashMap<String, LiveCard>()
+        for (i in 0 until data.size()) {
+            val node = data.objAt(i) ?: continue
+            val login = node.fieldStr("user_login").trim().lowercase()
+            if (!LOGIN_RE.matches(login) || login in RESERVED_LOGINS) continue
+            val anchor = node.fieldStr("user_name").trim().ifBlank { login }
+            val title = node.fieldStr("title").trim().ifBlank { anchor }
+            val thumb = node.fieldStr("thumbnail_url")
+                .replace("{width}", "440")
+                .replace("{height}", "248")
+            val game = node.fieldStr("game_name").trim()
+            out.putIfAbsent(
+                login,
+                LiveCard(
+                    platform = key,
+                    roomId = login,
+                    title = title,
+                    anchor = anchor,
+                    sourceUrl = roomUrl(login),
+                    coverUrl = secureUrl(thumb),
+                    avatarUrl = null,
+                    area = game.takeIf { it.isNotEmpty() },
+                    online = node.fieldLong("viewer_count")
+                )
+            )
+        }
+        return out.values.toList()
+    }
+
+    /** 关注直播置顶，后面接 GQL 推荐；按 roomId 去重，保持各自原有顺序。 */
+    internal fun mergeFollowedCards(followed: List<LiveCard>, base: List<LiveCard>): List<LiveCard> {
+        val seen = HashSet<String>()
+        val out = ArrayList<LiveCard>(followed.size + base.size)
+        for (card in followed + base) {
+            val id = card.roomId.trim().lowercase()
+            if (id.isEmpty() || !seen.add(id)) continue
+            out.add(card)
+        }
+        return out
+    }
 
     override suspend fun areas(auth: LiveAuth): List<LiveAreaGroup> {
         val root = gql(

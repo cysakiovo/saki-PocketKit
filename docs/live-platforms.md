@@ -1,6 +1,6 @@
 # 直播平台支持状态表
 
-> 最后更新：2026-12-24（新增 YouTube 推荐/搜索、账号 Cookie 登录态与默认源收紧；待统一真机验收）
+> 最后更新：2026-12-24（2.4.0：国内官方网页登录、YouTube Google OAuth、Twitch OAuth；待统一真机验收）
 >
 > 口径：**实验性（待真机验证）** = 源码已接入并在 CI 编译/单测通过，但尚未在真机实测出画面和声音；**不可用（跳浏览器）** = 站内不解析，点击平台入口用系统浏览器打开。
 > 「已联网验证」只指接口/签名在开发机上用 curl 或等价 Python 逻辑核对过，不等于真机验收；真机验收前任何 A 档平台都不得写成「可用」。
@@ -60,7 +60,7 @@
 - 切换菜单默认只列 12 个「可发现」平台：B 站、斗鱼、虎牙、抖音、快手、YY、网易 CC、Twitch、SOOP、YouTube、Kick、CHZZK（要求站内可播且同时具备 `RECOMMEND` + `SEARCH`）。AcFun（无搜索）、TikTok / 小红书（只有 PLAY）以及其它平台**源码保留**，只是不默认显示；在「管理直播源」里启用或打开「显示全部平台」即可选到。B 档（Bigo、niconico）仍默认隐藏，由「显示不可播放源」开关控制。
 - 只有 PLAY 能力的平台（TikTok、小红书）不显示搜索框、分区按钮或推荐列表：选到它时显示「该平台不提供站内列表，请用粘贴链接打开直播间」，用顶部「粘贴链接」粘贴房间链接播放。YouTube 已补齐推荐 / 搜索，不再属于这一类。
 - 搜索 / 分区入口只在 kernel 实现声明了对应能力时显示；不支持的平台不会出现空入口或「加载失败」。
-- 账号页可为 B 站、斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch、YouTube 添加登录态（B 站走 SESSDATA / 扫码，其余粘贴 Cookie）；直播广场的推荐与搜索按当前账号凭据发起请求，支持个性化的平台会返回账号相关结果。
+- 账号页可为 B 站、斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch、YouTube 添加登录态：B 站支持原生扫码、官方网页登录（密码/验证码）与 SESSDATA；国内其它五家支持官方网页登录（页面内扫码/验证码/密码）或粘贴 Cookie；YouTube 支持 Google OAuth（配置后显示）或粘贴 Cookie；Twitch 支持 Twitch OAuth（配置后显示）或粘贴 Cookie；SOOP 仍只支持粘贴 Cookie。网页登录与 OAuth 的细节、配置和边界见 [live-login.md](live-login.md)。
 - 海外平台在中国大陆通常需要代理；本机 DNS 不可达或被地区限制时，界面应按网络/地区错误提示，而不是「解析失败」。
 - 所有 A 档平台在被真机实测前保持「实验性（待真机验证）」；真机确认播不出的平台降为 B 档（保留浏览器入口并写明原因）。
 
@@ -76,9 +76,13 @@
 - 新增平台交付时同步更新本表：阶段、能力、状态、验证记录、测试入口或测试房间链接。
 - 参考实现 `liuchuancong/pure_live` 为 AGPL-3.0；移植文件保留 `SPDX-License-Identifier: AGPL-3.0-only` 与来源 commit，登记见 [BORROWED.md](BORROWED.md)、[THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) 与 [licenses/AGPL-3.0.txt](../licenses/AGPL-3.0.txt)。
 
-## 六、账号登录态与推荐/搜索（2026-12-24）
+## 六、账号登录态与推荐/搜索（2026-12-24，2.4.0 更新）
 
-- B 站：沿用 SESSDATA（扫码登录或手动录入，Android Keystore 加密）；登录后推荐优先取 `get_user_recommend`，为空再退回公开列表 / 推荐位接口；直播播放取流继续带 SESSDATA，只发 B 站域名。
-- 其它平台：账号页粘贴浏览器 Cookie，整表用 Android Keystore 加密后只存本机；平台实现通过 `LiveAuth.cookieFor(platform)` 读取，并通过 `headersFor` 只注入自己的推荐 / 搜索请求。Cookie 不回显、不写日志、不进入媒体地址请求头。
-- 已接 Cookie 的平台：斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch（`auth-token` 还会转成 `Authorization: OAuth`）、YouTube（页头与 `youtubei` 请求；实验功能）。
-- 个性化边界：能否真正返回账号相关结果取决于各平台后端；本次只保证「请求携带当前账号凭据」并优先走平台的用户推荐接口（如 B 站），未对每个平台验证登录态返回差异。YouTube 的推荐来自 `/live` 页而非首页算法信息流，登录态效果未实测。
+- **国内官方网页登录**：B 站、斗鱼、虎牙、抖音、快手、YY 可在账号页打开平台官方登录页（应用内 WebView，独立不导出 Activity）。扫码 / 验证码 / 账号密码由官方页面处理；应用不注入 JS、不读 DOM、不保存密码或验证码，只提取平台域名下白名单内的登录 Cookie（B 站只取 SESSDATA），加密保存到本机。页面被平台拦截时保留「粘贴 Cookie」兜底；第三方登录（QQ/微信等）不在白名单内。
+- **B 站**：保留现有原生扫码与手动 SESSDATA；官方网页登录作为密码 / 短信验证码入口。登录后推荐优先取 `get_user_recommend`；直播取流继续带 SESSDATA，只发 B 站域名。
+- **其它平台 Cookie**：账号页粘贴浏览器 Cookie，整表用 Android Keystore 加密后只存本机；平台实现通过 `LiveAuth.cookieFor(platform)` 读取，并通过 `headersFor` 只注入自己的推荐 / 搜索请求。Cookie 不回显、不写日志、不进入媒体地址请求头。已接 Cookie：斗鱼、虎牙、抖音、快手、YY、SOOP、Twitch、YouTube。
+- **YouTube Google OAuth**：配置后显示「Google 登录」，使用 Google 设备授权流程（scope `youtube.readonly`）；登录后调 Data API 取订阅（最多 2 页/100 个），用公开频道 `/live` 页检测其中正在直播的前 20 个频道，置顶合并进推荐第一页；失败/配额不足退回原 `/live` 并显示非阻断提示。Google token 不进站内 Cookie、不用于 youtubei，也不能解锁年龄/会员/DRM。
+- **Twitch OAuth**：配置后显示「Twitch 登录」，使用 Twitch 设备授权流程（scope `user:read:follows`）；token 注入 GraphQL 的 `Authorization: OAuth`，并通过 Helix `/streams/followed` 取关注直播置顶合并进推荐第一页（需 App 注入公开 Helix Client-Id）；失败退回 GQL 推荐并提示。token 不进 usher / 媒体头；刷新 token 一次性使用，刷新后先落盘再发布。
+- **Token 管理**：OAuth 凭据与 Cookie 分开加密保存（Keystore）；access token 只经单独 StateFlow 交给 `LiveModeHost`，不进入 `UiState`、保存状态或日志；`LiveAuth.toString()` 脱敏。启动后按过期时间串行刷新；移除登录时尽力撤销授权并清除本地凭据。
+- **API 4**：`LiveAuth` 增加 `tokens` / `clientIds`；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`；`KernelApi.API_VERSION=4`、内置 kernel 1.1.0（apiVersion 4）。旧 API 3 内核被拒绝并回退内置内核。
+- **个性化边界**：能否真正返回账号相关结果取决于各平台后端；网页登录只保证请求带上 Cookie，OAuth 只保证 token 发到明确声明的 API。Google 配额由所有用户共享；YouTube 的 Google 登录效果是「订阅直播」，不替换 `/live` 的 Cookie 个性化，也不承诺与网页端完全一致。

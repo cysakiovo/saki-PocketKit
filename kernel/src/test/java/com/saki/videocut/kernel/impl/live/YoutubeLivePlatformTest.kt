@@ -258,7 +258,7 @@ class YoutubeLivePlatformTest {
             channels,
             mapOf(
                 "UCAAAAAAAAAAAAAAAAAAAAAA" to "AAAAAAAAAAA",
-                "UCBBBBBBBBBBBBBBBBBBBBBB" to "not-a-video",
+                "UCBBBBBBBBBBBBBBBBBBBBBB" to "bad",
                 "UCCCCCCCCCCCCCCCCCCCCCCC" to "CCCCCCCCCCC"
             )
         )

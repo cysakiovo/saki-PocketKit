@@ -68,6 +68,32 @@ class LiveModelsTest {
     }
 
     @Test
+    fun publicClientIdsAreScopedAndSanitized() {
+        val auth = LiveAuth(
+            clientIds = mapOf(
+                "twitch" to "  public-client-id  ",
+                "youtube" to "bad\r\nX-Evil: 1",
+                "kick" to "has space",
+                "soop" to "A".repeat(257)
+            )
+        )
+        assertEquals("public-client-id", auth.clientIdFor("twitch"))
+        assertNull(auth.clientIdFor("youtube"))
+        assertNull(auth.clientIdFor("kick"))
+        assertNull(auth.clientIdFor("soop"))
+        assertNull(auth.clientIdFor("missing"))
+        assertNull(LiveAuth.NONE.clientIdFor("twitch"))
+        assertEquals(
+            "A".repeat(256),
+            LiveAuth(clientIds = mapOf("twitch" to "A".repeat(256))).clientIdFor("twitch")
+        )
+        // toString 只显示平台 key，不把值带出来；client id 虽非机密，也统一不打印。
+        val text = auth.toString()
+        assertTrue(text.contains("clientIds=[kick,soop,twitch,youtube]"))
+        assertFalse(text.contains("public-client-id"))
+    }
+
+    @Test
     fun liveAuthToStringNeverLeaksCredentials() {
         val auth = LiveAuth(
             sessdata = "SESSDATA-secret-value",

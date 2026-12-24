@@ -15,7 +15,9 @@ enum class LiveCapability {
  * - [sessdata]：B 站 SESSDATA（扫码登录 / 手动录入），只交给 BiliHttp 的 host 白名单拦截器；
  * - [cookies]：其它平台的 Cookie 请求头原文，按平台 key 存放，由各平台实现只发往自己的域名；
  * - [tokens]：OAuth access token，按平台 key 存放；只有平台明确声明的 API / 请求才可使用，
- *   不允许当作站内 Cookie 或塞进媒体地址请求头。
+ *   不允许当作站内 Cookie 或塞进媒体地址请求头；
+ * - [clientIds]：平台公开的 OAuth App Client ID（非机密），例如 Twitch Helix 的 Client-Id；
+ *   只在平台明确声明的 API 请求头使用，不进入媒体请求。
  *
  * 三类凭据都只存本机，不打印、不写日志；[toString] 也已脱敏。平台实现必须在发出前避免换行注入，
  * 且不得把某个平台的凭据发到别的域名。
@@ -23,7 +25,8 @@ enum class LiveCapability {
 data class LiveAuth(
     val sessdata: String? = null,
     val cookies: Map<String, String> = emptyMap(),
-    val tokens: Map<String, String> = emptyMap()
+    val tokens: Map<String, String> = emptyMap(),
+    val clientIds: Map<String, String> = emptyMap()
 ) {
     val sessdataOrNull: String? get() = sessdata?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -46,6 +49,16 @@ data class LiveAuth(
         return raw
     }
 
+    /**
+     * 某平台的公开 OAuth Client ID（非机密）；只允许单行可见 ASCII，避免拼进请求头时注入。
+     */
+    fun clientIdFor(platform: String): String? {
+        val raw = clientIds[platform]?.trim() ?: return null
+        if (raw.isEmpty() || raw.length > 256) return null
+        if (raw.any { it.code < 0x21 || it.code > 0x7e }) return null
+        return raw
+    }
+
     /** 把该平台的 Cookie 合并进请求头；已有 Cookie 时以调用方为准，不覆盖。 */
     fun headersFor(platform: String, headers: Map<String, String>): Map<String, String> {
         val cookie = cookieFor(platform) ?: return headers
@@ -57,8 +70,9 @@ data class LiveAuth(
     override fun toString(): String {
         val cookieKeys = cookies.keys.sorted().joinToString(",")
         val tokenKeys = tokens.keys.sorted().joinToString(",")
+        val clientKeys = clientIds.keys.sorted().joinToString(",")
         return "LiveAuth(sessdata=${if (sessdataOrNull == null) "null" else "<redacted>"}, " +
-            "cookies=[$cookieKeys], tokens=[$tokenKeys])"
+            "cookies=[$cookieKeys], tokens=[$tokenKeys], clientIds=[$clientKeys])"
     }
 
     companion object {

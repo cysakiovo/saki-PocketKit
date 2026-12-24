@@ -2,6 +2,33 @@
 
 本文件记录 saki-PocketKit（原 VideoCut / saki-VideoCut）的全部版本变更。README 只保留最近一版，完整历史以本文件为准。
 
+## 2.4.0（未发布，待真机验收）
+
+版本号 2.4.0 / versionCode 12。直播账号登录扩展：国内平台官方网页登录、YouTube Google OAuth、Twitch OAuth；内核升到 API 4。
+
+### 账号登录
+
+- 账号页新增**官方网页登录**：B 站（密码 / 短信验证码，保留原生扫码）、斗鱼、虎牙、抖音、快手、YY。在应用内独立 WebView 打开平台官方登录页，扫码 / 验证码 / 密码由官方页面完成；应用不注入脚本、不读取 DOM、不保存密码或验证码，只提取平台域名下白名单内的登录 Cookie（B 站只取 SESSDATA）并加密保存。
+- 网页登录窗口默认禁止截图；同机扫二维码时可临时允许，离开页面或切回后台自动恢复。打开前和退出时清空 WebView Cookie / LocalStorage / 表单 / 缓存；只允许 https 与平台根域名（含子域），SSL 错误直接取消。
+- 网页被平台拦截 / 检测不到登录 Cookie / 保存失败时保留「粘贴 Cookie」兜底；iOS/WebView 不可用不在此列（仅 Android）。
+- YouTube 新增 **Google OAuth**（配置后显示）：设备授权流程，scope `youtube.readonly`；用 Data API 取订阅（最多 2 页 / 100 个），用公开频道 `/live` 页检测前 20 个正在直播的订阅，置顶合并进推荐第一页。OAuth token 不当作 YouTube 站内 Cookie，不用于 youtubei，也不解锁年龄 / 会员 / DRM；失败 / 配额不足时退回原 `/live` 并在推荐页提示。
+- Twitch 新增 **Twitch OAuth**（配置后显示）：设备授权流程，scope `user:read:follows`；token 注入现有 GraphQL 的 `Authorization: OAuth`，并用 Helix `/streams/followed` 取关注直播置顶合并。刷新 token 一次性使用，先落盘再发布；token 不进 usher / 媒体头。
+- OAuth 凭据与 Cookie 分开用 Android Keystore 加密保存；access token 只经单独 StateFlow 交给 `LiveModeHost`，不进入 `UiState` / 保存状态 / 日志。移除登录会清除本地凭据并尽力撤销平台授权。
+- 明确边界：不自建平台短信 / 密码接口，不处理或保存账号密码与验证码；不绕过登录、付费、会员、年龄验证、DRM 或风控；Google 登录仅适用于 YouTube，Twitch 使用 Twitch 账号。
+
+### 内核与兼容
+
+- 内核 API 4：`LiveAuth` 增加 `tokens` / `clientIds` 与 `tokenFor` / `clientIdFor`，`toString()` 脱敏；`LivePage` 增加可选 `noteCode`；`LiveErrorCode` 增加 `RATE_LIMITED`。内置 kernel 1.1.0（versionCode 2 / apiVersion 4）；旧 API 3 内核被拒绝并回退内置内核。
+- 内核 OAuth 请求只发往明确声明的域名（YouTube Data API `www.googleapis.com`；Twitch `gql.twitch.tv` / `api.twitch.tv`），不进 URL / 媒体请求头；Token 缓存按 token 哈希隔离。
+- 新增 OAuth 配置：本地 `local.properties` 或 Release Secrets 的 `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` / `TWITCH_OAUTH_CLIENT_ID`；未配置时 OAuth 入口隐藏，不影响国内网页登录和粘贴 Cookie。
+
+### 已知限制与验证状态
+
+- 所有网页登录与 OAuth 均为**实验性**：已通过 CI 单测与静态检查，但尚未用真实账号在真机逐项完成登录 / 刷新 / 退出验收；页面地址、Cookie 名与平台拦截情况可能随改版变化。
+- Google OAuth 需要 Google Cloud 项目、YouTube Data API v3、TV / Limited-Input 客户端、同意屏幕与（公开分发时）应用验证；默认配额由所有用户共享。Twitch 需要 Public 应用 Client ID。这些由维护者配置，不随仓库提供。
+- YouTube 的 Google 登录效果限于「订阅直播」，不会替换 `/live` 的 Cookie 个性化，也不承诺与网页端一致；Twitch 仍不移植 Client-Integrity / TLS 兜底。
+- 本轮不自动发布 APK；发布前需主人确认真机验收结果或明确接受实验状态。
+
 ## 2.3.0（2026-12-24）
 
 版本号 2.3.0 / versionCode 11。直播模式大版本扩展：从「只看三个平台」升级为 34 个直播源、推荐 / 搜索 / 分区、账号登录与 M3U，并收紧默认源、修复侧栏 / 开屏 / 输入体验。

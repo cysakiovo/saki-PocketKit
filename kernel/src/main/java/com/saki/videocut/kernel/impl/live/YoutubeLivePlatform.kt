@@ -556,11 +556,21 @@ object YoutubeLivePlatform : LivePlatform {
                 SubscribedChannel(
                     channelId = channelId,
                     title = title,
-                    avatarUrl = thumbnailFrom(snippet.get("thumbnails"))
+                    avatarUrl = dataApiThumbnail(snippet)
                 )
             )
         }
         return SubscriptionPage(channels, nextSubscriptionPageToken(root))
+    }
+
+    /** Data API 的 snippet.thumbnails 是对象（default/medium/high…），不是 innertube 的数组。 */
+    private fun dataApiThumbnail(snippet: JsonObject): String? {
+        val thumbs = snippet.fieldObj("thumbnails") ?: return null
+        for (name in listOf("high", "medium", "default", "standard", "maxres")) {
+            val raw = thumbs.fieldObj(name)?.fieldStr("url").orEmpty().trim()
+            if (raw.isNotEmpty() && isImageUri(raw)) return raw
+        }
+        return null
     }
 
     /** 订阅分页上限（2 页 / 100 个）与去重；顺序按接口返回。 */
